@@ -3,7 +3,8 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#efe9e2;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#2b1d16}
 header{background:#111;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px}header a{color:#e8b44a;text-decoration:none;font-size:14px}header h1{font-size:17px;margin:0;flex:1}
-.w{max-width:1050px;margin:0 auto;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.w{max-width:1050px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.w>div{min-width:0}
+html,body{overflow-x:hidden;max-width:100%}.card{overflow-x:auto}   /* no sideways scrolling on phones: wide tables scroll inside their card */
 .lbl{font-size:12px;font-weight:800;color:#8f2b23;letter-spacing:1px;text-transform:uppercase;margin:4px 0 8px}
 .card{background:#fff;border-radius:12px;padding:14px;border:1px solid #e6dccf;margin-bottom:14px}
 .tg{background:#eaf6dc;border-radius:12px;padding:14px;font-size:14px;line-height:1.5;white-space:pre-wrap}
@@ -31,7 +32,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 4px;b
 .axis{display:grid;grid-template-columns:84px 1fr;gap:8px;font-size:10.5px;color:#8a7d73}.axis div:last-child{display:flex;justify-content:space-between}
 .avp td{font-size:13px}.avp input{width:130px}.avp .lnk{font-size:12px;color:#5d524b;word-break:break-all}
 @media(max-width:780px){.avg{grid-template-columns:62px repeat(7,minmax(0,1fr));font-size:10.5px}.ev{font-size:9.5px;padding:2px 2px}}
-@media(max-width:780px){.w{grid-template-columns:1fr}}
+@media(max-width:780px){.w{grid-template-columns:minmax(0,1fr)}}
 .emb{background:transparent}.emb header{background:none;color:inherit;padding:0 0 10px}.emb header a,.emb header h1{visibility:hidden}.emb .w{padding:0;max-width:none}
 </style></head><body>
 <header><a href="/">← HQ</a><h1>Daily Job Board</h1><input type="date" id="date"></header>
