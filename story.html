@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Just Sold story · Billy's HQ</title><link rel="icon" href="/favicon.png">
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;background:#f6f1ea;color:#2b1d16;padding:16px;max-width:520px;margin:0 auto}
+h1{font-size:20px;margin:4px 0 2px}.sub{font-size:13.5px;color:#7a6a5f;margin-bottom:12px}
+#pic{width:100%;display:block;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.18);background:#2b1d16;aspect-ratio:9/16}
+.btn{display:block;width:100%;border:0;border-radius:999px;background:#a84d45;color:#fff;font:inherit;font-weight:800;font-size:17px;padding:15px;margin:14px 0 6px;cursor:pointer}
+.btn:disabled{opacity:.6}.fine{font-size:12.5px;color:#7a6a5f;text-align:center}
+.old{margin-top:18px;font-size:13px;color:#7a6a5f}.old a{color:#a84d45;font-weight:700;margin-right:10px}
+</style></head><body>
+<h1>Just Sold story</h1><div class="sub" id="sub">Making your picture...</div>
+<img id="pic" alt="Just Sold story">
+<button class="btn" id="save" disabled>📲 Save to Photos</button>
+<div class="fine" id="hint">Then post it from your camera roll.</div>
+<div class="old" id="old"></div>
+<script>
+const W = 1080, H = 1920, $ = id => document.getElementById(id);
+const Q = new URLSearchParams(location.search);
+let BLOB = null;
+const load = src => new Promise(ok => { if (!src) return ok(null); const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
+function rr(x, y, w, h, r){ const c = CTX; c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function cover(im, x, y, w, h){ const c = CTX;
+  if (!im) { c.fillStyle = '#e9dfd5'; c.fillRect(x, y, w, h); return; }
+  const s = Math.max(w / im.width, h / im.height), sw = w / s, sh = h / s; c.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, x, y, w, h); }
+function fit(text, max, font){ CTX.font = font; let t = text; while (CTX.measureText(t).width > max && t.length > 3) t = t.slice(0, -2).trim() + '…'; return t; }
+// One card: rounded white card, 4:3 photo, red SOLD ribbon in the corner, couch name + buyer underneath.
+function card(it, im, x, y, w, big){
+  const c = CTX, ph = Math.round(w * 3 / 4), cap = big ? 104 : 86, h = ph + cap;
+  c.save(); rr(x, y, w, h, big ? 26 : 22); c.clip();
+  c.fillStyle = '#fff'; c.fillRect(x, y, w, h); cover(im, x, y, w, ph);
+  // ribbon
+  c.save(); c.translate(x + w, y); c.rotate(Math.PI / 4);
+  const rw = big ? 340 : 240, rh = big ? 62 : 44, off = big ? 108 : 78;
+  c.shadowColor = 'rgba(0,0,0,.25)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+  c.fillStyle = '#a84d45'; c.fillRect(-rw / 2, off - rh / 2, rw, rh); c.shadowColor = 'transparent';
+  c.fillStyle = '#fff'; c.font = `900 ${big ? 40 : 28}px Helvetica, Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  if ('letterSpacing' in c) c.letterSpacing = big ? '6px' : '4px'; c.fillText('SOLD', 0, off + 2); if ('letterSpacing' in c) c.letterSpacing = '0px';
+  c.restore();
+  // caption
+  c.textAlign = 'left'; c.textBaseline = 'alphabetic'; const pad = big ? 34 : 24;
+  c.fillStyle = '#2b1d16'; const f1 = `700 ${big ? 40 : 28}px Helvetica, Arial, sans-serif`; c.fillText(fit(it.title, w - pad * 2, f1), x + pad, y + ph + (big ? 50 : 40));
+  if (it.who) { c.fillStyle = '#7a6a5f'; c.font = `400 ${big ? 31 : 24}px Helvetica, Arial, sans-serif`; c.fillText(it.who, x + pad, y + ph + (big ? 88 : 72)); }
+  c.restore(); return h;
+}
+let CTX;
+async function draw(items){
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; CTX = cv.getContext('2d'); const c = CTX;
+  c.fillStyle = '#2b1d16'; c.fillRect(0, 0, W, H);
+  const ims = await Promise.all(items.map(it => load(it.photo)));
+  const M = 68, cw = W - M * 2, gap = 24, small = items.length > 1 ? Math.floor((cw - gap * (Math.min(items.length - 1, 2) - 1)) / Math.min(items.length - 1, 2)) : 0;
+  const bigH = Math.round(cw * 3 / 4) + 104, smallH = small ? Math.round(small * 3 / 4) + 86 : 0, headH = 236;
+  const total = headH + gap + bigH + (small ? gap + smallH : 0); let y = Math.round((H - total) / 2);
+  c.textAlign = 'center'; c.fillStyle = '#e8b04a'; c.font = '800 30px Helvetica, Arial, sans-serif'; if ('letterSpacing' in c) c.letterSpacing = '12px';
+  c.fillText("BILLY'S COUCHES", W / 2 + 6, y + 34); if ('letterSpacing' in c) c.letterSpacing = '0px';
+  c.fillStyle = '#fff'; c.font = '900 150px Helvetica, Arial, sans-serif'; c.fillText('JUST SOLD', W / 2, y + 196);
+  y += headH + gap;
+  card(items[0], ims[0], M, y, cw, true); y += bigH + gap;
+  items.slice(1, 3).forEach((it, i) => card(it, ims[i + 1], M + i * (small + gap), y, small, false));
+  return new Promise(ok => cv.toBlob(b => ok(b), 'image/jpeg', 0.93));
+}
+async function go(){
+  let j; try { j = await (await fetch('/api/story/sold' + (Q.get('s') ? '?s=' + encodeURIComponent(Q.get('s')) : ''), { cache: 'no-store' })).json(); } catch (e) { j = {}; }
+  if (!j.ok || !j.items || !j.items.length) { $('sub').textContent = 'No sales to show yet.'; return; }
+  $('sub').textContent = (Q.get('s') ? 'Made ' + new Date(j.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'Your last ' + j.items.length + ' sales') + ' · ' + j.items.map(i => i.who).filter(Boolean).join(', ');
+  BLOB = await draw(j.items); $('pic').src = URL.createObjectURL(BLOB); $('save').disabled = false;
+  if (j.stories && j.stories.length > 1) $('old').innerHTML = 'Earlier stories: ' + j.stories.slice(0, 6).map(s => `<a href="?s=${s.id}">${new Date(s.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</a>`).join('');
+}
+$('save').onclick = async () => {
+  if (!BLOB) return; const file = new File([BLOB], 'just-sold.jpg', { type: 'image/jpeg' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); $('hint').textContent = 'Tap "Save Image" in the menu, then post it from Photos.'; return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(BLOB); a.download = 'just-sold.jpg'; document.body.appendChild(a); a.click(); a.remove();
+  $('hint').textContent = 'Downloaded. On iPhone you can also press and hold the picture and tap "Save to Photos".';
+};
+go();
+</script>
+</body></html>
