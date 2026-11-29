@@ -2427,6 +2427,16 @@ app.get('/api/story/sold', async (req, res) => {
     res.json({ ok: true, at: s ? s.at : Date.now(), items, stories: (st.stories || []).slice(0, 10).map(x => ({ id: x.id, at: x.at })) });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
+// Send the text now with the latest sales (HQ button / testing).
+app.post('/api/story/sold/send', async (req, res) => {
+  try { const st = await kget(SST_KEY, null) || { seen: [], pending: [], stories: [] }, n = SST_EVERY();
+    const items = (await recentOrders(30)).slice(0, n).map(o => ({ title: sstName(o.title), who: igName(o.customer), photo: o.photo || '', at: o.at }));
+    if (!items.length) return res.status(400).json({ error: 'No sales yet' });
+    const id = crypto.randomBytes(5).toString('hex'); st.stories = [{ id, items, at: Date.now() }].concat(st.stories || []).slice(0, 40); await kset(SST_KEY, st);
+    const sent = await textAlert(`${n} more sold! Your Just Sold story is ready to save and post: ${PUBLIC_BASE}/story/sold?s=${id}`);
+    res.json({ ok: true, id, sent });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
 // Photos come through HQ so the phone can draw them into the picture (other sites block that).
 app.get('/api/story/img', async (req, res) => {
   try { let u = String(req.query.u || '');
