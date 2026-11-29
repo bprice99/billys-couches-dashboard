@@ -2843,7 +2843,7 @@ app.get('/public/inventory', async (req, res) => {
   try {
     const list = (await getDrops()).filter(d => d.status === 'live');
     // The sizing tool (?fit=1) also gets the brand-new sectionals so people can try them in their room.
-    let bnFit = []; if (req.query.fit) { try { const st = await bnGet(); bnFit = BN_PRODUCTS.filter(p => bnCount(st, p.id) < p.units).map(p => ({ id: 'bn-' + p.id, title: p.name.replace(' 5-Piece', '') + ' (Brand New, ' + p.color + ')', price: bnLive() ? p.price : p.launch, retail: 0, pieces: p.pieces, shape: null, photos: ['/public/bn/' + (p.fitPhoto || p.photos[0])] })); } catch {} }
+    let bnFit = []; if (req.query.fit) { try { const st = await bnGet(); bnFit = BN_PRODUCTS.filter(p => bnCount(st, p.id) < p.units).map(p => ({ id: 'bn-' + p.id, title: p.name.replace(' 5-Piece', '') + ' (Brand New, ' + p.color + ')', price: bnLive() ? p.price : p.launch, ottoman: p.ottoman || 0, retail: 0, pieces: p.pieces.map(x => /ottoman/i.test(x.name) ? { ...x, name: 'Ottoman (add-on)' } : x), shape: null, photos: ['/public/bn/' + (p.fitPhoto || p.photos[0])] })); } catch {} }
     res.set('Cache-Control', 'public, max-age=30').json({ ok: true, deliveryFee: deliveryFee(), updated: list.reduce((m, d) => Math.max(m, d.updatedAt || 0), 0) || null, couches: bnFit.concat(list.map(d => ({ id: d.id, title: d.title, ...bfPrice(d), retail: d.retail || 0, grade: d.grade || '',
       details: d.details || [], imperfections: d.imperfections || [], dimensions: d.dimensions || '', pieces: piecesOf(d), shape: null, photos: (d.photos || []).map(dropPhotoUrl) }))) });
   } catch (e) { res.status(500).json({ error: 'unavailable' }); }
@@ -3493,19 +3493,19 @@ app.post('/api/sched/delete', async (req, res) => {
 const BN_LAUNCH = Date.parse(process.env.BN_LAUNCH || '2026-12-04T06:00:00Z'); // Dec 4, 12:00 AM Central
 const BN_DEPOSIT = 100;
 const BN_PRODUCTS = [
-  { id: 'harmont', name: 'Harmont 5-Piece Sectional', brand: 'Behold Home', color: 'Camel', tagline: 'Ottoman + pillows included · deepest seats · plush reversible cushions', price: 2486, launch: 2286, units: 4,
-    photos: ['h2', 'h3', 'h4', 'h5'], note: 'Matching ottoman and throw pillows included.',
+  { id: 'harmont', name: 'Harmont 5-Piece Sectional', brand: 'Behold Home', color: 'Camel', tagline: 'Pillows included · deepest seats · plush reversible cushions', price: 2386, launch: 2186, ottoman: 286, units: 4,
+    photos: ['h2', 'h3', 'h4', 'h5'], note: 'Throw pillows included. Add the matching ottoman for $286.',
     pieces: [{ name: 'Corner wedge', w: 45, d: 45 }, { name: 'Armless', w: 38, d: 45, qty: 2 }, { name: 'Left arm', w: 41, d: 45, side: 'L' }, { name: 'Right arm', w: 41, d: 45, side: 'R' }, { name: 'Ottoman', w: 43, d: 43 }],
     blurb: "Deep seats and high backs that feel genuinely comfortable without losing the support to keep you there all day. Plush reversible seat and back cushions hold their shape long after the new-couch feeling wears off.",
     specs: [['Overall size', 'About 124" x 124" corner'], ['Depth', '45"'], ['Back height', '37" (top of back cushion)'], ['Seat height', '19"'], ['Arm height', '26"'],
-      ['Fabric', 'Camel, a light warm beige'], ['Cushions', 'Deep, plush, reversible seat and back cushions'], ['Pieces', 'Left-arm, right-arm, 2 armless, a corner wedge + matching ottoman'], ['Ottoman', 'Included, same fabric, 43" x 43" x 19" tall'], ['Throw pillows', 'Included'],
+      ['Fabric', 'Camel, a light warm beige'], ['Cushions', 'Deep, plush, reversible seat and back cushions'], ['Pieces', 'Left-arm, right-arm, 2 armless and a corner wedge'], ['Ottoman', 'Optional add-on, +$286. Same fabric, 43" x 43" x 19" tall'], ['Throw pillows', 'Included'],
       ['Modular', 'Yes, every piece moves separately'], ['Legs', 'Removable, 1" tall']] },
-  { id: 'ryker', name: 'Ryker 5-Piece Sectional', brand: 'Behold Home', color: 'Stone', tagline: 'Ottoman + pillows included · performance fabric · washable covers', price: 2964, launch: 2764, units: 4,
-    photos: ['r5', 'r3', 'r7', 'r4', 'r6', 'r8'], fitPhoto: 'r3', note: 'Matching ottoman and throw pillows included.',
+  { id: 'ryker', name: 'Ryker 5-Piece Sectional', brand: 'Behold Home', color: 'Stone', tagline: 'Pillows included · performance fabric · washable covers', price: 2786, launch: 2586, ottoman: 336, units: 4,
+    photos: ['r5', 'r3', 'r7', 'r4', 'r6', 'r8'], fitPhoto: 'r3', note: 'Throw pillows included. Add the matching ottoman for $336.',
     pieces: [{ name: 'Corner wedge', w: 44, d: 44 }, { name: 'Armless', w: 37, d: 44, qty: 2 }, { name: 'Left arm', w: 42, d: 44, side: 'L' }, { name: 'Right arm', w: 42, d: 44, side: 'R' }, { name: 'Ottoman', w: 43, d: 43 }],
     blurb: 'A deep, sink-in corner sectional with a gel-infused cushion topper and performance fabric you can actually live on. Fully modular, so it fits your room your way.',
     specs: [['Overall size', '123" x 123" corner'], ['Depth', '44"'], ['Back height', '36" (top of back cushion)'], ['Seat height', '20"'], ['Arm height', '26"'],
-      ['Fabric', 'Stone performance fabric, removable and washable covers'], ['Cushions', '2.0 density foam with a gel-infused topper'], ['Pieces', 'Left-arm, right-arm, 2 armless, a corner wedge + matching ottoman'], ['Ottoman', 'Included, same fabric, 43" x 43" x 19" tall'], ['Throw pillows', 'Included'],
+      ['Fabric', 'Stone performance fabric, removable and washable covers'], ['Cushions', '2.0 density foam with a gel-infused topper'], ['Pieces', 'Left-arm, right-arm, 2 armless and a corner wedge'], ['Ottoman', 'Optional add-on, +$336. Same fabric, 43" x 43" x 19" tall'], ['Throw pillows', 'Included'],
       ['Modular', 'Yes, every piece moves separately'], ['Legs', 'Removable, 1" tall']] }
 ];
 const BN_KEY = 'bcd:brandNew';
@@ -3536,13 +3536,13 @@ app.post('/public/brand-new/reserve', async (req, res) => {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ error: 'Add a valid email.' });
     if (!b.agree) return res.status(400).json({ error: 'Tick the box to show you understand how the deposit works.' });
     const st = await bnGet(); if (bnCount(st, p.id) >= p.units) return res.status(409).json({ error: `All ${p.units} ${p.name.split(' ')[0]} sectionals are reserved. Text Billy to get on the waitlist.` });
-    const live = bnLive(), total = live ? p.price : p.launch, rid = crypto.randomBytes(9).toString('hex');
+    const ott = !!b.ott && !!p.ottoman, live = bnLive(), total = (live ? p.price : p.launch) + (ott ? p.ottoman : 0), rid = crypto.randomBytes(9).toString('hex');
     const r = await fetch(SCHED_PROXY + '/create-stripe-link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ customerName: name,
-      orderType: `$${BN_DEPOSIT} deposit to reserve: ${p.name} (${p.color}). $${(total - BN_DEPOSIT).toLocaleString()} due when it arrives`, totalCents: BN_DEPOSIT * 100, totalDisplay: '$' + BN_DEPOSIT,
+      orderType: `$${BN_DEPOSIT} deposit to reserve: ${p.name} (${p.color})${ott ? ' + matching ottoman' : ''}. $${(total - BN_DEPOSIT).toLocaleString()} due when it arrives`, totalCents: BN_DEPOSIT * 100, totalDisplay: '$' + BN_DEPOSIT,
       redirectUrl: `https://hq.billyscouches.com/brand-new?bnr=${rid}&sid={CHECKOUT_SESSION_ID}` }) });
     const j = await r.json().catch(() => ({}));
     if (!j.url) return res.status(502).json({ error: 'Payment link failed. Text Billy at (314) 899-7503.' });
-    st.res = (st.res || []).concat({ id: rid, item: p.id, name, phone, email, price: total, at: now, status: 'pending' }).slice(-400);
+    st.res = (st.res || []).concat({ id: rid, item: p.id, name, phone, email, price: total, ott, at: now, status: 'pending' }).slice(-400);
     await kset(BN_KEY, st);
     res.json({ ok: true, url: j.url });
   } catch (e) { console.log('[brand-new] reserve failed', e.message); res.status(500).json({ error: 'Something went wrong. Text Billy at (314) 899-7503.' }); }
@@ -3554,16 +3554,16 @@ app.post('/public/brand-new/confirm', async (req, res) => {
     const { bnr, sid } = req.body || {}; const st = await bnGet(), r = (st.res || []).find(x => x.id === bnr);
     if (!r) return res.status(404).json({ error: 'Reservation not found. Text Billy at (314) 899-7503.' });
     const p = BN_PRODUCTS.find(x => x.id === r.item) || {};
-    if (r.status !== 'pending') return res.json({ ok: true, item: r.item, name: r.name, price: r.price });
+    if (r.status !== 'pending') return res.json({ ok: true, item: r.item, name: r.name, price: r.price, ott: !!r.ott });
     if (!/^cs_[A-Za-z0-9_]+$/.test(String(sid || ''))) return res.status(400).json({ error: 'Missing payment info. Text Billy at (314) 899-7503.' });
     const v = await fetch(SCHED_PROXY + '/stripe-session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: sid }) }).then(x => x.json()).catch(() => ({}));
     if (!v.paid || v.amount < BN_DEPOSIT * 100) return res.status(402).json({ error: "We couldn't confirm your deposit yet. Refresh in a minute, or text Billy at (314) 899-7503." });
-    if ((st.res || []).some(x => x.sid === sid)) return res.json({ ok: true, item: r.item, name: r.name, price: r.price });
+    if ((st.res || []).some(x => x.sid === sid)) return res.json({ ok: true, item: r.item, name: r.name, price: r.price, ott: !!r.ott });
     r.status = 'paid'; r.sid = sid; r.paidAt = Date.now(); await kset(BN_KEY, st);
     const first = r.name.split(/\s+/)[0], left = Math.max(0, (p.units || 4) - bnCount(st, r.item));
-    sendText(r.phone, `Hey ${first}, this is Billy with Billy's Couches! Your ${p.name || 'sectional'} (${p.color || ''}) is reserved. $${BN_DEPOSIT} deposit received, $${(r.price - BN_DEPOSIT).toLocaleString()} due when it arrives. Estimated arrival is Dec 4, and I'll text you the day it lands.`).catch(() => {});
-    textAlert(`New deposit: ${r.name} reserved a ${p.name} ($${BN_DEPOSIT}). ${left} left. ${r.phone}`).catch(() => {});
-    res.json({ ok: true, item: r.item, name: r.name, price: r.price });
+    sendText(r.phone, `Hey ${first}, this is Billy with Billy's Couches! Your ${p.name || 'sectional'} (${p.color || ''})${r.ott ? ' + matching ottoman' : ''} is reserved. $${BN_DEPOSIT} deposit received, $${(r.price - BN_DEPOSIT).toLocaleString()} due when it arrives. Estimated arrival is Dec 4, and I'll text you the day it lands.`).catch(() => {});
+    textAlert(`New deposit: ${r.name} reserved a ${p.name}${r.ott ? ' + ottoman' : ''} ($${BN_DEPOSIT}, $${Number(r.price).toLocaleString()} total). ${left} left. ${r.phone}`).catch(() => {});
+    res.json({ ok: true, item: r.item, name: r.name, price: r.price, ott: !!r.ott });
   } catch (e) { console.log('[brand-new] confirm failed', e.message); res.status(500).json({ error: 'Something went wrong. Text Billy at (314) 899-7503.' }); }
 });
 app.options(['/public/brand-new/reserve', '/public/brand-new/confirm'], (req, res) => { dropCors(res); res.setHeader('Access-Control-Allow-Headers', 'Content-Type'); res.sendStatus(204); });
