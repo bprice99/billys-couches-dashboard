@@ -33,6 +33,7 @@ app.use('/api/drops/read-dims', express.json({ limit: '6mb' }));
 app.use('/public/couch-offer', express.json({ limit: '15mb' }));
 app.use('/public/ai-room', express.json({ limit: '14mb' }));
 app.use('/public/ai-sess', express.json({ limit: '14mb' }));
+app.use('/public/apply/vchunk', express.json({ limit: '1mb' }));   // job application video pieces (512 KB each)
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
@@ -4150,6 +4151,54 @@ async function tuSend(u, names) {
     try { await sendText(p.phone, tuText(u, p)); sent++; } catch (e) { console.log('team update text failed', n, e.message); } }
   await kset(AV_KEY, a); return { sent, noPhone };
 }
+// ===================== JOB APPLICATIONS (replaces the Jotform job application) =====================
+// Public form: hq.billyscouches.com/apply (?role=driver / cleaner / forklift to preselect). HQ: Team tab > Applicants.
+// The applicant's phone shrinks the video, then uploads it in 512 KB pieces (bcd:appvid:<id>:<n>).
+const APP_KEY = 'bcd:applicants', APP_STAGES = ['new', 'walk', 'training', 'hired', 'passed'], APP_ROLES = ['Couch Cleaner', 'Driver', 'Forklift Operator'];
+const appHits = new Map();
+app.get('/apply', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'apply.html')));
+app.post('/public/apply/vchunk', async (req, res) => {
+  try { const b = req.body || {}, vid = String(b.vid || ''), i = Number(b.i), n = Number(b.n);
+    if (!/^[a-f0-9]{16}$/.test(vid) || !(i >= 0 && i < n && n <= 40) || typeof b.data !== 'string' || b.data.length > 720000 || !/^[A-Za-z0-9+/=]+$/.test(b.data)) return res.status(400).json({ error: 'bad piece' });
+    await kset(`bcd:appvid:${vid}:${i}`, b.data);
+    if (i === 0) await kset('bcd:appvid:' + vid, { n, type: /^video\/[\w.+-]+$/.test(b.type || '') ? b.type : 'video/mp4', at: Date.now() });
+    res.json({ ok: true }); } catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.post('/public/apply', async (req, res) => {
+  try { const b = req.body || {}; if (b.website) return res.json({ ok: true });   // bot trap
+    const ip = clientIp(req), now = Date.now(), hits = (appHits.get(ip) || []).filter(t => now - t < 3600e3); if (hits.length >= 5) return res.status(429).json({ error: 'Too many applications. Text (314) 899-7503.' }); hits.push(now); appHits.set(ip, hits);
+    const role = APP_ROLES.includes(b.role) ? b.role : '', first = clean(b.first, 40), last = clean(b.last, 40), phone = String(b.phone || '').replace(/\D/g, '').replace(/^1(\d{10})$/, '$1');
+    if (!role || !first || !last || phone.length !== 10) return res.status(400).json({ error: 'Add your position, first and last name and phone.' });
+    const ans = {}; Object.entries(b.answers || {}).slice(0, 20).forEach(([k, v]) => { if (/^\w{1,20}$/.test(k)) ans[k] = clean(v, 400); });
+    const vid = /^[a-f0-9]{16}$/.test(b.vid || '') && await kget('bcd:appvid:' + b.vid, null) ? b.vid : '';
+    const a = { id: crypto.randomBytes(6).toString('hex'), at: now, role, name: first + ' ' + last, first, phone, source: clean(b.source, 30), phoneType: clean(b.phoneType, 60),
+      answers: ans, days: (Array.isArray(b.days) ? b.days : []).filter(d => /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/.test(d)), times: clean(b.times, 120), vid, stage: 'new' };
+    const list = (await kget(APP_KEY, [])) || []; list.unshift(a); await kset(APP_KEY, list.slice(0, 500));
+    res.json({ ok: true });
+    pushAll('New applicant', `${a.name} · ${role}${vid ? '' : ' (no video)'}`, '/?tab=payroll', 'apply').catch(() => {});
+    sendText(phone, `Hi ${first}, it's Billy with Billy's Couches. Got your application for ${role}! I'll reach out soon.${vid ? '' : ' Text your 30-second intro video to this number when you can.'}`).catch(() => {});
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.get('/api/applicants', async (req, res) => { try { res.json({ ok: true, list: (await kget(APP_KEY, [])) || [], link: PUBLIC_BASE + '/apply' }); } catch (e) { res.status(500).json({ error: e.message }); } });
+app.post('/api/applicants/stage', async (req, res) => {
+  try { const list = (await kget(APP_KEY, [])) || [], a = list.find(x => x.id === String(req.body.id || ''));
+    if (!a) return res.status(404).json({ error: 'Applicant not found' }); if (!APP_STAGES.includes(req.body.stage)) return res.status(400).json({ error: 'bad stage' });
+    a.stage = req.body.stage; a.stageAt = Date.now(); await kset(APP_KEY, list); res.json({ ok: true }); } catch (e) { res.status(500).json({ error: e.message }); }
+});
+// Video for HQ (login required). Supports Range so it plays on iPhone.
+app.get('/api/applicants/video/:vid', async (req, res) => {
+  try { const vid = String(req.params.vid || ''); if (!/^[a-f0-9]{16}$/.test(vid)) return res.sendStatus(404);
+    const meta = await kget('bcd:appvid:' + vid, null); if (!meta) return res.sendStatus(404);
+    const parts = await Promise.all(Array.from({ length: meta.n }, (_, i) => kget(`bcd:appvid:${vid}:${i}`, '')));
+    const buf = Buffer.concat(parts.map(p => Buffer.from(p || '', 'base64'))), total = buf.length, m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
+    res.setHeader('Content-Type', meta.type || 'video/mp4'); res.setHeader('Accept-Ranges', 'bytes'); res.setHeader('Cache-Control', 'private, max-age=86400');
+    if (m) { const s = m[1] ? +m[1] : total - +m[2], e = m[1] && m[2] ? Math.min(+m[2], total - 1) : total - 1;
+      if (!(s >= 0 && s <= e)) { res.status(416).setHeader('Content-Range', `bytes */${total}`); return res.end(); }
+      res.status(206).setHeader('Content-Range', `bytes ${s}-${e}/${total}`); res.setHeader('Content-Length', e - s + 1); return res.end(buf.subarray(s, e + 1)); }
+    res.setHeader('Content-Length', total); res.end(buf);
+  } catch (e) { res.status(500).send(e.message); }
+});
+// ===================== END JOB APPLICATIONS =====================
 app.get('/api/team-updates', async (req, res) => {
   try { const list = await tuList(), team = (await avTeam()).map(t => t.name);
     res.json({ ok: true, team, updates: list.filter(u => !u.hidden).slice(0, 15) }); } catch (e) { res.status(500).json({ error: e.message }); }
