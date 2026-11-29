@@ -163,6 +163,7 @@ app.use('/api', (req, res, next) => authed(req) ? next() : res.status(401).json(
 // ---------- /security page: sessions + two-step login ----------
 app.get('/weekly', (req, res) => res.sendFile(path.join(__dirname, authed(req) ? 'index.html' : 'login.html')));
 app.get('/security', (req, res) => res.sendFile(path.join(__dirname, authed(req) ? 'security.html' : 'login.html')));
+app.get('/story/sold', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, authed(req) ? 'story.html' : 'login.html')));
 app.get('/api/security', (req, res) => {
   const cur = cookieTok(req), now = Date.now();
   res.json({ ok: true, twofa: !!(TOTP && TOTP.on), sessions: Object.entries(SESS || {}).filter(([, v]) => v.exp > now).map(([k, v]) => ({ id: k.slice(0, 8), current: k === cur, created: v.created, ip: v.ip, ua: v.ua })).sort((a, b) => b.created - a.created) });
@@ -2393,6 +2394,49 @@ async function storySweep() {
   const fresh = await kget(IGS_KEY, []); done.forEach(s => { const f = fresh.find(x => x.id === s.id); if (f) Object.assign(f, s); }); await kset(IGS_KEY, fresh);
 }
 setInterval(() => storySweep().catch(e => console.log('Story sweep failed', e.message)), 10 * 60 * 1000);
+// ===================== JUST SOLD STORY (every 3 sales) =====================
+// Every 10 minutes: new sales (Sales Log, Drops, HQ manual) are counted. On every 3rd one Billy gets a text with a
+// link to /story/sold, which draws the 1080x1920 "JUST SOLD" story on his phone with a Save to Photos button.
+// Change the count with the SOLD_STORY_EVERY variable in Railway (e.g. 2 or 4).
+const SST_KEY = 'bcd:soldStory', SST_EVERY = () => Math.max(1, Math.min(6, Number(process.env.SOLD_STORY_EVERY) || 3));
+const sstSig = o => (o.title || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 40) || o.key;   // same couch = same sale, even if it shows up first from Drops and later from the Sales Log
+const sstName = t => String(t || '').replace(/\s*[~&(].*$/, '').replace(/\bwith\b.*$/i, '').replace(/\b(fabric|leather|power|reclining|convertible|thomasville|\d+\s*-?\s*(piece|pc))\b/gi, ' ').replace(/\s+/g, ' ').trim() || 'Sectional';
+async function soldStorySweep() {
+  const orders = await recentOrders(14), st = await kget(SST_KEY, null);
+  if (!st) { await kset(SST_KEY, { seen: orders.map(sstSig), pending: [], stories: [] }); return; }   // first run: start counting from now
+  const seen = new Set(st.seen || []), fresh = orders.filter(o => !seen.has(sstSig(o))).reverse();   // oldest first
+  if (!fresh.length) return;
+  st.seen = (st.seen || []).concat(fresh.map(sstSig)).slice(-400);
+  st.pending = (st.pending || []).concat(fresh.map(o => ({ title: sstName(o.title), who: igName(o.customer), photo: o.photo || '', at: o.at })));
+  const n = SST_EVERY(); let made = 0;
+  while (st.pending.length >= n) {
+    const items = st.pending.splice(0, n).reverse(), id = crypto.randomBytes(5).toString('hex');   // newest sale is the big photo
+    st.stories = [{ id, items, at: Date.now() }].concat(st.stories || []).slice(0, 40); made++;
+    textAlert(`${n} more sold! Your Just Sold story is ready to save and post: ${PUBLIC_BASE}/story/sold?s=${id}`).catch(() => {});
+  }
+  await kset(SST_KEY, st);
+  if (made) console.log('[sold story] made', made);
+}
+setTimeout(() => soldStorySweep().catch(e => console.log('Sold story failed', e.message)), 90 * 1000);
+setInterval(() => soldStorySweep().catch(e => console.log('Sold story failed', e.message)), 10 * 60 * 1000);
+// The story page: one saved story (?s=id), or the last 3 sales right now (no id).
+app.get('/api/story/sold', async (req, res) => {
+  try { const st = await kget(SST_KEY, {}) || {}, s = (st.stories || []).find(x => x.id === String(req.query.s || ''));
+    let items = s ? s.items : (await recentOrders(30)).slice(0, SST_EVERY()).map(o => ({ title: sstName(o.title), who: igName(o.customer), photo: o.photo || '' }));
+    items = items.map(x => ({ ...x, photo: x.photo ? '/api/story/img?u=' + encodeURIComponent(x.photo) : '' }));
+    res.json({ ok: true, at: s ? s.at : Date.now(), items, stories: (st.stories || []).slice(0, 10).map(x => ({ id: x.id, at: x.at })) });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+// Photos come through HQ so the phone can draw them into the picture (other sites block that).
+app.get('/api/story/img', async (req, res) => {
+  try { let u = String(req.query.u || '');
+    if (u.startsWith('/')) u = PUBLIC_BASE + u;
+    if (!/^https:\/\/(images\.squarespace-cdn\.com|hq\.billyscouches\.com)\//.test(u) && !u.startsWith(PUBLIC_BASE + '/')) return res.sendStatus(400);
+    const r = await fetch(u); if (!r.ok) return res.sendStatus(404);
+    const type = r.headers.get('content-type') || 'image/jpeg'; if (!/^image\//.test(type)) return res.sendStatus(415);
+    res.set('Cache-Control', 'private, max-age=86400').type(type).send(Buffer.from(await r.arrayBuffer()));
+  } catch (e) { res.sendStatus(502); }
+});
 // ===================== AI ROOM PREVIEW ("See it in your living room") =====================
 // The website page sends a room photo + which couch + name/phone. HQ asks Google's image model to put that
 // exact couch into the room, saves the picture, shows it on the page and texts the link. Every request is a lead.
