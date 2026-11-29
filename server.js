@@ -2422,9 +2422,13 @@ setInterval(() => soldStorySweep().catch(e => console.log('Sold story failed', e
 // The story page: one saved story (?s=id), or the last 3 sales right now (no id).
 app.get('/api/story/sold', async (req, res) => {
   try { const st = await kget(SST_KEY, {}) || {}, s = (st.stories || []).find(x => x.id === String(req.query.s || ''));
-    let items = s ? s.items : (await recentOrders(30)).slice(0, SST_EVERY()).map(o => ({ title: sstName(o.title), who: igName(o.customer), photo: o.photo || '' }));
+    // ?day=today (or YYYY-MM-DD): every sale from that day, not just the last 3.
+    const dq = String(req.query.day || ''), day = dq === 'today' ? ctYmd(new Date()) : /^\d{4}-\d{2}-\d{2}$/.test(dq) ? dq : '';
+    const pick = o => ({ title: sstName(o.title), who: igName(o.customer), photo: o.photo || '' });
+    let items = s ? s.items : day ? (await recentOrders(10)).filter(o => o.at && ctYmd(new Date(o.at)) === day).slice(0, 9).map(pick)
+      : (await recentOrders(30)).slice(0, SST_EVERY()).map(pick);
     items = items.map(x => ({ ...x, photo: x.photo ? '/api/story/img?u=' + encodeURIComponent(x.photo) : '' }));
-    res.json({ ok: true, at: s ? s.at : Date.now(), items, stories: (st.stories || []).slice(0, 10).map(x => ({ id: x.id, at: x.at })) });
+    res.json({ ok: true, at: s ? s.at : Date.now(), day, items, stories: (st.stories || []).slice(0, 10).map(x => ({ id: x.id, at: x.at })) });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 // Send the text now with the latest sales (HQ button / testing).
