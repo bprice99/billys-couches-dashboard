@@ -3274,7 +3274,9 @@ async function openSlots(kind, skipToken) {
   const own = skipToken && sched[skipToken], lastDay = own && own.until ? Math.max(cfg.maxDays || 14, dayDiff(own.until, ctYmd(new Date()))) : (cfg.maxDays || 14);
   for (let i = 0; i <= lastDay; i++) {
     const ymd = ctYmd(new Date(now + i * 864e5)); if (blocked.has(ymd)) continue;
-    const dow = new Date(ymd + 'T12:00:00Z').getUTCDay(), d = conf[dow]; if (!d || !d.on) continue;
+    // A day that's normally off can still open for ONE customer when HQ allows windows on it (o.allow).
+    const ownAllow = own ? (own.allow || []).filter(a => a.startsWith(ymd + '|')).map(a => a.split('|')[1]) : [];
+    const dow = new Date(ymd + 'T12:00:00Z').getUTCDay(), d0 = conf[dow], d = d0 && d0.on ? d0 : ownAllow.length ? { on: true, win: ownAllow, cap: 1 } : null; if (!d) continue;
     // Pick ups: the windows are open hours, split into 30-minute times (slotMins in the settings).
     const step = kind === 'pickup' ? Number((cfg.pickup || {}).slotMins) || 30 : 0;
     const wins = step ? (d.win || []).flatMap(w => { const p = parseWin(w); if (!p) return []; const out = []; for (let t = p[0]; t + step <= p[1]; t += step) { const a = t, b = t + step, f = m => Math.floor(m / 60) + (m % 60 ? ':' + String(m % 60).padStart(2, '0') : ''); out.push(f(a) + '-' + f(b)); } return out; }) : (d.win || []);
