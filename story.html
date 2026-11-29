@@ -49,21 +49,29 @@ async function draw(items){
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; CTX = cv.getContext('2d'); const c = CTX;
   c.fillStyle = '#2b1d16'; c.fillRect(0, 0, W, H);
   const ims = await Promise.all(items.map(it => load(it.photo)));
-  const M = 68, cw = W - M * 2, gap = 24, small = items.length > 1 ? Math.floor((cw - gap * (Math.min(items.length - 1, 2) - 1)) / Math.min(items.length - 1, 2)) : 0;
-  const bigH = Math.round(cw * 3 / 4) + 104, smallH = small ? Math.round(small * 3 / 4) + 86 : 0, headH = 236;
-  const total = headH + gap + bigH + (small ? gap + smallH : 0); let y = Math.round((H - total) / 2);
+  // Newest sale big on top, the rest two per row underneath. Shrinks to fit when there are lots (a whole day's sales).
+  const gap = 24, headH = 236, rest = items.slice(1), rows = [];
+  for (let i = 0; i < rest.length; i += 2) rows.push(rest.slice(i, i + 2));
+  const lay = cw => { const small = rows.length === 1 && rest.length === 1 ? cw : Math.floor((cw - gap) / 2);
+    const bigH = Math.round(cw * 3 / 4) + 104, smallH = Math.round(small * 3 / 4) + 86;
+    return { cw, small, bigH, smallH, total: headH + gap + bigH + rows.length * (gap + smallH) }; };
+  let L = lay(W - 136); while (L.total > H - 120 && L.cw > 400) L = lay(L.cw - 8);
+  const { cw, small, bigH, smallH } = L, M = Math.round((W - cw) / 2); let y = Math.round((H - L.total) / 2);
   c.textAlign = 'center'; c.fillStyle = '#e8b04a'; c.font = '800 30px Helvetica, Arial, sans-serif'; if ('letterSpacing' in c) c.letterSpacing = '12px';
   c.fillText("BILLY'S COUCHES", W / 2 + 6, y + 34); if ('letterSpacing' in c) c.letterSpacing = '0px';
   c.fillStyle = '#fff'; c.font = '900 150px Helvetica, Arial, sans-serif'; c.fillText('JUST SOLD', W / 2, y + 196);
   y += headH + gap;
   card(items[0], ims[0], M, y, cw, true); y += bigH + gap;
-  items.slice(1, 3).forEach((it, i) => card(it, ims[i + 1], M + i * (small + gap), y, small, false));
+  let k = 1;
+  rows.forEach(r => { const x0 = r.length === 1 ? Math.round((W - small) / 2) : M;
+    r.forEach((it, i) => { card(it, ims[k], x0 + i * (small + gap), y, small, false); k++; }); y += smallH + gap; });
   return new Promise(ok => cv.toBlob(b => ok(b), 'image/jpeg', 0.93));
 }
 async function go(){
-  let j; try { j = await (await fetch('/api/story/sold' + (Q.get('s') ? '?s=' + encodeURIComponent(Q.get('s')) : ''), { cache: 'no-store' })).json(); } catch (e) { j = {}; }
+  const qs = Q.get('s') ? '?s=' + encodeURIComponent(Q.get('s')) : Q.get('day') ? '?day=' + encodeURIComponent(Q.get('day')) : '';
+  let j; try { j = await (await fetch('/api/story/sold' + qs, { cache: 'no-store' })).json(); } catch (e) { j = {}; }
   if (!j.ok || !j.items || !j.items.length) { $('sub').textContent = 'No sales to show yet.'; return; }
-  $('sub').textContent = (Q.get('s') ? 'Made ' + new Date(j.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'Your last ' + j.items.length + ' sales') + ' · ' + j.items.map(i => i.who).filter(Boolean).join(', ');
+  $('sub').textContent = (j.day ? 'Sold ' + (Q.get('day') === 'today' ? 'today' : j.day) + ' (' + j.items.length + ')' : Q.get('s') ? 'Made ' + new Date(j.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'Your last ' + j.items.length + ' sales') + ' · ' + j.items.map(i => i.who).filter(Boolean).join(', ');
   BLOB = await draw(j.items); $('pic').src = URL.createObjectURL(BLOB); $('save').disabled = false;
   if (j.stories && j.stories.length > 1) $('old').innerHTML = 'Earlier stories: ' + j.stories.slice(0, 6).map(s => `<a href="?s=${s.id}">${new Date(s.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</a>`).join('');
 }
