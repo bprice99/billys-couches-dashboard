@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2b1d16">
+<title>Join the Team · Billy's Couches</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--red:#b0524c;--dark:#2b1d16;--cream:#f7f3ee;--line:#e8e0d6;--muted:#7a6f66;--green:#2e7d4f}
+*{box-sizing:border-box}html,body{margin:0}
+body{font-family:Inter,-apple-system,Segoe UI,Arial,sans-serif;background:var(--cream);color:var(--dark);-webkit-font-smoothing:antialiased}
+.wrap{max-width:520px;margin:0 auto;min-height:100vh}
+.top{background:#fff;border-bottom:1px solid var(--line);padding:12px 20px;display:flex;align-items:center;gap:10px}
+.top img{height:44px;display:block}.top small{margin-left:auto;font-size:12.5px;color:var(--muted)}
+.pad{padding:16px 16px 48px}
+.k{font-size:11.5px;font-weight:800;letter-spacing:.12em;color:var(--red)}
+.h{font-size:26px;font-weight:900;letter-spacing:-.02em;margin:4px 0 4px}.p{font-size:14px;color:var(--muted);margin:0 0 16px;line-height:1.5}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 10px;font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--muted)}
+.roles{display:flex;gap:6px}.roles button{flex:1;font:inherit;font-weight:700;font-size:14px;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:12px 4px;cursor:pointer;color:var(--dark)}
+.roles button.on{background:var(--red);border-color:var(--red);color:#fff}
+.f{margin-bottom:10px}.f label{display:block;font-size:13px;font-weight:700;margin-bottom:5px}
+.f input,.f textarea,.f select{width:100%;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:12px;font:inherit;font-size:16px;color:var(--dark);outline:none}
+.f input:focus,.f textarea:focus,.f select:focus{border-color:var(--red)}.f textarea{min-height:64px;resize:vertical}
+.two{display:flex;gap:8px}.two .f{flex:1;min-width:0}
+.yn{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;font-weight:600;padding:10px 0;border-top:1px solid #f1ebe4}
+.yn:first-of-type{border-top:0}.yn span{display:flex;gap:6px;flex:none}
+.yn button{font:inherit;font-size:13px;font-weight:700;background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:7px 12px;cursor:pointer;color:var(--dark)}
+.yn button.on{background:var(--dark);border-color:var(--dark);color:#fff}
+.days{display:flex;gap:5px;flex-wrap:wrap}.days button{font:inherit;font-size:13px;font-weight:700;background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;color:var(--dark)}
+.days button.on{background:#f3e2c4;border-color:#e0c48f}
+.vid{display:block;border:2px dashed var(--line);border-radius:14px;text-align:center;padding:18px 10px;font-size:13.5px;color:var(--muted);cursor:pointer}
+.vid b{display:block;color:var(--red);font-size:15px;margin-bottom:3px}.vid.ok{border-color:var(--green);color:var(--green)}
+.bar{height:6px;background:#f1ebe4;border-radius:9px;margin-top:10px;overflow:hidden;display:none}.bar i{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
+.btn{display:block;width:100%;border:0;background:var(--red);color:#fff;font:inherit;font-weight:800;border-radius:14px;padding:16px;font-size:16px;margin-top:6px;cursor:pointer}
+.btn:disabled{opacity:.5}
+.msg{font-size:14px;margin:10px 0 0;text-align:center}.msg.err{color:#b42318}
+.hp{position:absolute;left:-9999px}
+.done{text-align:center;padding:40px 10px}.done .ck{width:64px;height:64px;border-radius:50%;background:#e3f1e8;color:var(--green);font-size:32px;line-height:64px;margin:0 auto 12px}
+[hidden]{display:none!important}
+</style></head><body><div class="wrap">
+<div class="top"><img src="/logo.png" alt="Billy's Couches"><small>Now hiring · Pacific, MO</small></div>
+<div class="pad" id="form">
+  <div class="k">BILLY'S COUCHES · NOW HIRING</div>
+  <div class="h">Join the team</div>
+  <p class="p">Takes about 3 minutes. Billy reads every application and texts everyone back.</p>
+
+  <div class="card"><h3>1 · POSITION</h3>
+    <div class="roles" id="roles"><button data-role="Couch Cleaner">Couch Cleaner</button><button data-role="Driver">Driver</button><button data-role="Forklift Operator">Forklift</button></div></div>
+
+  <div id="rest" hidden>
+  <div class="card"><h3>2 · ABOUT YOU</h3>
+    <div class="two"><div class="f"><label for="first">First name</label><input id="first" autocomplete="given-name" placeholder="First"></div>
+      <div class="f"><label for="last">Last name</label><input id="last" autocomplete="family-name" placeholder="Last"></div></div>
+    <div class="f"><label for="phone">Phone</label><input id="phone" type="tel" autocomplete="tel" placeholder="(314) 555-0123"></div>
+    <div class="f"><label for="source">How did you hear about us?</label><select id="source"><option value="">Select...</option><option>Indeed</option><option>Facebook</option><option>Instagram</option><option>Referral</option><option>Other</option></select></div>
+    <div class="f"><label for="ptype">What phone do you use? (we need good photos)</label><input id="ptype" placeholder="e.g. iPhone 14"></div>
+    <input class="hp" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+  </div>
+
+  <div class="card"><h3 id="qTitle">3 · QUESTIONS</h3><div id="qs"></div></div>
+
+  <div class="card"><h3>4 · WHEN CAN YOU WORK?</h3>
+    <div class="days" id="days"></div>
+    <div class="f" style="margin-top:10px"><label for="times">Times</label><input id="times" placeholder="e.g. Afternoons/evenings, 1-9pm"></div></div>
+
+  <div class="card"><h3>5 · 30-SECOND VIDEO</h3>
+    <label class="vid" id="vidBox"><input type="file" id="vidIn" accept="video/*" hidden><b>🎥 Record or upload</b><span id="vidTxt">Tell us who you are and why you'd be great at this.</span></label>
+    <div class="bar" id="bar"><i id="barI"></i></div></div>
+
+  <button class="btn" id="go">Submit application</button>
+  <p class="msg" id="msg"></p>
+  </div>
+</div>
+<div class="pad done" id="done" hidden><div class="ck">✓</div><div class="h">Application sent!</div><p class="p" id="doneTxt">Billy will text you soon. Questions? Text (314) 899-7503.</p></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const Q = {
+  'Couch Cleaner': [['license', "Do you have a valid driver's license?"], ['transport', 'Do you have reliable transportation?'], ['dolly', 'Comfortable moving couches by yourself with a dolly?']],
+  'Driver': [['license', "Do you have a valid driver's license?"], ['transport', 'Do you have reliable transportation?'], ['dolly', 'Comfortable moving couches by yourself with a dolly?'], ['driving', 'Any prior delivery or commercial driving?', 'Tell us about your driving experience']],
+  'Forklift Operator': [['certified', 'Are you forklift certified?', '', ['Yes', 'No', 'Expired']], ['unload', 'Comfortable unloading full truckloads and pallets by hand when needed?'], ['license', "Do you have a valid driver's license?"], ['transport', 'Do you have reliable transportation?']],
+};
+const ST = { role: '', ans: {}, days: [], vid: '', vidErr: '' };
+const pre = new URLSearchParams(location.search).get('role');
+document.querySelectorAll('#roles button').forEach(b => b.onclick = () => pickRole(b.dataset.role));
+function pickRole(r) {
+  ST.role = r; ST.ans = {};
+  document.querySelectorAll('#roles button').forEach(b => b.classList.toggle('on', b.dataset.role === r));
+  $('rest').hidden = false; $('qTitle').textContent = '3 · ' + r.toUpperCase() + ' QUESTIONS';
+  $('qs').innerHTML = Q[r].map(([k, t, more, opts]) => `<div class="yn"><div>${t}</div><span>${(opts || ['Yes', 'No']).map(o => `<button type="button" data-q="${k}" data-v="${o}">${o}</button>`).join('')}</span></div>${more ? `<div class="f" id="more-${k}" hidden><label>${more}</label><textarea id="t-${k}"></textarea></div>` : ''}`).join('')
+    + (r === 'Forklift Operator' ? `<div class="two" style="margin-top:8px"><div class="f"><label>Years of forklift experience</label><input id="t-years" inputmode="numeric"></div><div class="f"><label>Types you've operated</label><input id="t-types" placeholder="sit-down, reach..."></div></div>` : '');
+}
+$('qs').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return;
+  ST.ans[b.dataset.q] = b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  const m = $('more-' + b.dataset.q); if (m) m.hidden = b.dataset.v !== 'Yes'; });
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+$('days').innerHTML = DAYS.map(d => `<button type="button" data-d="${d}">${d}</button>`).join('');
+$('days').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (!b) return; b.classList.toggle('on'); ST.days = DAYS.filter(d => $('days').querySelector(`[data-d="${d}"]`).classList.contains('on')); });
+if (Q[pre]) pickRole(pre); else if (/driver/i.test(pre || '')) pickRole('Driver'); else if (/clean/i.test(pre || '')) pickRole('Couch Cleaner'); else if (/fork/i.test(pre || '')) pickRole('Forklift Operator');
+
+// ---------- Video: shrink it on the phone (640px, ~0.9 Mbps) so a 30-second clip is ~3-4 MB, then upload in pieces ----------
+const say = (t, err) => { $('msg').textContent = t; $('msg').className = 'msg' + (err ? ' err' : ''); };
+const bar = p => { $('bar').style.display = 'block'; $('barI').style.width = Math.round(p * 100) + '%'; };
+const vidTxt = t => { $('vidTxt').textContent = t; };
+async function shrink(file) {
+  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) throw new Error('no recorder');
+  const v = document.createElement('video'); v.src = URL.createObjectURL(file); v.playsInline = true; v.preload = 'auto';
+  await new Promise((ok, no) => { v.onloadedmetadata = ok; v.onerror = () => no(new Error('cannot read video')); setTimeout(() => no(new Error('timeout')), 15000); });
+  const dur = Math.min(v.duration || 60, 90), scale = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight || 1));
+  const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * scale / 2) * 2; c.height = Math.round(v.videoHeight * scale / 2) * 2;
+  const g = c.getContext('2d'), stream = c.captureStream(30);
+  try { const ac = new (window.AudioContext || window.webkitAudioContext)(), src = ac.createMediaElementSource(v), dst = ac.createMediaStreamDestination(); src.connect(dst); dst.stream.getAudioTracks().forEach(t => stream.addTrack(t)); } catch (e) {}
+  const types = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'], mime = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
+  const rec = new MediaRecorder(stream, { mimeType: mime || undefined, videoBitsPerSecond: 900000, audioBitsPerSecond: 64000 }), parts = [];
+  rec.ondataavailable = e => e.data && e.data.size && parts.push(e.data);
+  const stopped = new Promise(ok => rec.onstop = ok);
+  let raf; const draw = () => { g.drawImage(v, 0, 0, c.width, c.height); vidTxt(`Preparing video... ${Math.round(v.currentTime)} of ${Math.round(dur)}s`); bar(v.currentTime / dur * 0.5); if (!v.ended && v.currentTime < dur) raf = requestAnimationFrame(draw); else { rec.state !== 'inactive' && rec.stop(); } };
+  rec.start(1000); await v.play(); draw();
+  await Promise.race([stopped, new Promise(ok => setTimeout(ok, (dur + 10) * 1000))]); cancelAnimationFrame(raf); v.pause(); if (rec.state !== 'inactive') { rec.stop(); await stopped; }
+  const out = new Blob(parts, { type: (mime || 'video/webm').split(';')[0] });
+  if (out.size < 20000) throw new Error('empty recording');
+  return out;
+}
+const toB64 = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(b); });
+async function upload(blob) {
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(8)), x => x.toString(16).padStart(2, '0')).join(''), CH = 512 * 1024, n = Math.ceil(blob.size / CH);
+  if (n > 40) throw new Error('too big');
+  for (let i = 0; i < n; i++) {
+    const data = await toB64(blob.slice(i * CH, (i + 1) * CH));
+    for (let t = 0; ; t++) { try { const r = await fetch('/public/apply/vchunk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ vid: id, i, n, type: blob.type || 'video/mp4', data }) }); const j = await r.json(); if (!j.ok) throw new Error(j.error || 'upload failed'); break; } catch (e) { if (t >= 2) throw e; await new Promise(r => setTimeout(r, 1500)); } }
+    bar(0.5 + (i + 1) / n * 0.5); vidTxt(`Uploading... ${Math.round((i + 1) / n * 100)}%`);
+  }
+  return id;
+}
+let busy = false;
+$('vidIn').onchange = async () => {
+  const f = $('vidIn').files[0]; if (!f) return; busy = true; ST.vid = ''; ST.vidErr = ''; $('vidBox').classList.remove('ok'); $('go').disabled = true; say('');
+  try {
+    let blob = f;
+    if (f.size > 4 * 1024 * 1024) { try { blob = await shrink(f); } catch (e) { blob = f; } }
+    if (blob.size > 20 * 1024 * 1024) throw new Error('That video is too big to upload here. Keep it to about 30 seconds, or submit and text it to (314) 899-7503.');
+    ST.vid = await upload(blob); $('vidBox').classList.add('ok'); vidTxt('✓ Video added. Tap to replace it.'); bar(1);
+  } catch (e) { ST.vidErr = e.message; vidTxt(/too big/.test(e.message) && e.message.length > 20 ? e.message : "Upload didn't work. Try again, or submit and text your video to (314) 899-7503."); $('bar').style.display = 'none'; }
+  busy = false; $('go').disabled = false;
+};
+
+$('go').onclick = async () => {
+  if (busy) return;
+  const first = $('first').value.trim(), last = $('last').value.trim(), phone = $('phone').value.replace(/\D/g, '').replace(/^1(\d{10})$/, '$1');
+  if (!ST.role) return say('Pick a position first.', 1);
+  if (!first || last.replace(/[^a-z]/gi, '').length < 2) return say('Please enter your first and last name.', 1);
+  if (phone.length !== 10) return say('Enter a 10-digit phone number.', 1);
+  if (!$('source').value) return say('Let us know how you heard about us.', 1);
+  if (!$('ptype').value.trim()) return say('What phone do you use?', 1);
+  const missing = Q[ST.role].find(([k]) => !ST.ans[k]); if (missing) return say('Answer: ' + missing[1], 1);
+  if (ST.role === 'Forklift Operator' && (!$('t-years').value.trim() || !$('t-types').value.trim())) return say("Add your years of forklift experience and the types you've run.", 1);
+  if (!ST.days.length) return say('Pick the days you can work.', 1);
+  if (!ST.vid && !ST.vidErr) return say('Add your 30-second video.', 1);
+  const answers = {}; Q[ST.role].forEach(([k, t]) => { answers[k] = ST.ans[k]; const m = $('t-' + k); if (m && m.value.trim()) answers[k + 'Note'] = m.value.trim(); });
+  if (ST.role === 'Forklift Operator') { answers.years = $('t-years').value.trim(); answers.types = $('t-types').value.trim(); }
+  $('go').disabled = true; say('Sending...');
+  try {
+    const r = await fetch('/public/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: ST.role, first, last, phone, source: $('source').value, phoneType: $('ptype').value.trim(), answers, days: ST.days, times: $('times').value.trim(), vid: ST.vid, website: $('website').value }) });
+    const j = await r.json(); if (!j.ok) throw new Error(j.error || 'Something went wrong');
+    $('form').hidden = true; $('done').hidden = false; $('doneTxt').textContent = `Thanks ${first}! Billy will text you at (${phone.slice(0, 3)}) ${phone.slice(3, 6)}-${phone.slice(6)} soon.` + (ST.vid ? '' : ' Text your 30-second video to (314) 899-7503.'); scrollTo(0, 0);
+  } catch (e) { say(e.message, 1); $('go').disabled = false; }
+};
+</script></body></html>
