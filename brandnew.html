@@ -116,11 +116,12 @@ const SNAP_LINE = '<div class="snapl">Or lease-to-own with <b>Snap</b> &middot; 
 // Matching ottoman: optional add-on, starts checked. OTT[id] === false means they took it off.
 const OTT = {}, ottOn = p => !!p.ottoman && OTT[p.id] !== false, tot = p => p.now + (ottOn(p) ? p.ottoman : 0);
 function ottRow(p){ if (!p.ottoman || !p.left) return '';
-  return `<button type="button" class="ot${ottOn(p) ? ' on' : ''}" data-ott="${p.id}"><i>${ottOn(p) ? '✓' : ''}</i><span><b>Add the matching ottoman</b><small>43" x 43", same fabric</small></span><em>+${money(p.ottoman)}</em></button><div class="tot">Your total: <b>${money(tot(p))}</b></div>`; }
+  return `<button type="button" class="ot${ottOn(p) ? ' on' : ''}" data-ott="${p.id}"><i>${ottOn(p) ? '✓' : ''}</i><span><b>Add the matching ottoman</b><small>43" x 43", same fabric</small></span><em>+${money(p.ottoman)}</em></button>`; }
 function priceRow(p){ return priceRow0(p) + ottRow(p) + SNAP_LINE; }
 function priceRow0(p){
-  return D.live ? `<div class="pr"><b>${money(p.price)}</b></div>`
-    : `<div class="pr"><b>${money(p.launch)}</b><s>${money(p.price)}</s><span class="save">Launch price · save ${money(p.price - p.launch)}</span></div><div class="lp">Reserve before Dec 4. Goes to ${money(p.price)} when it lands.</div>`;
+  const a = ottOn(p) ? p.ottoman : 0;   // big price includes the ottoman while it's checked
+  return D.live ? `<div class="pr"><b>${money(p.price + a)}</b></div>`
+    : `<div class="pr"><b>${money(p.launch + a)}</b><s>${money(p.price + a)}</s><span class="save">Launch price · save ${money(p.price - p.launch)}</span></div><div class="lp">Reserve before Dec 4. Goes to ${money(p.price + a)} when it lands.</div>`;
 }
 function stockBar(p){
   if (D.live) return `<div class="left"><span>${p.left ? 'In stock in Pacific' : 'Sold out'}</span><span>${p.left} left</span></div>`;
