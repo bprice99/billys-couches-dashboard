@@ -451,6 +451,9 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
 
     <!-- PAYROLL -->
     <section id="tab-payroll" hidden>
+      <div class="card" id="apCard" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Applicants <small id="apNew"></small></h2><button class="btn" id="apCopy" type="button">🔗 Copy apply link</button></div>
+        <p class="empty" style="font-size:12.5px;margin:6px 0 10px">hq.billyscouches.com/apply · add ?role=driver, ?role=cleaner or ?role=forklift to a job post to skip the first step.</p>
+        <div id="apTabs" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"></div><div id="apList"><p class="empty">Loading...</p></div></div>
       <div class="card" style="margin-bottom:14px"><h2>Team updates <small>sales, policy &amp; drop changes</small></h2>
         <textarea id="tuText" rows="3" maxlength="600" placeholder="e.g. Black Friday: $150 off every couch through 11/30" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;resize:vertical"></textarea>
         <label style="display:flex;align-items:center;gap:8px;margin:8px 0;font-size:14px"><input type="checkbox" id="tuUrgent"> Text the team now (urgent)</label>
@@ -1657,6 +1660,39 @@ document.addEventListener('click', async e => {
   if (!confirm('Remove this shift from payroll?')) return;
   try { await post('/api/worklog/delete', { id: d.dataset.wldel }); PAY = null; loadPayroll(true); toast('Shift removed'); } catch (x) { toast(x.message); }
 });
+// ---------- Applicants (job applications from hq.billyscouches.com/apply) ----------
+let AP = null, apTab = 'new';
+const AP_ST = [['new', 'New'], ['walk', 'Walkthrough'], ['training', 'Training'], ['hired', 'Hired'], ['passed', 'Passed'], ['all', 'All']];
+const apRole = r => ({ 'Couch Cleaner': ['Cleaner', '#e3f0e4', '#2f6b3a'], 'Driver': ['Driver', '#e6ecf7', '#2f4a7a'], 'Forklift Operator': ['Forklift', '#f3e2c4', '#7a5414'] }[r] || [r, '#eee', '#555']);
+const apPill = (t, bg, fg) => `<span style="display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:2px 8px;margin:4px 4px 0 0;background:${bg};color:${fg}">${esc(t)}</span>`;
+const apAgo = t => { const m = Math.round((Date.now() - t) / 60000); return m < 60 ? m + 'm ago' : m < 1440 ? Math.round(m / 60) + 'h ago' : Math.round(m / 1440) + 'd ago'; };
+async function renderApplicants(force){
+  const el = $('apList'); if (!el) return;
+  if (!AP || force) { try { AP = await (await fetch('/api/applicants', { cache: 'no-store' })).json(); } catch (e) { AP = null; } }
+  if (!AP || !AP.ok) { el.innerHTML = '<p class="empty">Could not load applicants.</p>'; return; }
+  const L = AP.list, cnt = k => k === 'all' ? L.length : L.filter(a => a.stage === k).length;
+  $('apNew').textContent = cnt('new') ? '· ' + cnt('new') + ' new' : '';
+  $('apTabs').innerHTML = AP_ST.map(([k, l]) => `<button class="btn${k === apTab ? ' p' : ''}" style="padding:5px 10px;font-size:12px" data-aptab="${k}">${l} ${cnt(k)}</button>`).join('');
+  const rows = L.filter(a => apTab === 'all' || a.stage === apTab);
+  if (!rows.length) { el.innerHTML = '<p class="empty">Nobody here yet.</p>'; return; }
+  el.innerHTML = rows.map(a => { const an = a.answers || {}, [rl, bg, fg] = apRole(a.role), good = (k, t) => an[k] ? (an[k] === 'Yes' ? apPill(t + ' ✓', '#e3f1e8', '#1f6b3d') : apPill((an[k] === 'Expired' ? t + ' expired' : 'No ' + t.toLowerCase()), '#fbe9e7', '#a2443d')) : '';
+    const tags = apPill(rl, bg, fg) + good('license', 'License') + good('transport', 'Own ride') + good('dolly', 'Dolly solo') + good('driving', 'Driving exp') + good('certified', 'Certified') + good('unload', 'Unloads by hand') + (a.vid ? '' : apPill('No video', '#fbe9e7', '#a2443d'));
+    const notes = [an.drivingNote, an.years ? an.years + ' yrs forklift' : '', an.types].filter(Boolean).map(esc).join(' · ');
+    const first = esc(a.first || a.name.split(' ')[0]), sms = 'sms:' + a.phone + (/iPhone|iPad|Mac/.test(navigator.userAgent) ? '&' : '?') + 'body=' + encodeURIComponent(`Hi ${a.first || ''}, it's Billy with Billy's Couches. Thanks for applying! Can you come by the warehouse (126 E Orleans St, Pacific) for a quick walkthrough on `);
+    const next = { new: ['walk', 'Booked walkthrough'], walk: ['training', 'Move to training'], training: ['hired', 'Hired'] }[a.stage];
+    return `<div style="border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;display:flex;gap:10px;flex-wrap:wrap">
+      ${a.vid ? `<video src="/api/applicants/video/${a.vid}" controls playsinline preload="metadata" style="width:120px;height:160px;border-radius:9px;background:#2b1d16;object-fit:cover;flex:none"></video>` : `<div style="width:120px;height:160px;border-radius:9px;background:#efe9e2;color:#a89b91;display:flex;align-items:center;justify-content:center;font-size:12px;flex:none;text-align:center">No video</div>`}
+      <div style="flex:1;min-width:200px;font-size:13px;color:var(--muted)"><b style="display:block;font-size:15px;color:var(--text,#2b1d16)">${esc(a.name)}</b>${esc(a.role)} · ${esc(a.source || '')} · ${apAgo(a.at)} · <a href="tel:${a.phone}">${esc(fmtPh(a.phone))}</a><br>${tags}
+        <div style="margin-top:5px">${esc((a.days || []).join(' '))}${a.times ? ' · ' + esc(a.times) : ''}</div>${notes ? `<div style="margin-top:3px">${notes}</div>` : ''}${a.phoneType ? `<div style="margin-top:3px">Phone: ${esc(a.phoneType)}</div>` : ''}
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${a.stage === 'new' ? `<a class="btn p" style="padding:5px 10px;font-size:12px" href="${sms}">Text: book walkthrough</a>` : `<a class="btn" style="padding:5px 10px;font-size:12px" href="sms:${a.phone}">Text</a>`}<a class="btn" style="padding:5px 10px;font-size:12px" href="tel:${a.phone}">Call</a>
+          ${next ? `<button class="btn" style="padding:5px 10px;font-size:12px" data-apst="${a.id}" data-to="${next[0]}">${next[1]} →</button>` : ''}${a.stage !== 'passed' && a.stage !== 'hired' ? `<button class="btn" style="padding:5px 10px;font-size:12px" data-apst="${a.id}" data-to="passed">Pass</button>` : `<button class="btn" style="padding:5px 10px;font-size:12px" data-apst="${a.id}" data-to="new">Back to New</button>`}</div></div></div>`; }).join('');
+}
+const fmtPh = p => String(p || '').length === 10 ? `(${p.slice(0, 3)}) ${p.slice(3, 6)}-${p.slice(6)}` : String(p || '');
+document.addEventListener('click', async e => {
+  const t = e.target.closest && e.target.closest('[data-aptab]'); if (t) { apTab = t.dataset.aptab; renderApplicants(); return; }
+  const s = e.target.closest && e.target.closest('[data-apst]'); if (s) { s.disabled = true; try { await post('/api/applicants/stage', { id: s.dataset.apst, stage: s.dataset.to }); const a = AP.list.find(x => x.id === s.dataset.apst); if (a) a.stage = s.dataset.to; renderApplicants(); toast('Moved'); } catch (x) { toast(x.message); s.disabled = false; } return; }
+  if (e.target.id === 'apCopy') { const u = (AP && AP.link) || location.origin + '/apply'; try { await navigator.clipboard.writeText(u); toast('Apply link copied'); } catch (x) { prompt('Copy this link', u); } }
+});
 // ---------- Team updates (texts + availability form, no HQ login needed for the team) ----------
 let TU = null;
 async function renderTeamUpdates(){
@@ -1684,7 +1720,7 @@ document.addEventListener('click', async e => {
   const h = t.closest('[data-tuhide]'); if (h) { e.preventDefault(); try { await post('/api/team-updates/hide', { id: h.dataset.tuhide }); renderTeamUpdates(); } catch (err) { toast(err.message); } }
 });
 function renderPayroll(){
-  renderTeamUpdates();
+  renderTeamUpdates(); renderApplicants();
   if (!PAY) return loadPayroll();
   setTimeout(renderGoalEditor, 0);
   const R = getR('payroll'), W = payRange(R), P = payRange(prevRange(R)), vs = vsLabel(R);
