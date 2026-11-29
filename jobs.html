@@ -37,6 +37,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 4px;b
 <header><a href="/">← HQ</a><h1>Daily Job Board</h1><input type="date" id="date"></header>
 <div class="w">
 <div>
+  <button class="btn ok" id="cp" type="button" style="margin-bottom:12px;font-size:16px;padding:14px">📋 Copy board for Telegram</button>
   <p class="lbl">What the team will see</p>
   <div class="tg" id="txt">Loading…</div>
   <div style="margin-top:10px" id="act"></div>
@@ -94,8 +95,13 @@ function render(b){B=b;$('txt').textContent=b.text;$('helpers').value=b.helpers;
  document.querySelectorAll('[data-can]').forEach(i=>i.onclick=async()=>{const t=b.team.find(x=>x.name===i.dataset.can),r=i.dataset.r,can=t.can.includes(r)?t.can.filter(x=>x!==r):[...t.can,r];render(await api('/api/jobboard/settings',{name:t.name,can}))});
  $('miss').innerHTML=b.missing.length?`<div class="warn">⚠️ No hours logged yet: ${b.missing.map(m=>esc(m.name)+' ('+m.date.slice(5).replace('-','/')+')').join(', ')}. Until they log, the board counts their planned hours.</div>`:'';
 }
-async function post(){if(!B.tg){try{await navigator.clipboard.writeText(B.text)}catch(e){}}
- const r=await api('/api/jobboard/post',{});render(r);if(!r.tg)alert('Copied. Paste it in the team Telegram group.')}
+// Copy that works every time (also inside HQ's frame): a hidden textbox + copy runs right on the tap, the clipboard API is the backup.
+function copyText(t){let ok=false;try{const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,t.length);ok=document.execCommand('copy');ta.remove()}catch(e){}
+ if(!ok&&navigator.clipboard){navigator.clipboard.writeText(t).catch(()=>{});ok=true}return ok}
+function cpFlash(ok){const b=$('cp');b.textContent=ok?'✓ Copied! Paste it in the team Telegram':"Couldn't copy, press and hold the text below";b.style.background=ok?'#1f6b3d':'#8f2b23';clearTimeout(cpFlash.t);cpFlash.t=setTimeout(()=>{b.textContent='📋 Copy board for Telegram';b.style.background=''},3000)}
+$('cp').onclick=()=>{if(!B||!B.text)return;cpFlash(copyText(B.text))};
+async function post(){let ok=true;if(!B.tg)ok=copyText(B.text);
+ const r=await api('/api/jobboard/post',{});render(r);if(!r.tg)cpFlash(ok)}
 $('helpers').onchange=async()=>render(await api('/api/jobboard/settings',{helpers:$('helpers').value}));
 $('jadd').onclick=async()=>render(await api('/api/jobboard/job',{kind:$('jk').value,time:$('jt').value,hours:$('jh').value,people:$('jp').value,count:$('jc').value,note:$('jn').value}));
 const q=new URLSearchParams(location.search).get('date');
