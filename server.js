@@ -3472,6 +3472,7 @@ app.post('/api/sched/extend', async (req, res) => {
   try { const b = req.body || {}, m = await getSched(), o = m[String(b.token || '')]; if (!o) return res.status(404).json({ error: 'not found' });
     if (/^\d{4}-\d{2}-\d{2}$/.test(b.until || '')) o.until = b.until; else if (b.until === null) delete o.until;
     if (b.noHold !== undefined) o.noHold = !!b.noHold;
+    if (typeof b.name === 'string' && b.name.trim()) o.name = clean(b.name, 60);   // fix a customer's name (Customer Database / Thank You Cards use it)
     if (Array.isArray(b.allow)) o.allow = b.allow.filter(x => /^\d{4}-\d{2}-\d{2}\|\d{1,2}(:\d{2})?-\d{1,2}(:\d{2})?$/.test(x)).slice(0, 10);
     await setSched(m); res.json({ ok: true, token: o.token, until: o.until || null, noHold: !!o.noHold, url: schedLink(o.token) }); }
   catch (e) { res.status(500).json({ error: e.message }); }
