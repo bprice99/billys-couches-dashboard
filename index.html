@@ -451,16 +451,7 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
 
     <!-- PAYROLL -->
     <section id="tab-payroll" hidden>
-      <div class="card" id="apCard" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Applicants <small id="apNew"></small></h2><button class="btn" id="apCopy" type="button">🔗 Copy apply link</button></div>
-        <p class="empty" style="font-size:12.5px;margin:6px 0 10px">hq.billyscouches.com/apply · add ?role=driver, ?role=cleaner or ?role=forklift to a job post to skip the first step.</p>
-        <div id="apTabs" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"></div><div id="apList"><p class="empty">Loading...</p></div></div>
-      <div class="card" style="margin-bottom:14px"><h2>Team updates <small>sales, policy &amp; drop changes</small></h2>
-        <textarea id="tuText" rows="3" maxlength="600" placeholder="e.g. Black Friday: $150 off every couch through 11/30" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;resize:vertical"></textarea>
-        <label style="display:flex;align-items:center;gap:8px;margin:8px 0;font-size:14px"><input type="checkbox" id="tuUrgent"> Text the team now (urgent)</label>
-        <button class="btn p" id="tuPost">Post update</button>
-        <p class="empty" style="font-size:12.5px;margin-top:8px">Every update shows at the top of their weekly availability form until they check "I read these". Urgent ones are also texted to everyone right away with a one-tap "Got it" link.</p>
-        <div id="tuList"></div></div>
-      <div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Daily Job Board</h2><a class="btn" href="/jobs" target="_blank">Open full page</a></div><iframe id="jbFrame" title="Daily Job Board" loading="lazy" src="/jobs?embed=1" style="width:100%;border:0;height:820px;margin-top:10px;display:block"></iframe></div>
+      <div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Daily Job Board</h2><a class="btn" href="/jobs" target="_blank">Open full page</a></div><iframe id="jbFrame" title="Daily Job Board" loading="lazy" allow="clipboard-write" src="/jobs?embed=1" style="width:100%;border:0;height:820px;margin-top:10px;display:block"></iframe></div>
       <div class="top" style="margin-top:-6px;justify-content:flex-end"><button class="btn p" id="payBtn">Mark week paid</button></div>
       <div class="err" id="payWarn" hidden></div>
       <div class="kpis" id="payKpis"></div>
@@ -472,6 +463,15 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
         <div class="card"><h2 id="payTrendTitle">Last 8 weeks</h2><div style="overflow-x:auto"><table id="payTrend"></table></div></div>
       </div>
       <div class="card" id="ciCard" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Employee Check-ins</h2><button class="btn" id="ciCopy" type="button">🔗 Copy check-in link</button></div><div class="kpis" id="ciKpis" style="margin-top:12px"></div><div style="overflow-x:auto"><table id="ciTbl"></table></div><div id="ciOpen"></div></div>
+      <div class="card" id="apCard" style="margin:14px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Applicants <small id="apNew"></small></h2><button class="btn" id="apCopy" type="button">🔗 Copy apply link</button></div>
+        <p class="empty" style="font-size:12.5px;margin:6px 0 10px">hq.billyscouches.com/apply · add ?role=driver, ?role=cleaner or ?role=forklift to a job post to skip the first step.</p>
+        <div id="apTabs" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"></div><div id="apList"><p class="empty">Loading...</p></div></div>
+      <div class="card" style="margin-bottom:14px"><h2>Team updates <small>sales, policy &amp; drop changes</small></h2>
+        <textarea id="tuText" rows="3" maxlength="600" placeholder="e.g. Black Friday: $150 off every couch through 11/30" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;resize:vertical"></textarea>
+        <label style="display:flex;align-items:center;gap:8px;margin:8px 0;font-size:14px"><input type="checkbox" id="tuUrgent"> Text the team now (urgent)</label>
+        <button class="btn p" id="tuPost">Post update</button>
+        <p class="empty" style="font-size:12.5px;margin-top:8px">Every update shows at the top of their weekly availability form until they check "I read these". Urgent ones are also texted to everyone right away with a one-tap "Got it" link.</p>
+        <div id="tuList"></div></div>
     </section>
 
     <!-- SALES & SOURCING -->
