@@ -44,7 +44,7 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
   app.innerHTML = `
   <div class="hero"><span class="pill">🔑 SELF-GUIDED VISIT</span>
     <h1>Hey ${esc(j.first || 'there')}, see you ${esc(j.when)}</h1>
-    <p>No one will be on site, so the showroom is all yours. No salesperson, no pressure. Take your time and sit on everything.</p></div>
+    <p>Our team will be out on deliveries and jobs, so the showroom is all yours. No salesperson, no pressure. Take your time and sit on everything.</p></div>
   <div class="pad">
     <div class="code"><small>Your door code</small><b>${j.codeSent ? 'Sent! Check your texts 📱' : 'Arrives by text at ' + esc(j.codeAt)}</b></div>
     <div class="two"><a class="btn" href="${maps}">📍 Directions</a><a class="btn g" href="sms:+1${PHONE}">💬 Text Billy</a></div>
