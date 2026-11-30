@@ -3077,11 +3077,15 @@ function releaseDrops(list, ref) {
 const pendTitles = o => (o.items || []).map(i => i.title).filter(Boolean).join(' + ') || 'their couch';
 const money = n => '$' + (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 // The order is paid: couch(es) sold on the website, exact unit(s) sold in the Sales Tracker, Sales Log row(s) added.
+// Order items point at a drop by id; the order page sometimes sends a name-slug instead (couch not matched to its drop),
+// so fall back to the unsold drop with the same title.
+const normT = t => String(t || '').trim().toLowerCase().replace(/\s+/g, ' ');
+const dropFor = (list, it) => list.find(x => x.id === it.dropId) || (it.title ? list.find(x => x.status !== 'sold' && normT(x.title) === normT(it.title)) || list.find(x => normT(x.title) === normT(it.title)) : null);
 async function finalizeOrder(o, via) {
   const list = await getDrops(), now = Date.now(), unlinked = [], clash = [];
   const sold = [];
   (o.items || []).forEach(it => {
-    const d = list.find(x => x.id === it.dropId);
+    const d = dropFor(list, it); if (d) it.dropId = d.id;
     if (!d) { if (it.dropId) unlinked.push(it.title || 'a couch'); return; }   // no dropId = couch that was never on the website
     if (d.status === 'sold' && d.soldRef && d.soldRef !== o.ref) clash.push(d.title);
     else if (d.status !== 'sold' || !d.soldRef) { d.status = 'sold'; d.soldAt = now; d.updatedAt = now; d.soldVia = via; d.soldRef = o.ref; if (o.customer) d.soldCustomer = o.customer; delete d.heldFrom; delete d.heldRef; }
@@ -3140,7 +3144,7 @@ app.post('/public/order-hold', async (req, res) => {
       prev.status = 'replaced'; prev.doneAt = now; prev.replacedBy = o.ref; o.replaces = prev.ref;
     }
     if (o.kind === 'paid') { await finalizeOrder(o, o.source === 'team' ? 'order app' : 'website'); pend.unshift(o); await setPending(pend); return res.json({ ok: true, status: 'paid' }); }
-    const list = await getDrops(); o.busy = holdDrops(list, o.items.map(i => i.dropId), o.ref); await setDrops(list); dropsAt = Date.now(); recentCache.at = 0;
+    const list = await getDrops(); o.items.forEach(i => { const d = dropFor(list, i); if (d) i.dropId = d.id; }); o.busy = holdDrops(list, o.items.map(i => i.dropId), o.ref); await setDrops(list); dropsAt = Date.now(); recentCache.at = 0;
     pend.unshift(o); await setPending(pend);
     res.json({ ok: true, status: 'pending' });
   } catch (e) { res.status(500).json({ error: e.message }); }
