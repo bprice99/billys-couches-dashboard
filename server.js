@@ -4479,5 +4479,54 @@ async function shfLogSweep() {
 setTimeout(() => shfLogSweep().catch(e => console.log('Showing log failed', e.message)), 2 * 60 * 1000);
 setInterval(() => shfLogSweep().catch(e => console.log('Showing log failed', e.message)), 60 * 60 * 1000);
 app.get('/api/showform/log', async (req, res) => { try { res.json({ ok: true, log: (await kget(SHF_LOG, {})) || {} }); } catch (e) { res.status(500).json({ error: e.message }); } });
+// ===================== SELF-SHOWINGS: switch a booked showing to self-guided from HQ =====================
+// HQ's 🔑 Self button: the customer gets a text right away (no one will be on site + their personal how-it-works link),
+// then the door code by text 15 min before their time. The code is never shown on a page. Change it in HQ when Mark changes it.
+const SS_KEY = 'bcd:selfShows', SS_CODE = 'bcd:doorCode';
+const ssList = async () => (await kget(SS_KEY, [])) || [];
+const ssTime = d => new Date(d).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Chicago' });
+const ssWhen = t => (ctYmd(new Date(t)) === ctYmd(new Date()) ? 'today at ' : new Date(t).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'America/Chicago' }) + ' at ') + ssTime(t);
+app.get('/api/selfshow', async (req, res) => {
+  try { const l = await ssList(); res.json({ ok: true, hasCode: !!(await kget(SS_CODE, '')), list: l.filter(x => x.start > Date.now() - 864e5).map(x => ({ token: x.token, phone: x.phone, start: x.start, codeAt: x.start - 15 * 60e3, codeSent: !!x.codeSent })) }); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.post('/api/selfshow/code', async (req, res) => {
+  const c = String((req.body || {}).code || '').replace(/\D/g, '');
+  if (c.length < 3 || c.length > 10) return res.status(400).json({ error: 'Enter the door code (numbers only)' });
+  await kset(SS_CODE, c); res.json({ ok: true });
+});
+app.post('/api/selfshow', async (req, res) => {
+  try {
+    const b = req.body || {}, phone = String(b.phone || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, ''), start = Number(b.start), name = clean(b.name, 60).replace(/^showing for\s*/i, '');
+    if (phone.length !== 10 || !start) return res.status(400).json({ error: 'This showing has no phone number or time' });
+    if (start < Date.now() - 30 * 60e3) return res.status(400).json({ error: 'That showing already happened' });
+    if (!(await kget(SS_CODE, ''))) return res.status(409).json({ error: 'Add the door code first', needCode: true });
+    const l = await ssList(), had = l.find(y => y.phone === phone && y.start === start); if (had) return res.json({ ok: true, already: true, token: had.token });
+    const x = { token: crypto.randomBytes(5).toString('hex'), phone, start, name, first: shfCap((name.split(/\s+/)[0] || '').toLowerCase()), created: Date.now(), codeSent: 0 };
+    const link = PUBLIC_BASE + '/visit/' + x.token;
+    const ok = await sendText(phone, `Hey ${x.first || 'there'}, it's Billy from Billy's Couches! Quick update on your visit ${ssWhen(start)}: no one will be on site, so it'll be a self-guided showing. You'll have the showroom all to yourself, no salesperson, no pressure. I'll text your door code at ${ssTime(start - 15 * 60e3)}. Here's how it works: ${link} Questions anytime? Call or text me at (314) 899-7503.`);
+    if (!ok) return res.status(502).json({ error: "The text didn't send. Try again or text them yourself." });
+    l.push(x); await kset(SS_KEY, l.filter(y => y.start > Date.now() - 30 * 864e5));
+    ssSweep().catch(() => {}); res.json({ ok: true, token: x.token, link });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+// Every minute: door code goes out 15 min before (or right away if they were switched later than that).
+async function ssSweep() {
+  const l = await ssList(), code = await kget(SS_CODE, ''), now = Date.now(); if (!code) return; let ch = false;
+  for (const x of l) {
+    if (x.codeSent || now < x.start - 15 * 60e3 || now > x.start + 90 * 60e3) continue;
+    x.codeSent = now; ch = true;
+    await sendText(x.phone, `Your door code: ${code} 🔑 Enter it on the keypad at the front door, 126 E Orleans St, Pacific. On your way out, press the middle lock button. Enjoy, and call or text me anytime at (314) 899-7503. - Billy`);
+  }
+  if (ch) await kset(SS_KEY, l);
+}
+setInterval(() => ssSweep().catch(e => console.log('Self-showing sweep failed', e.message)), 60 * 1000);
+app.get('/visit/:token', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'selfvisit.html')));
+app.get('/public/visit/:token', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try { const x = (await ssList()).find(y => y.token === String(req.params.token)); if (!x) return res.status(404).json({ error: 'not found' });
+    res.json({ ok: true, first: x.first, when: ssWhen(x.start), time: ssTime(x.start), codeAt: ssTime(x.start - 15 * 60e3), codeSent: !!x.codeSent }); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
 // ===================== END SHOWINGS =====================
 app.listen(CFG.PORT, () => console.log('Billy\'s Couches dashboard on ' + CFG.PORT));
