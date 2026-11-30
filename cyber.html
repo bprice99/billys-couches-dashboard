@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cyber Monday stories · Billy's HQ</title><link rel="icon" href="/favicon.png">
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;background:#f6f1ea;color:#2b1d16;padding:16px;max-width:520px;margin:0 auto}
+h1{font-size:20px;margin:4px 0 2px}.sub{font-size:13.5px;color:#7a6a5f;margin-bottom:12px}
+h2{font-size:16px;margin:26px 0 8px}
+img{width:100%;display:block;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.18);background:#0a0d0a;aspect-ratio:9/16}
+.btn{display:block;width:100%;border:0;border-radius:999px;background:#a84d45;color:#fff;font:inherit;font-weight:800;font-size:17px;padding:15px;margin:12px 0 4px;cursor:pointer}
+.fine{font-size:12.5px;color:#7a6a5f;text-align:center}
+</style></head><body>
+<h1>Cyber Monday stories</h1><div class="sub" id="sub">Making your pictures...</div>
+<div id="out"></div>
+<script>
+const W = 1080, H = 1920, G = '#39ff14', DK = '#0a0d0a', $ = id => document.getElementById(id);
+const F = (w, s) => `${w} ${s}px Helvetica, Arial, sans-serif`;
+const load = src => new Promise(ok => { if (!src) return ok(null); const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
+const money = n => '$' + Number(n).toLocaleString('en-US');
+function mk(){ const cv = document.createElement('canvas'); cv.width = W; cv.height = H; return [cv, cv.getContext('2d')]; }
+function sp(c, px){ if ('letterSpacing' in c) c.letterSpacing = px + 'px'; }
+function rr(c, x, y, w, h, r){ c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function cover(c, im, x, y, w, h){ if (!im) { c.fillStyle = '#222'; c.fillRect(x, y, w, h); return; } const s = Math.max(w / im.width, h / im.height), sw = w / s, sh = h / s; c.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, x, y, w, h); }
+function fit(c, t, max, font){ c.font = font; while (c.measureText(t).width > max && t.length > 3) t = t.slice(0, -2).trim() + '…'; return t; }
+function pill(c, text, cx, y, bg, fg, size){ c.font = F(900, size); sp(c, 3); const w = c.measureText(text).width + size * 1.6, h = size * 1.9;
+  c.fillStyle = bg; rr(c, cx - w / 2, y, w, h, h / 2); c.fill(); c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, cx, y + h / 2 + 2); c.textBaseline = 'alphabetic'; sp(c, 0); }
+const blob = cv => new Promise(ok => cv.toBlob(b => ok(b), 'image/jpeg', 0.93));
+
+// 1) Bold text: dark with neon green
+function s1(){ const [cv, c] = mk(); c.fillStyle = DK; c.fillRect(0, 0, W, H); c.textAlign = 'center';
+  c.fillStyle = '#fff'; c.font = F(800, 34); sp(c, 12); c.fillText("BILLY'S COUCHES", W / 2 + 6, 430); sp(c, 0);
+  c.fillStyle = G; c.font = F(900, 128); c.fillText('CYBER', W / 2, 620); c.fillText('MONDAY', W / 2, 760);
+  c.fillStyle = '#fff'; c.font = F(900, 300); c.fillText('$200', W / 2, 1080); c.font = F(900, 120); c.fillText('OFF', W / 2, 1210);
+  c.fillStyle = '#cfd6cf'; c.font = F(600, 46); c.fillText('every couch · online orders', W / 2, 1320);
+  pill(c, 'TODAY ONLY · ENDS 11:59PM', W / 2, 1400, G, DK, 40);
+  c.fillStyle = '#fff'; c.font = F(700, 40); c.fillText('billyscouches.com', W / 2, 1600);
+  return blob(cv); }
+
+// 2) Couches: three real couches with sale prices
+async function s2(cs){ const [cv, c] = mk(); c.fillStyle = DK; c.fillRect(0, 0, W, H); c.textAlign = 'center';
+  c.fillStyle = G; c.font = F(900, 96); c.fillText('CYBER MONDAY', W / 2, 330);
+  c.fillStyle = '#fff'; c.font = F(800, 50); c.fillText('$200 off every couch · today only', W / 2, 405);
+  const ims = await Promise.all(cs.map(x => load((x.photos || [])[0]))), M = 90, cw = W - M * 2, ph = 300, cap = 96, gap = 28; let y = 470;
+  cs.forEach((x, i) => { c.save(); rr(c, M, y, cw, ph + cap, 24); c.clip(); c.fillStyle = '#fff'; c.fillRect(M, y, cw, ph + cap); cover(c, ims[i], M, y, cw, ph);
+    c.textAlign = 'left'; c.fillStyle = DK; c.fillText(fit(c, x.title, cw - 330, F(700, 36)), M + 28, y + ph + 60);
+    c.textAlign = 'right'; c.fillStyle = '#8a8f8a'; c.font = F(600, 32); const nw = money(x.price); c.font = F(900, 44); const nwW = c.measureText(nw).width;
+    c.font = F(600, 32); const was = money(x.was), wx = M + cw - 28 - nwW - 16; c.fillText(was, wx, y + ph + 60); const ww = c.measureText(was).width;
+    c.strokeStyle = '#8a8f8a'; c.lineWidth = 3; c.beginPath(); c.moveTo(wx - ww, y + ph + 49); c.lineTo(wx, y + ph + 49); c.stroke();
+    c.fillStyle = '#17a40a'; c.font = F(900, 44); c.fillText(nw, M + cw - 28, y + ph + 62); c.restore(); y += ph + cap + gap; });
+  c.textAlign = 'center'; pill(c, 'SHOP THE SALE → BILLYSCOUCHES.COM', W / 2, y + 40, G, DK, 34);
+  return blob(cv); }
+
+// 3) Last call: neon green background, black text
+function s3(){ const [cv, c] = mk(); c.fillStyle = G; c.fillRect(0, 0, W, H); c.textAlign = 'center';
+  c.fillStyle = DK; c.font = F(900, 60); sp(c, 10); c.fillText('LAST CALL', W / 2 + 5, 560); sp(c, 0);
+  c.font = F(900, 150); c.fillText('$200 OFF', W / 2, 760); c.font = F(900, 96); c.fillText('ANY COUCH', W / 2, 880);
+  c.fillRect(W / 2 - 120, 950, 240, 8);
+  c.font = F(700, 52); c.fillText('Cyber Monday ends tonight.', W / 2, 1080); c.fillText('Online orders only.', W / 2, 1150);
+  pill(c, 'TAP THE LINK TO SHOP', W / 2, 1300, DK, G, 44);
+  c.font = F(800, 34); sp(c, 10); c.fillText("BILLY'S COUCHES", W / 2 + 5, 1560); sp(c, 0);
+  return blob(cv); }
+
+function show(title, b, name){ const d = document.createElement('div'), url = URL.createObjectURL(b);
+  d.innerHTML = `<h2>${title}</h2><img src="${url}" alt="${title}"><button class="btn">📲 Save to Photos</button>`; $('out').appendChild(d);
+  d.querySelector('button').onclick = async () => { const file = new File([b], name, { type: 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }; }
+(async () => {
+  let cs = []; try { const j = await (await fetch('/public/inventory', { cache: 'no-store' })).json(); cs = (j.couches || []).filter(x => x.was && (x.photos || []).length); } catch (e) {}
+  const pick = ['Fallon', 'Wylder', 'Rowan'].map(n => cs.find(x => x.title.includes(n))).filter(Boolean); cs = pick.length === 3 ? pick : cs.slice(0, 3);
+  show('1 · Bold', await s1(), 'cyber-1.jpg');
+  if (cs.length) show('2 · Couches', await s2(cs), 'cyber-2.jpg');
+  show('3 · Last call', await s3(), 'cyber-3.jpg');
+  $('sub').textContent = 'Tap Save under the one you want, then post it from Photos.';
+})();
+</script>
+</body></html>
