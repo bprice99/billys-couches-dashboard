@@ -4529,10 +4529,12 @@ async function ssSweep() {
     x.codeSent = now; ch = true;
     await sendText(x.phone, `Your door code: ${code} 🔑 Enter it on the keypad at the front door, 126 E Orleans St, Pacific. On your way out, press the middle lock button. Enjoy, and call or text me anytime at (314) 899-7503. - Billy`);
   }
-  // 45 min after: check in (thanks + how to buy, or rebook if they couldn't make it).
+  // 45 min after: check in (thanks + how to buy, or rebook if they couldn't make it). Skipped if they already bought.
+  const pend = l.some(x => x.codeSent && !x.followSent) ? await getPending().catch(() => []) : [];
   for (const x of l) {
     if (!x.codeSent || x.canceled || x.followSent || now < x.start + 45 * 60e3 || now > x.start + 6 * 3600e3) continue;
     x.followSent = now; ch = true;
+    if (pend.some(o => String(o.phone || '').replace(/\D/g, '').slice(-10) === x.phone && (o.at || 0) > x.start - 3 * 3600e3 && !['released', 'replaced'].includes(o.status))) { x.followSent = 'bought'; continue; }
     await sendText(x.phone, `Hey ${x.first || 'there'}, thanks for checking out the showroom! Find one you liked? Scan the QR on its price card or grab it here: https://billyscouches.com/currentinventory Couldn't make it? No problem, text me at (314) 899-7503 and we'll set up another time. - Billy`);
   }
   if (ch) await kset(SS_KEY, l);
