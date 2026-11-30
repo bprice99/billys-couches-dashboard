@@ -1926,6 +1926,10 @@ const saleShownEnd = () => cyberOn() ? SALE_WIN.end : Math.min(SALE_WIN.end, CYB
 const SALE_SKIP = new Set(String(process.env.SALE_SKIP || 'e5da102a0294,2ffd0f1748de,cce09a3338ea,56153d8a1b15').split(',').map(x => x.trim()).filter(Boolean));
 const saleLive = () => process.env.SALE !== 'off' && Date.now() >= SALE_WIN.start && Date.now() < SALE_WIN.end;
 const inSale = t => t >= SALE_WIN.start && t < SALE_WIN.end;
+// What a sold pop-up says they saved, by WHEN they bought: Black Friday = the flat $150; Cyber Monday (online only) =
+// only orders paid through the public order app (they have a receipt link), so in-person sales and older orders don't claim $200.
+const SALE_BASE = Number(process.env.SALE_BIG || 150);
+const savedAt = (at, disc) => !inSale(at) ? 0 : at >= CYBER_START ? (disc > 0 ? Math.round(disc) : 0) : SALE_BASE;
 const saleSaved = (salePrice, listPrice) => listPrice ? (listPrice >= SALE_WIN.min ? SALE_WIN.big : SALE_WIN.small) : (Number(salePrice) + SALE_WIN.big >= SALE_WIN.min ? SALE_WIN.big : SALE_WIN.small);
 async function recentOrders(days) {
   const [loads, purchases, picks, site, pidx, drops] = await Promise.all([getLoads(), getPurchases(), kget('bcd:soldPicks', {}).catch(() => ({})), siteCouches(false), kget('bcd:photos', {}).catch(() => ({})), getDrops().catch(() => [])]);
@@ -1958,7 +1962,7 @@ async function recentOrders(days) {
     const pool = log.filter(l => !l.drop && !hidden.has(l.key) && dayDiff(sd, l.day) >= (manual ? -1 : -2) && dayDiff(sd, l.day) <= (manual ? 1 : 4) && (near(l.price, d.price) || near(l.net, d.price)) && (!manual || sameCouch(l)));
     const hit = pool.sort((a, b) => Math.abs(dayDiff(sd, a.day)) - Math.abs(dayDiff(sd, b.day)))[0];
     if (hit) hit.drop = d;
-    else if (d.soldAt > cutoff && d.soldAt <= Date.now() && !hidden.has('d' + d.id)) extra.push({ key: 'd' + d.id, at: new Date(d.soldAt).toISOString(), exact: true, customer: d.soldCustomer || '', price: d.price, title: d.title, photo: (d.photos || [])[0] ? dropPhotoUrl(d.photos[0]) : '', from: 'drops', saved: inSale(d.soldAt) ? saleSaved(0, d.price) : 0 });
+    else if (d.soldAt > cutoff && d.soldAt <= Date.now() && !hidden.has('d' + d.id)) extra.push({ key: 'd' + d.id, at: new Date(d.soldAt).toISOString(), exact: true, customer: d.soldCustomer || '', price: d.price, title: d.title, photo: (d.photos || [])[0] ? dropPhotoUrl(d.photos[0]) : '', from: 'drops', saved: savedAt(d.soldAt, d.soldVia ? CYBER_AMT : 0) });
   });
   return log.map(l => {
     const at = l.ts || Math.min(Date.now(), Date.parse(l.day + 'T12:00:00-05:00'));
@@ -1974,7 +1978,7 @@ async function recentOrders(days) {
       if (pidx[c.pkey]) { const t = crypto.createHash('sha1').update(c.pkey).digest('hex').slice(0, 16); photo = `/public/sale-photo/${t}?v=${pidx[c.pkey]}`; recentPhotos[t] = c.pkey; }
       else { const m = bestSiteMatch(c.name, site); if (m && m.img) photo = m.img; }
     }
-    return { key: l.key, at: new Date(at).toISOString(), exact: !!l.ts, customer: l.name, price: l.price, title, photo, from, saved: inSale(at) ? saleSaved(l.price, l.drop && l.drop.price) : 0 };
+    return { key: l.key, at: new Date(at).toISOString(), exact: !!l.ts, customer: l.name, price: l.price, title, photo, from, saved: savedAt(at, l.ts ? (l.price - l.net > 0 ? l.price - l.net : CYBER_AMT) : 0) };   // l.ts = has an order-app receipt (online order)
   }).filter(Boolean).concat(extra, manualRows(manual, picks, cutoff)).sort((a, b) => b.at.localeCompare(a.at));
 }
 // Sales added by hand in HQ (paid off the forms). Same couch picker + photo upload as Sales Log orders.
@@ -1982,7 +1986,7 @@ function manualRows(list, picks, cutoff) {
   return (list || []).filter(m => m.at > cutoff && m.at <= Date.now()).map(m => {
     const key = 'm' + m.id, pick = picks[key] || {};
     const photo = pick.photo ? `/public/justsold-photo/${pick.photo}?v=${pick.at}` : (pick.img || '');
-    return { key, at: new Date(m.at).toISOString(), exact: true, customer: m.customer, price: m.price || 0, title: pick.title || '', photo, from: 'manual', saved: inSale(m.at) ? saleSaved(m.price || 0) : 0 };
+    return { key, at: new Date(m.at).toISOString(), exact: true, customer: m.customer, price: m.price || 0, title: pick.title || '', photo, from: 'manual', saved: savedAt(m.at, 0) };
   });
 }
 app.post('/api/justsold/add', async (req, res) => {
