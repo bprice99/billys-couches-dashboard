@@ -1970,7 +1970,7 @@ const HEALTH = [[15000, 'Strong', 'g', 'Over a month of expenses on hand after b
 function cashCalc(s){
   const v = k => Number(s[k]) || 0;
   const bizCards = v('ink2078') + v('ink1602') + v('amex91000'), persCards = v('capone8760') + v('discover6166');
-  const netBiz = v('checking9926') + v('safe') + v('stripe') + v('venmo') - bizCards;
+  const netBiz = v('checking9926') + v('safe') + v('stripe') + v('venmo') + v('snap') - bizCards;
   const afterBills = netBiz - (s.bills == null || s.bills === '' ? 3000 : v('bills'));
   const netPers = v('personal5908') + v('marcus6620') + v('marcus6569') - persCards;
   const combined = netBiz + netPers;
@@ -1980,7 +1980,7 @@ function cashCalc(s){
 const delta = (a, b) => b == null ? '<div class="c flat">First entry</div>' : Math.abs(a - b) < 0.5 ? '<div class="c flat">No change vs last entry</div>' : `<div class="c ${a > b ? 'up' : 'dn'}">${a > b ? '&uarr; +' : '&darr; '}${money(a - b)} vs last entry</div>`;
 // Daily Cash = "can I buy the next load?" Business money only. Personal accounts live on Personal P&L.
 let CPLAN = null;
-const bizCash = s => { const v = k => Number(s[k]) || 0; return { cash: v('checking9926') + v('safe') + v('venmo'), stripe: v('stripe'), cards: v('ink2078') + v('ink1602') + v('amex91000') }; };
+const bizCash = s => { const v = k => Number(s[k]) || 0; return { cash: v('checking9926') + v('safe') + v('venmo') + v('snap'), stripe: v('stripe'), cards: v('ink2078') + v('ink1602') + v('amex91000') }; };
 // Payroll earned but not paid yet (weeks since the dashboard took over), plus what a normal week costs.
 function cashPayroll(){
   if (!PAY || !PAY.entries) return { owed: 0, weekly: 0, weeks: [], ready: false };
@@ -2088,7 +2088,7 @@ function renderWeekly(){
   const snaps = CASH.snaps.slice().sort((a, b) => a.date.localeCompare(b.date));
   const at = d => { const k = ymd(d); let s = null; snaps.forEach(x => { if (x.date <= k) s = x; }); return s; };
   const last = snaps[snaps.length - 1] || {}, O = cashOutlook(last), v = kk => Number(last[kk]) || 0;
-  const bank = v('checking9926') + v('venmo'), safe = v('safe'), stripe = v('stripe'), total = bank + safe + stripe;
+  const bank = v('checking9926') + v('venmo'), safe = v('safe'), stripe = v('stripe'), snapIn = v('snap'), total = bank + safe + stripe + snapIn;
   const pow = O.power, load = CPLAN.loadCost || 9500, owed = Math.max(0, total - pow - (CPLAN.cushion || 0));
   const verdict = pow >= load ? ['#e3efe6', 'var(--green)', `✅ You can buy the next load. ${money(pow)} free after bills and your ${money(CPLAN.cushion || 0)} cushion.`]
     : pow >= 0 ? ['#fdf3e1', '#b7791f', `⏸ Hold the next load. ${money(pow)} free after bills, a load is about ${money(load)}.`]
@@ -2111,7 +2111,7 @@ function renderWeekly(){
     <div class="verdict" style="margin:0 0 12px;background:${verdict[0]};color:${verdict[1]}">${verdict[2]}</div>
     <div class="card"><h2 class="wh">${M ? 'Business cash now' : 'Cash right now'}</h2><div class="big">${money(total)}</div>
       <div class="row" style="margin-top:6px"><span>🏦 Bank</span><b>${money(bank)}</b></div>
-      <div class="row"><span>💳 Stripe, on the way</span><b>${money(stripe)}</b></div>
+      <div class="row"><span>💳 Stripe, on the way</span><b>${money(stripe)}</b></div>${snapIn ? `<div class="row"><span>🧾 Snap Finance, on the way</span><b>${money(snapIn)}</b></div>` : ''}
       <div class="row"><span>🔒 Safe</span><b>${money(safe)}</b></div>
       <div class="row" style="color:var(--muted)"><span>Owed soon (payroll, rent, bills, cards)</span><span>−${money(owed)}</span></div></div>
     <div class="card"><h2 class="wh">${monthName} ${M ? '' : 'so far'}</h2><div class="g2">
@@ -2206,6 +2206,7 @@ function renderCash(){
         ${row('Checking ··9926', Number(last.checking9926) || 0)}
         <div class="row"><span>Cash in safe<div style="font-size:12px;color:var(--muted)">you count this · type to update</div></span>${ed('safe', Number(last.safe) || 0)}</div>
         <div class="row"><span>Venmo in transit<div style="font-size:12px;color:var(--muted)">not in 9926 yet · type to update</div></span>${ed('venmo', Number(last.venmo) || 0)}</div>
+        <div class="row"><span>Snap Finance on the way<div style="font-size:12px;color:var(--muted)">funded orders not in 9926 yet · set to $0 once it lands</div></span>${ed('snap', Number(last.snap) || 0)}</div>
         ${row('Stripe on the way', O.B.stripe, last.stripeAuto ? 'pulled from Stripe' : 'typed in')}
         ${row('Business cards (Ink ×2, Amex)', -O.B.cards)}
         ${O.rentIn ? row('Rent + utilities', -O.bills, 'due ' + dshort(O.rent)) : ''}
