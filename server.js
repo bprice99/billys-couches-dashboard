@@ -895,7 +895,7 @@ async function stripeBalance(force) {
   stripeCache = { at: Date.now(), data };
   return data;
 }
-const CASH_FIELDS = ['checking9926', 'taxReserve7229', 'safe', 'venmo', 'ink2078', 'ink1602', 'amex91000',
+const CASH_FIELDS = ['checking9926', 'taxReserve7229', 'safe', 'venmo', 'snap', 'ink2078', 'ink1602', 'amex91000',
   'personal5908', 'marcus6620', 'marcus6569', 'capone8760', 'discover6166', 'stocks', 'bills', 'stripe'];
 // Balances from before the dashboard (imports.json "cash"), added once by date.
 async function getCash() {
@@ -1636,7 +1636,7 @@ app.post('/api/cash/quick', async (req, res) => {
     const b = req.body || {}, today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
     const snaps = await getCash(), last = snaps[snaps.length - 1] || {};
     const snap = last.date === today ? { ...last } : { ...last, date: today, note: '', auto: false, score: undefined, imported: undefined };
-    ['safe', 'venmo'].forEach(k => { if (b[k] != null && b[k] !== '') snap[k] = Math.round(Math.abs(numOf(b[k])) * 100) / 100; });
+    ['safe', 'venmo', 'snap'].forEach(k => { if (b[k] != null && b[k] !== '') snap[k] = Math.round(Math.abs(numOf(b[k])) * 100) / 100; });
     snap.savedAt = new Date().toISOString();
     await kset(KEYS.cash, snaps.filter(s => s.date !== today).concat(snap).sort((a, b) => a.date.localeCompare(b.date)));
     res.json({ ok: true, snap });
