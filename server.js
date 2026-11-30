@@ -1916,9 +1916,9 @@ async function salesLogRows() {
 // Sale window (same times as the public order app). While it runs, the Just Sold pop-up says how much each buyer saved.
 // Black Friday 2026: $150 off every website couch, Nov 18 6pm through Cyber Monday. The 4 Black Friday-priced couches keep their own price.
 const SALE_WIN = { start: Date.parse(process.env.SALE_START || '2026-11-18T18:00:00-06:00'), end: Date.parse(process.env.SALE_END || '2026-11-30T23:59:59-06:00'), big: Number(process.env.SALE_BIG || 150), small: Number(process.env.SALE_SMALL || 150), min: Number(process.env.SALE_MIN || 0) };
-// Cyber Monday: Black Friday's $150 ends Sun 11/29 11:59pm; Mon 11/30 (until SALE_END) is $100 off. Same sale window,
+// Cyber Monday: Black Friday's $150 ends Sun 11/29 11:59pm; Mon 11/30 (until SALE_END) is $200 off. Same sale window,
 // just a smaller amount, and the "ends" shown on the website points at Sunday night until Monday starts.
-const CYBER_START = Date.parse(process.env.CYBER_START || '2026-11-30T00:00:00-06:00'), CYBER_AMT = Number(process.env.CYBER_AMOUNT || 100);
+const CYBER_START = Date.parse(process.env.CYBER_START || '2026-11-30T00:00:00-06:00'), CYBER_AMT = Number(process.env.CYBER_AMOUNT || 200);
 const cyberOn = () => Date.now() >= CYBER_START && Date.now() < SALE_WIN.end;
 ['big', 'small'].forEach(k => { const base = SALE_WIN[k]; Object.defineProperty(SALE_WIN, k, { get: () => cyberOn() ? CYBER_AMT : base }); });
 const saleShownEnd = () => cyberOn() ? SALE_WIN.end : Math.min(SALE_WIN.end, CYBER_START - 1000);
