@@ -164,6 +164,7 @@ app.use('/api', (req, res, next) => authed(req) ? next() : res.status(401).json(
 app.get('/weekly', (req, res) => res.sendFile(path.join(__dirname, authed(req) ? 'index.html' : 'login.html')));
 app.get('/security', (req, res) => res.sendFile(path.join(__dirname, authed(req) ? 'security.html' : 'login.html')));
 app.get('/story/sold', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, authed(req) ? 'story.html' : 'login.html')));
+app.get('/story/cyber', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, authed(req) ? 'cyber.html' : 'login.html')));
 app.get('/api/security', (req, res) => {
   const cur = cookieTok(req), now = Date.now();
   res.json({ ok: true, twofa: !!(TOTP && TOTP.on), sessions: Object.entries(SESS || {}).filter(([, v]) => v.exp > now).map(([k, v]) => ({ id: k.slice(0, 8), current: k === cur, created: v.created, ip: v.ip, ua: v.ua })).sort((a, b) => b.created - a.created) });
