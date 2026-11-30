@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2b1d16"><meta name="robots" content="noindex">
+<title>Your self-guided visit · Billy's Couches</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--red:#b0524c;--dark:#2b1d16;--cream:#f7f3ee;--line:#e8e0d6;--muted:#7a6f66}
+*{box-sizing:border-box}html,body{margin:0}
+body{font-family:Inter,-apple-system,Segoe UI,Arial,sans-serif;background:var(--cream);color:var(--dark);-webkit-font-smoothing:antialiased}
+.wrap{max-width:480px;margin:0 auto;min-height:100vh;background:var(--cream)}
+.top{background:#fff;border-bottom:1px solid var(--line);padding:12px 20px;display:flex;align-items:center}
+.top img{height:40px;display:block}.top small{margin-left:auto;font-size:12.5px;color:var(--muted)}
+.hero{background:var(--dark);color:#fff;padding:20px}
+.pill{display:inline-block;background:rgba(232,176,74,.18);color:#e8b04a;font-weight:800;font-size:12px;border-radius:99px;padding:5px 10px;letter-spacing:.03em}
+.hero h1{font-size:26px;font-weight:900;margin:10px 0 6px;letter-spacing:-.02em;line-height:1.15}.hero p{margin:0;font-size:14px;opacity:.85;line-height:1.5}
+.pad{padding:16px 20px 36px}
+.code{background:#fff;border:2px dashed #d9cbbb;border-radius:14px;padding:12px;text-align:center}
+.code small{display:block;font-size:11.5px;font-weight:800;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}.code b{font-size:15.5px}
+.two{display:flex;gap:8px;margin-top:10px}
+.btn{flex:1;display:block;text-align:center;font-weight:800;border-radius:14px;padding:14px 10px;font-size:15px;text-decoration:none;background:var(--red);color:#fff}
+.btn.g{background:#fff;color:var(--dark);border:1.5px solid var(--line)}
+.lbl{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:20px 0 8px}
+.step{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 14px;display:flex;gap:12px;margin-bottom:9px}
+.step i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--red);color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;flex:none}
+.step b{display:block;font-size:15px;margin-bottom:2px}.step span{font-size:13.5px;color:var(--muted);line-height:1.45}
+.faq{background:#fff;border:1px solid var(--line);border-radius:14px;padding:2px 14px}.faq div{border-bottom:1px solid var(--line);padding:11px 0;font-size:13.5px;color:var(--muted);line-height:1.45}.faq div:last-child{border:0}.faq b{display:block;color:var(--dark);font-size:14px;margin-bottom:2px}
+.cam{background:#fff7ed;color:#9a3412;border-radius:12px;padding:11px 14px;font-size:13px;margin-top:14px}
+.err{text-align:center;padding:60px 24px;color:var(--muted)}
+</style></head><body><div class="wrap">
+<div class="top"><img src="/logo.png" alt="Billy's Couches" onerror="this.outerHTML='<b style=&quot;font-weight:900&quot;>BILLY\'S COUCHES</b>'"><small>Pacific, MO</small></div>
+<div id="app"><p class="err">Loading your visit...</p></div>
+</div>
+<script>
+const PHONE = '3148997503', ADDR = '126 E Orleans St, Pacific, MO 63069';
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+(async () => {
+  const tok = location.pathname.split('/').filter(Boolean).pop();
+  let j = {}; try { j = await (await fetch('/public/visit/' + encodeURIComponent(tok), { cache: 'no-store' })).json(); } catch (e) {}
+  const app = document.getElementById('app');
+  if (!j.ok) { app.innerHTML = `<p class="err">We couldn't find this visit. Call or text Billy at <a href="sms:+1${PHONE}">(314) 899-7503</a>.</p>`; return; }
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), maps = ios ? 'https://maps.apple.com/?q=' + encodeURIComponent(ADDR) : 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(ADDR);
+  app.innerHTML = `
+  <div class="hero"><span class="pill">🔑 SELF-GUIDED VISIT</span>
+    <h1>Hey ${esc(j.first || 'there')}, see you ${esc(j.when)}</h1>
+    <p>No one will be on site, so the showroom is all yours. No salesperson, no pressure. Take your time and sit on everything.</p></div>
+  <div class="pad">
+    <div class="code"><small>Your door code</small><b>${j.codeSent ? 'Sent! Check your texts 📱' : 'Arrives by text at ' + esc(j.codeAt)}</b></div>
+    <div class="two"><a class="btn" href="${maps}">📍 Directions</a><a class="btn g" href="sms:+1${PHONE}">💬 Text Billy</a></div>
+    <div class="lbl">How your visit works</div>
+    <div class="step"><i>1</i><div><b>Let yourself in</b><span>${ADDR.replace(', MO 63069', '')}. Enter your code on the keypad by the front door.</span></div></div>
+    <div class="step"><i>2</i><div><b>Price card = available</b><span>Every couch with a price card is for sale. No card means it's sold.</span></div></div>
+    <div class="step"><i>3</i><div><b>Love one? Scan to buy</b><span>Scan the QR code on the back of its price card. Pay in full, $0 down with Snap, or Klarna, then pick your delivery day.</span></div></div>
+    <div class="step"><i>4</i><div><b>Lock up on the way out</b><span>Press the middle lock button as you leave. That's it!</span></div></div>
+    <div class="lbl">Good to know</div>
+    <div class="faq">
+      <div><b>Questions while you're there?</b>Call or text Billy anytime at <a href="tel:+1${PHONE}">(314) 899-7503</a>. We reply in minutes.</div>
+      <div><b>Can I bring family?</b>Of course. Bring whoever's sitting on it every night.</div>
+      <div><b>Not sure it fits?</b>Text Billy your room size or a photo and we'll check it for you.</div>
+      <div><b>Delivery?</b>$199 within 50 miles of St. Louis, or pick it up yourself.</div>
+    </div>
+    <div class="cam">🎥 The showroom is on camera 24/7.</div>
+  </div>`;
+})();
+</script>
+</body></html>
