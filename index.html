@@ -288,6 +288,8 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
 .wkc .card{margin-bottom:12px}.wkc h2.wh{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
 .wkc .big{font-size:38px;font-weight:800;letter-spacing:-.02em}.wkc .chg{display:inline-block;margin-left:6px;font-weight:700;font-size:14px;border-radius:999px;padding:4px 10px;vertical-align:8px}
 .wkc .verdict{border-radius:14px;padding:12px 14px;font-weight:700;font-size:15px;margin-top:14px}
+.wkc .mini em{display:block;font-style:normal;font-size:12px;font-weight:700;margin-top:2px}.wkc .mini em.up{color:var(--green)}.wkc .mini em.dn{color:var(--bad)}.wkc .mini em.flat{color:var(--muted)}.wkc .mini b{font-size:22px}
+.wkc .spot{background:#2b1d16;color:#fff;border:0}.wkc .spot h2.wh{color:#c9b9ab;margin:8px 0 6px}.wkc .stag{display:inline-block;background:#ffd27a;color:#2b1d16;font-size:11.5px;font-weight:800;border-radius:6px;padding:3px 8px}.wkc .sbig{font-size:24px;font-weight:800;color:#ffd27a;line-height:1.2;margin-bottom:8px}.wkc .spot p{font-size:15px;line-height:1.45;margin:0 0 8px}.wkc .spot .sdo{font-weight:700;margin:0}
 .wkc{display:block}.wkc>*{width:100%;max-width:100%}.wkc .cat{margin-bottom:10px}.wkc .cat .wcl{display:flex;font-size:inherit;font-weight:inherit;line-height:1.3;justify-content:space-between;font-size:14px;margin-bottom:5px}.wkc .cat .wcl span{color:var(--muted);font-size:12px;margin-left:6px;font-weight:500}
 .wkc .track{background:#f3ece6;border-radius:6px;height:10px;overflow:hidden}.wkc .track i{display:block;height:100%;border-radius:6px}
 .wkc .wseg{display:flex;background:#ece4dc;border-radius:999px;padding:4px;margin-bottom:10px}.wkc .wseg button{flex:1;border:0;background:none;padding:9px 0;border-radius:999px;font:inherit;font-size:14px;font-weight:700;color:#7a6c64;cursor:pointer}.wkc .wseg button.on{background:#2b1d16;color:#fff}
@@ -2080,63 +2082,85 @@ function renderWeekly(){
     return;
   }
 
-  // ---------- Business ----------
+  // ---------- Business (simple: verdict, cash, month so far, one spotlight) ----------
   if (!CASH || !CPLAN) { el.innerHTML = seg + '<div class="card"><p class="empty">Loading...</p></div>'; if (!renderWeekly.busy) { renderWeekly.busy = 1; loadCash().then(() => { renderWeekly.busy = 0; renderWeekly(); }); } return; }
   if (!PAY && !renderWeekly.pay) { renderWeekly.pay = 1; Promise.resolve(loadPayroll()).then(() => renderWeekly()); }
-  if (!TX && !renderWeekly.tx) { renderWeekly.tx = 1; loadTx().then(() => renderWeekly()); }
   const snaps = CASH.snaps.slice().sort((a, b) => a.date.localeCompare(b.date));
   const at = d => { const k = ymd(d); let s = null; snaps.forEach(x => { if (x.date <= k) s = x; }); return s; };
-  const cashOf = s => { if (!s) return null; const B = bizCash(s); return B.cash + B.stripe; };
-  const flows = (f, t) => {
-    const inR = d => d && d >= f && d <= t;
-    const sales = RAW.sales.filter(x => inR(x.date)), salesAmt = sales.reduce((a, x) => a + x.rev, 0), cats = {};
-    (RAW.expenses || []).filter(x => inR(x.date)).forEach(x => { const c = /owner/i.test(x.cat) ? "Owner's pay" : /payroll|contract labor/i.test(x.cat) ? 'Payroll' : /rent|util/i.test(x.cat) ? 'Rent + utilities' : /advert/i.test(x.cat) ? 'Ads' : 'Everything else'; cats[c] = (cats[c] || 0) + x.amt; });
-    const inv = RAW.loads.filter(l => inR(l.arrived)).reduce((a, l) => a + (l.landed || 0), 0) + RAW.purchases.filter(p => inR(p.date)).reduce((a, p) => a + (p.cost || 0), 0);
-    if (inv) cats['Inventory'] = inv;
-    if (!cats["Owner's pay"] && TX && TX.ppl) { const a = ymd(f), b = ymd(t), op = TX.ppl.filter(x => x.cat === 'ownerPay' && x.date >= a && x.date <= b).reduce((s, x) => s - (Number(x.amount) || 0), 0); if (op > 0) cats["Owner's pay"] = op; }
-    return { sales, salesAmt, cats, outAmt: Object.values(cats).reduce((a, v) => a + v, 0) };
-  };
-  const F = flows(R.from, R.to), PF = flows(R.pFrom, R.pTo), { sales, salesAmt, cats, outAmt } = F;
-  const s0 = at(R.from), s1 = at(R.next) || snaps[snaps.length - 1], start = cashOf(s0), end = cashOf(s1);
-  const order = ['Inventory', 'Payroll', 'Rent + utilities', 'Ads', "Owner's pay", 'Everything else'].filter(k => cats[k]);
-  const pctS = v => salesAmt ? Math.round(v / salesAmt * 100) + '% of sales' : '';
-  const chg = start != null && end != null ? end - start : null;
-  const last = snaps[snaps.length - 1] || {}, O = cashOutlook(last), wkEnd = addDays(day0(new Date()), 7);
-  const ev = O.ev.filter(e => e.d <= wkEnd);
-  let low = { v: O.B.cash, d: day0(new Date()) }; ev.forEach(e => { if (e.run < low.v) low = { v: e.run, d: e.d }; });
-  const good = (chg == null || chg >= 0) && O.power >= CPLAN.loadCost, ok = O.power >= 0;
-  const verdict = good ? ['#e3efe6', 'var(--green)', '✅ Healthy ' + R.unit + '. Cash ' + (chg == null ? 'is steady' : chg >= 0 ? 'grew' : 'dipped') + ' and you can afford the next load.']
-    : ok ? ['#fdf3e1', '#b7791f', '⚠️ Okay, but tight. Watch spending before buying the next load.'] : ['#fbe9e7', 'var(--bad)', '🚨 Cash is short of what you owe. Hold off on new inventory.'];
-  const k = v => '$' + (Math.abs(v) >= 1000 ? (Math.abs(v) / 1000).toFixed(1) + 'k' : Math.round(Math.abs(v)));
-  const vals = [start || 0, salesAmt, outAmt, end || 0], mx = Math.max(start || 0, (start || 0) + salesAmt, end || 0, 1), H = 120, y = v => 10 + H - v / mx * H, h = v => v / mx * H;
-  const top1 = (start || 0) + salesAmt, wf = `<svg viewBox="0 -12 360 177" width="100%"><g font-size="11" fill="#7a6c64">
-    <rect x="10" y="${y(vals[0])}" width="64" height="${h(vals[0])}" rx="6" fill="#d9cfc7"/><text x="42" y="${y(vals[0]) - 6}" text-anchor="middle" fill="#2b1d16" font-weight="700">${k(vals[0])}</text><text x="42" y="158" text-anchor="middle">Start</text>
-    <rect x="98" y="${y(top1)}" width="64" height="${Math.max(2, h(salesAmt))}" rx="6" fill="#2e7d4f"/><text x="130" y="${y(top1) + h(salesAmt) + 14}" text-anchor="middle" fill="#2e7d4f" font-weight="700">+${k(salesAmt)}</text><text x="130" y="158" text-anchor="middle">Money in</text>
-    <rect x="186" y="${y(top1)}" width="64" height="${Math.max(2, h(outAmt))}" rx="6" fill="#b0524c"/><text x="218" y="${y(top1) + h(outAmt) + 14}" text-anchor="middle" fill="#b0524c" font-weight="700">−${k(outAmt)}</text><text x="218" y="158" text-anchor="middle">Money out</text>
-    <rect x="274" y="${y(vals[3])}" width="64" height="${h(vals[3])}" rx="6" fill="#2b1d16"/><text x="306" y="${y(vals[3]) - 6}" text-anchor="middle" fill="#2b1d16" font-weight="700">${k(vals[3])}</text><text x="306" y="158" text-anchor="middle">End</text></g></svg>`;
-  const other = start != null && end != null ? end - start - salesAmt + outAmt : 0;
-  const ends = [5, 4, 3, 2, 1, 0].map(i => M ? new Date(R.next.getFullYear(), R.next.getMonth() - i, 1) : addDays(R.next, -7 * i));
-  const wks = ends.map(m => ({ m, v: cashOf(at(m)) })), wmx = Math.max(1, ...wks.map(w => w.v || 0));
-  const up = wks.slice(1).filter((w, i) => w.v != null && wks[i].v != null && w.v >= wks[i].v).length;
-  const trend = `<svg viewBox="0 0 360 100" width="100%"><g font-size="10" fill="#7a6c64">${wks.map((w, i) => { const hh = (w.v || 0) / wmx * 70, x = 14 + i * 58; return `<rect x="${x}" y="${88 - hh}" width="38" height="${hh}" rx="5" fill="${i === 5 ? '#2b1d16' : '#d9cfc7'}"/>${i === 5 ? `<text x="${x + 19}" y="${82 - hh}" text-anchor="middle" fill="#2b1d16" font-weight="700">${k(w.v || 0)}</text>` : ''}`; }).join('')}</g></svg>`;
-  const inStockCost = RAW.loads.reduce((a, l) => a + l.units.filter(u => u.status !== 'sold').reduce((b, u) => b + (u.cost || 0), 0), 0) + RAW.purchases.filter(p => p.status !== 'sold').reduce((a, p) => a + (p.cost || 0), 0);
-  const tax = Number(last.taxReserve7229) || 0;
+  const last = snaps[snaps.length - 1] || {}, O = cashOutlook(last), v = kk => Number(last[kk]) || 0;
+  const bank = v('checking9926') + v('venmo'), safe = v('safe'), stripe = v('stripe'), total = bank + safe + stripe;
+  const pow = O.power, load = CPLAN.loadCost || 9500, owed = Math.max(0, total - pow - (CPLAN.cushion || 0));
+  const verdict = pow >= load ? ['#e3efe6', 'var(--green)', `✅ You can buy the next load. ${money(pow)} free after bills and your ${money(CPLAN.cushion || 0)} cushion.`]
+    : pow >= 0 ? ['#fdf3e1', '#b7791f', `⏸ Hold the next load. ${money(pow)} free after bills, a load is about ${money(load)}.`]
+    : ['#fbe9e7', 'var(--bad)', `🚨 You owe more than you have free (${money(pow)}). Push sales, no new inventory.`];
+  // Month so far (through the end of the report period) vs the same days last month.
+  const mEnd = M ? R.to : (R.to > day0(new Date()) ? day0(new Date()) : R.to), mFrom = new Date(mEnd.getFullYear(), mEnd.getMonth(), 1);
+  const pFrom = new Date(mEnd.getFullYear(), mEnd.getMonth() - 1, 1), pEnd = new Date(pFrom.getFullYear(), pFrom.getMonth(), Math.min(mEnd.getDate(), new Date(pFrom.getFullYear(), pFrom.getMonth() + 1, 0).getDate()));
+  const mstats = (f, t) => { const inR = d => d && d >= f && d <= addDays(t, 1) - 1;
+    const s = RAW.sales.filter(x => inR(x.date)), rev = s.reduce((a, x) => a + x.rev, 0); let gp = 0, gn = 0;
+    RAW.loads.forEach(l => l.units.forEach(u => { if (u.status === 'sold' && inR(u.sold) && u.soldPrice) { gp += (Number(u.soldPrice) || 0) - (Number(u.cost) || 0); gn++; } }));
+    RAW.purchases.forEach(p => { if (p.status === 'sold' && inR(p.sold) && p.soldPrice) { gp += p.soldPrice - (p.cost || 0); gn++; } });
+    return { n: s.length, rev, avg: s.length ? rev / s.length : 0, gp, gn }; };
+  const MS = mstats(mFrom, mEnd), PS = mstats(pFrom, pEnd);
+  const dlt = (a, b, fmt) => { if (!b) return ''; const d = a - b; if (Math.abs(d) < 0.5) return '<em class="flat">same as last month</em>'; return `<em class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '▲' : '▼'} ${fmt(Math.abs(d))} vs ${pFrom.toLocaleDateString('en-US', { month: 'short' })}</em>`; };
+  const kf = x => '$' + (x >= 1000 ? (x / 1000).toFixed(1) + 'k' : Math.round(x));
+  const tile = (val, lab, d) => `<div class="mini"><small>${lab}</small><b>${val}</b>${d}</div>`;
+  const monthName = mFrom.toLocaleDateString('en-US', { month: 'long' });
+  const sp = M ? null : wkSpotlight(R);
   el.innerHTML = seg + `
-    <div class="card"><h2 class="wh">${M ? 'Business cash end of month' : 'Business cash right now'}</h2><div><span class="big">${money((M ? end : cashOf(last)) || 0)}</span>${chg != null ? `<span class="chg" style="color:${chg >= 0 ? 'var(--green)' : 'var(--bad)'};background:${chg >= 0 ? '#e3efe6' : '#fbe9e7'}">${chg >= 0 ? '▲' : '▼'} ${money(Math.abs(chg))}</span>` : ''}</div>
-      <div style="color:var(--muted);font-size:14px">${start != null ? 'vs ' + money(start) + ' at the start of the ' + R.unit + ' · ' : ''}checking + Stripe + safe</div>
-      <div class="verdict" style="background:${verdict[0]};color:${verdict[1]}">${verdict[2]}</div></div>
-    <div class="card"><h2 class="wh">Where the money went</h2>${wf}${Math.abs(other) >= 50 ? `<div style="color:var(--muted);font-size:12.5px">Includes ${other >= 0 ? '+' : '−'}${money(Math.abs(other))} from timing, sales tax and transfers.</div>` : ''}</div>
-    <div class="card"><h2 class="wh">Money in · ${money(salesAmt)}</h2>${bar('Couch sales', '', salesAmt, salesAmt, '#2e7d4f')}<div style="color:var(--muted);font-size:14px">${sales.length} sale${sales.length === 1 ? '' : 's'}${sales.length ? ' · avg ' + money(salesAmt / sales.length) : ''}</div></div>
-    <div class="card"><h2 class="wh">Money out · ${money(outAmt)}</h2>${order.length ? order.map((c, i) => bar(c, c === 'Payroll' || c === 'Ads' ? pctS(cats[c]) : '', cats[c], outAmt, reds[i])).join('') : '<p class="empty">Nothing recorded.</p>'}</div>
-    <div class="card"><h2 class="wh">vs ${R.prevName}</h2><div class="g2"><div class="mini"><small>Sales</small><b>${wkPct(salesAmt, PF.salesAmt)}</b></div><div class="mini"><small>Spending</small><b>${wkPct(outAmt, PF.outAmt)}</b></div></div></div>
-    ${M ? '' : `<div class="card"><h2 class="wh">This week · what's coming</h2>${ev.length ? ev.map(e => `<div class="row"><span>${esc(e.label)}<div style="font-size:12px;color:var(--muted)">${e.d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</div></span><b style="color:${e.amt >= 0 ? 'var(--green)' : 'var(--bad)'}">${e.amt >= 0 ? '+' : '−'}${money(Math.abs(e.amt))}</b></div>`).join('') : '<p class="empty">Nothing due this week.</p>'}
-      <div style="margin-top:10px;font-weight:700;color:${low.v < 0 ? 'var(--bad)' : '#b7791f'}">Lowest point: ${money(low.v)} on ${low.d.toLocaleDateString('en-US', { weekday: 'short' })}</div></div>`}
-    <div class="card"><h2 class="wh">Health check</h2><div class="g2">
-      <div class="mini"><small>Buying power</small><b>${money(O.power)}</b><em style="color:${O.power >= CPLAN.loadCost ? 'var(--green)' : O.power >= 0 ? '#b7791f' : 'var(--bad)'}">${O.power >= CPLAN.loadCost ? '✓ covers next load' : O.power >= 0 ? 'short of a full load' : 'below zero'}</em></div>
-      <div class="mini"><small>Business card balances</small><b>${money(O.B.cards)}</b><em style="color:${O.B.cards < 2000 ? 'var(--green)' : '#b7791f'}">${O.B.cards < 2000 ? '✓ low' : 'pay down soon'}</em></div>
-      <div class="mini"><small>Sales tax reserve</small><b>${money(tax)}</b><em style="color:var(--muted)">account ··7229</em></div>
-      <div class="mini"><small>Cash in inventory</small><b>${money(inStockCost)}</b><em style="color:var(--muted)">cost of couches on the floor</em></div></div></div>
-    <div class="card"><h2 class="wh">Last 6 ${M ? 'months' : 'weeks'} · ending cash</h2>${trend}<div style="color:var(--muted);font-size:14px">Up ${up} of the last 5 ${M ? 'months' : 'weeks'}.</div></div>` + foot;
+    <div class="verdict" style="margin:0 0 12px;background:${verdict[0]};color:${verdict[1]}">${verdict[2]}</div>
+    <div class="card"><h2 class="wh">${M ? 'Business cash now' : 'Cash right now'}</h2><div class="big">${money(total)}</div>
+      <div class="row" style="margin-top:6px"><span>🏦 Bank</span><b>${money(bank)}</b></div>
+      <div class="row"><span>💳 Stripe, on the way</span><b>${money(stripe)}</b></div>
+      <div class="row"><span>🔒 Safe</span><b>${money(safe)}</b></div>
+      <div class="row" style="color:var(--muted)"><span>Owed soon (payroll, rent, bills, cards)</span><span>−${money(owed)}</span></div></div>
+    <div class="card"><h2 class="wh">${monthName} ${M ? '' : 'so far'}</h2><div class="g2">
+      ${tile(MS.n, 'Sales', dlt(MS.n, PS.n, x => Math.round(x)))}
+      ${tile(kf(MS.rev), 'Revenue', dlt(MS.rev, PS.rev, kf))}
+      ${tile(money(MS.avg), 'Avg sale', dlt(MS.avg, PS.avg, money))}
+      ${tile(kf(MS.gp), 'Gross profit', dlt(MS.gp, PS.gp, kf))}</div>
+      <div style="color:var(--muted);font-size:12px;margin-top:8px">Gross profit = what couches sold for minus what you paid for them (${MS.gn} marked sold in the Sales Tracker).</div></div>
+    ${sp ? `<div class="card spot"><span class="stag">🔦 This week's spotlight</span><h2 class="wh">${esc(sp.label)}</h2><div class="sbig">${esc(sp.title)}</div><p>${esc(sp.body)}</p><p class="sdo">👉 ${esc(sp.action)}</p></div>` : ''}` + foot;
+  if (sp && !M) wkSaveSpot(R, sp);
+}
+// One finding + one action, a different one each week. Picks whatever moved most; never the same kind 2 weeks in a row.
+let WK_SPOT = null;
+function wkSpotlight(R){
+  const wk = ymd(R.from);
+  if (WK_SPOT === null) { WK_SPOT = {}; fetch('/api/weekly/spot', { cache: 'no-store' }).then(r => r.json()).then(j => { WK_SPOT = j.spot || {}; WK_SPOT.prev = j.prev || ''; renderWeekly(); }).catch(() => {}); }
+  if (WK_SPOT.week === wk && WK_SPOT.title) return WK_SPOT;
+  const inR = (d, f, t) => d && d >= f && d < addDays(t, 1), f = R.from, t = R.to, f4 = addDays(f, -28);
+  const ws = RAW.sales.filter(x => inR(x.date, f, t)), ps = RAW.sales.filter(x => inR(x.date, f4, addDays(f, -1)));
+  const c = [];
+  // 1) Old couches tying up cash
+  const now = day0(new Date()), old = [];
+  RAW.loads.forEach(l => { const age = Math.round((now - l.arrived) / 864e5); if (age >= 45) l.units.forEach(u => { if (u.status !== 'sold') old.push({ name: u.name || 'couch', cost: Number(u.cost) || 0, age }); }); });
+  if (old.length >= 2) { const tied = old.reduce((a, x) => a + x.cost, 0), o = old.sort((a, b) => b.age - a.age)[0];
+    c.push({ kind: 'old', score: tied / 1500, label: 'Old stock', title: `${money(tied)} sitting in ${old.length} couches 45+ days old`, body: `Your oldest is the ${String(o.name).split(' ').slice(0, 3).join(' ')} at ${o.age} days. That cash could be your next load.`, action: 'Drop the oldest $100 and repost it on Marketplace and Craigslist this week.' }); }
+  // 2) Ad cost per sale vs your last 4 weeks
+  const adsOf = (a, b) => (RAW.expenses || []).filter(e => inR(e.date, a, b) && isMetaSpend(e)).reduce((s, e) => s + e.amt, 0);
+  const adW = adsOf(f, t), adP = adsOf(f4, addDays(f, -1)), metaW = ws.filter(x => x.source === 'Meta Ads').length, metaP = ps.filter(x => x.source === 'Meta Ads').length;
+  if (adW > 0 && metaW > 0 && adP > 0 && metaP > 0) { const cw = adW / metaW, cp = adP / metaP, ch = (cw - cp) / cp;
+    c.push({ kind: 'ads', score: Math.abs(ch) * 5, label: 'Ads', title: `Ads cost ${money(cw)} per sale this week`, body: `You spent ${money(adW)} on Meta and got ${metaW} ad sale${metaW === 1 ? '' : 's'}. Your usual is ${money(cp)} per sale.`, action: ch <= 0 ? 'It\'s working. Keep the current ads running, don\'t touch them.' : 'Costs are up. Swap in a fresh video or turn off your worst ad.' }); }
+  // 3) Where buyers came from
+  if (ws.length >= 3) { const cnt = {}; ws.forEach(x => { cnt[x.source] = (cnt[x.source] || 0) + 1; }); const [src, n] = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
+    if (n >= 2 && src !== 'Other') c.push({ kind: 'source', score: n / ws.length * 3, label: 'Where buyers came from', title: `${n} of ${ws.length} sales came from ${src}`, body: `${src} was your #1 source this week (${Math.round(n / ws.length * 100)}% of sales).`, action: `Lean into ${src} this week: more posts or budget there.` }); }
+  // 4) Average sale vs your last 4 weeks
+  if (ws.length >= 2 && ps.length >= 3) { const a = ws.reduce((s, x) => s + x.rev, 0) / ws.length, b = ps.reduce((s, x) => s + x.rev, 0) / ps.length, ch = (a - b) / b;
+    if (Math.abs(ch) >= 0.08) c.push({ kind: 'avg', score: Math.abs(ch) * 20, label: 'Average sale', title: `Average sale ${ch > 0 ? 'up' : 'down'} ${Math.round(Math.abs(ch) * 100)}% to ${money(a)}`, body: `Your usual is ${money(b)}. ${ch > 0 ? 'Bigger couches or fewer discounts are paying off.' : 'Smaller couches or more discounting pulled it down.'}`, action: ch > 0 ? 'Keep pricing firm and lead with your bigger sectionals.' : 'Hold price on new drops and push delivery + add-ons on every sale.' }); }
+  // 5) Payroll vs sales
+  const prW = (RAW.expenses || []).filter(e => inR(e.date, f, t) && /payroll|contract labor/i.test(e.cat)).reduce((s, e) => s + e.amt, 0), revW = ws.reduce((s, x) => s + x.rev, 0);
+  if (prW > 0 && revW > 0 && prW / revW > 0.2) c.push({ kind: 'payroll', score: (prW / revW - 0.2) * 20, label: 'Payroll', title: `Payroll was ${Math.round(prW / revW * 100)}% of sales`, body: `${money(prW)} in payroll against ${money(revW)} in sales this week.`, action: 'Schedule fewer hours on slow days until sales catch up.' });
+  // 6) Fallback: the week in one line
+  c.push({ kind: 'week', score: 0.1, label: 'Your week', title: `${ws.length} sale${ws.length === 1 ? '' : 's'}, ${money(revW)} in`, body: `That's ${ws.length >= ps.length / 4 ? 'at or above' : 'below'} your recent pace of about ${Math.round(ps.length / 4)} sales a week.`, action: ws.length >= ps.length / 4 ? 'Same plan this week.' : 'Book more showings: text your Warm Leads list.' });
+  const pick = c.filter(x => x.kind !== WK_SPOT.prev).sort((a, b) => b.score - a.score)[0] || c[0];
+  return { week: ymd(R.from), ...pick };
+}
+function wkSaveSpot(R, sp){
+  if (!WK_SPOT || WK_SPOT.week === sp.week || wkSaveSpot.done === sp.week || WKV.w || !WK_SPOT.hasOwnProperty('prev')) return;
+  if (R.to >= day0(new Date())) return;   // only finished weeks
+  wkSaveSpot.done = sp.week; WK_SPOT = { ...sp, prev: WK_SPOT.prev };
+  fetch('/api/weekly/spot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sp) }).catch(() => {});
 }
 // Utilities: average of the last 3 full months of "Utilities" expenses.
 function utilAuto(){
