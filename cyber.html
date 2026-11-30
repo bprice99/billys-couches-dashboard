@@ -31,7 +31,7 @@ function s1(){ const [cv, c] = mk(); c.fillStyle = DK; c.fillRect(0, 0, W, H); c
   c.fillStyle = '#fff'; c.font = F(800, 34); sp(c, 12); c.fillText("BILLY'S COUCHES", W / 2 + 6, 430); sp(c, 0);
   c.fillStyle = G; c.font = F(900, 128); c.fillText('CYBER', W / 2, 620); c.fillText('MONDAY', W / 2, 760);
   c.fillStyle = '#fff'; c.font = F(900, 300); c.fillText('$200', W / 2, 1080); c.font = F(900, 120); c.fillText('OFF', W / 2, 1210);
-  c.fillStyle = '#cfd6cf'; c.font = F(600, 46); c.fillText('every couch · online orders', W / 2, 1320);
+  c.fillStyle = '#cfd6cf'; c.font = F(600, 46); c.fillText('online orders only', W / 2, 1320);
   pill(c, 'TODAY ONLY · ENDS 11:59PM', W / 2, 1400, G, DK, 40);
   c.fillStyle = '#fff'; c.font = F(700, 40); c.fillText('billyscouches.com', W / 2, 1600);
   return blob(cv); }
@@ -39,7 +39,7 @@ function s1(){ const [cv, c] = mk(); c.fillStyle = DK; c.fillRect(0, 0, W, H); c
 // 2) Couches: three real couches with sale prices
 async function s2(cs){ const [cv, c] = mk(); c.fillStyle = DK; c.fillRect(0, 0, W, H); c.textAlign = 'center';
   c.fillStyle = G; c.font = F(900, 96); c.fillText('CYBER MONDAY', W / 2, 330);
-  c.fillStyle = '#fff'; c.font = F(800, 50); c.fillText('$200 off every couch · today only', W / 2, 405);
+  c.fillStyle = '#fff'; c.font = F(800, 50); c.fillText('$200 off · online orders only · today', W / 2, 405);
   const ims = await Promise.all(cs.map(x => load((x.photos || [])[0]))), M = 90, cw = W - M * 2, ph = 300, cap = 96, gap = 28; let y = 470;
   cs.forEach((x, i) => { c.save(); rr(c, M, y, cw, ph + cap, 24); c.clip(); c.fillStyle = '#fff'; c.fillRect(M, y, cw, ph + cap); cover(c, ims[i], M, y, cw, ph);
     c.textAlign = 'left'; c.fillStyle = DK; c.fillText(fit(c, x.title, cw - 330, F(700, 36)), M + 28, y + ph + 60);
