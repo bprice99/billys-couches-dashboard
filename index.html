@@ -1463,13 +1463,13 @@ const selfKey = (phone, t) => String(phone).replace(/\D/g, '').slice(-10) + '|' 
 async function loadSelf(){ try { const j = await (await fetch('/api/selfshow', { cache: 'no-store' })).json(); SELF = {}; (j.list || []).forEach(x => SELF[selfKey(x.phone, x.start)] = x); } catch (e) {} try { renderShowUp(); } catch (e) {} }
 function selfBtn(x){
   const s = SELF[selfKey(x.phone, x.at.getTime())];
-  if (s) return `<span class="btn sm txt" style="background:#efe6da;color:#6b4f3a;cursor:default">🔑 Self · ${s.codeSent ? 'code sent' : 'code ' + new Date(s.codeAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span>`;
+  if (s) return `<span class="btn sm txt" style="background:${s.confirmed ? '#e3f1e8' : '#efe6da'};color:${s.confirmed ? '#1f5f3a' : '#6b4f3a'};cursor:default" title="${esc(s.replied || '')}">🔑 Self · ${s.confirmed ? '✓ Confirmed' : s.replied ? '💬 Replied' : 'waiting for YES'} · ${s.codeSent ? 'code sent' : 'code ' + new Date(s.codeAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span>`;
   return `<a class="btn sm txt" href="#" onclick="makeSelf(event,'${x.phone}',${x.at.getTime()},'${String(x.name || '').replace(/[^\w .-]/g, '')}')">🔑 Self</a>`;
 }
 async function makeSelf(ev, phone, t, name){
   ev.preventDefault();
   const when = new Date(t).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
-  if (!confirm(`Make ${name}'s ${when} showing self-guided?\n\nThey get a text now (team is out on deliveries + how it works), then the door code 15 min before.`)) return;
+  if (!confirm(`Make ${name}'s ${when} showing self-guided?\n\nThey get a text now (team is out on a job + how it works + reply YES), then the door code 15 min before.`)) return;
   const go = () => fetch('/api/selfshow', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone, start: t, name }) }).then(r => r.json());
   let j = await go();
   if (j.needCode) { const c = prompt('Door code for self-showings (change it here whenever Mark changes it):'); if (!c) return;
