@@ -406,7 +406,7 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
 
     <!-- SHOWINGS -->
     <section id="tab-showings" hidden>
-      <div class="card" style="margin-bottom:16px"><h2>Upcoming showings <small>today &amp; tomorrow</small></h2><div id="shUp"><p class="empty">Loading...</p></div></div>
+      <div class="card" style="margin-bottom:16px"><h2>Upcoming showings <small>today &amp; tomorrow</small><a href="#" onclick="event.preventDefault();changeDoorCode()" style="float:right;font-size:12.5px;font-weight:700;color:var(--red);text-decoration:none">🔑 Door code</a></h2><div id="shUp"><p class="empty">Loading...</p></div></div>
       <details class="card" style="margin-bottom:16px"><summary style="cursor:pointer;font-weight:700;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:10px"><span>Every showing this month</span><span style="color:var(--red);font-size:13px">Show</span></summary><div style="margin-top:12px"><div style="overflow-x:auto"><table id="shTbl"></table></div>
         <p class="empty" style="margin-top:12px;font-size:12.5px">How it reads your calendar: "(Canceled)" in the title = canceled; add a reason like "(Canceled - Schedule)". Green event = bought. "(No show)" in the title or a gray (Graphite) event = no-show. Anything else in the past = showed up, didn't buy.</p></div></details>
       <div class="kpis k7" id="shKpis"></div>
@@ -1227,7 +1227,7 @@ function renderShowUp(){
     const ph = String(x.phone || '').replace(/\D/g, '').slice(-10), k = +x.at + '|' + ph, done = !!TX[k], first = x.name.split(' ')[0];
     const sm = (body, label) => `<a class="btn sm dlv-b ${done ? 'ok' : ''}" data-shtx="${esc(k)}" href="sms:+1${ph}?&body=${encodeURIComponent(body)}">${label}</a>`;
     return hd + `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line);font-size:14px"><b style="width:68px;flex:none">${esc(tm(x))}</b><span style="flex:1;min-width:0">${esc(x.name)}${done ? ' <small style="color:var(--green)">✓ texted</small>' : ''}</span>` +
-      (ph.length === 10 ? sm(shIntro(x), 'Intro') + sm(shText(x), 'Confirm') + sm("Sounds good. Here's what you can expect on the floor: https://billyscouches.com/currentinventory", 'Inventory') : '<small style="color:var(--muted)">no phone</small>') + '</div>';
+      (ph.length === 10 ? sm(shIntro(x), 'Intro') + sm(shText(x), 'Confirm') + sm("Sounds good. Here's what you can expect on the floor: https://billyscouches.com/currentinventory", 'Inventory') + selfBtn({ ...x, phone: ph }) : '<small style="color:var(--muted)">no phone</small>') + '</div>';
   }).join('');
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-shtx]'); if (!b) return;
@@ -1457,6 +1457,30 @@ function shIntro(x){
   const first = (x.name.split(/\s+/)[0] || '').replace(/^—$/, '');
   return 'Hi' + (first ? ' ' + first.charAt(0).toUpperCase() + first.slice(1).toLowerCase() : '') + ", this is Billy with Billy's Couches. Thank you for booking a showing. Is there any particular couch size or style you are looking for?";
 }
+// 🔑 Self: switch an upcoming showing to self-guided (customer is texted now + door code 15 min before).
+let SELF = {};
+const selfKey = (phone, t) => String(phone).replace(/\D/g, '').slice(-10) + '|' + t;
+async function loadSelf(){ try { const j = await (await fetch('/api/selfshow', { cache: 'no-store' })).json(); SELF = {}; (j.list || []).forEach(x => SELF[selfKey(x.phone, x.start)] = x); } catch (e) {} try { renderShowUp(); } catch (e) {} }
+function selfBtn(x){
+  const s = SELF[selfKey(x.phone, x.at.getTime())];
+  if (s) return `<span class="btn sm txt" style="background:#efe6da;color:#6b4f3a;cursor:default">🔑 Self · ${s.codeSent ? 'code sent' : 'code ' + new Date(s.codeAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span>`;
+  return `<a class="btn sm txt" href="#" onclick="makeSelf(event,'${x.phone}',${x.at.getTime()},'${String(x.name || '').replace(/[^\w .-]/g, '')}')">🔑 Self</a>`;
+}
+async function makeSelf(ev, phone, t, name){
+  ev.preventDefault();
+  const when = new Date(t).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  if (!confirm(`Make ${name}'s ${when} showing self-guided?\n\nThey get a text now (no one will be on site + how it works), then the door code 15 min before.`)) return;
+  const go = () => fetch('/api/selfshow', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone, start: t, name }) }).then(r => r.json());
+  let j = await go();
+  if (j.needCode) { const c = prompt('Door code for self-showings (change it here whenever Mark changes it):'); if (!c) return;
+    const k = await (await fetch('/api/selfshow/code', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: c }) })).json();
+    if (!k.ok) return toast(k.error || 'Could not save the code'); j = await go(); }
+  if (!j.ok) return toast(j.error || 'Could not switch it');
+  toast(j.already ? 'Already a self-showing' : `Switched. ${name} was texted.`); await loadSelf();
+}
+async function changeDoorCode(){ const c = prompt('New door code for self-showings:'); if (!c) return;
+  const k = await (await fetch('/api/selfshow/code', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: c }) })).json(); toast(k.ok ? 'Door code saved' : (k.error || 'Could not save')); }
+loadSelf();
 function shText(x){
   const first = (x.name.split(/\s+/)[0] || '').replace(/^—$/, ''), hi = 'Hi' + (first ? ' ' + first.charAt(0).toUpperCase() + first.slice(1).toLowerCase() : '') + '! ';
   const dd = dayDiff(day0(new Date()), x.date), when = dd === 0 ? 'today' : dd === 1 ? 'tomorrow' : x.at.toLocaleDateString('en-US', { weekday: 'long' });
@@ -1517,7 +1541,7 @@ function renderShowings(){
 
   const pc = { Bought: 'g', Canceled: 'x', 'No-show': 'ns', Upcoming: 'u', Showed: '' };
   const sms = (x, body, label) => `<a class="btn sm txt" href="sms:+1${x.phone}?&body=${encodeURIComponent(body)}">${label}</a>`;
-  const txtBtn = x => x.phone ? '<div class="txts">' + (x.status === 'Upcoming' ? sms(x, shIntro(x), 'Intro') : '') + sms(x, x.status === 'Bought' ? 'I wanted to check in. Is the couch a good fit?' : shText(x), x.status === 'Upcoming' ? 'Confirm' : 'Text') + (x.status === 'Upcoming' ? sms(x, "Sounds good. Here's what you can expect on the floor: https://billyscouches.com/currentinventory", 'Inventory') : '') + '</div>' : '<span class="empty" style="font-size:12px">No #</span>';
+  const txtBtn = x => x.phone ? '<div class="txts">' + (x.status === 'Upcoming' ? sms(x, shIntro(x), 'Intro') : '') + sms(x, x.status === 'Bought' ? 'I wanted to check in. Is the couch a good fit?' : shText(x), x.status === 'Upcoming' ? 'Confirm' : 'Text') + (x.status === 'Upcoming' ? sms(x, "Sounds good. Here's what you can expect on the floor: https://billyscouches.com/currentinventory", 'Inventory') + selfBtn(x) : '') + '</div>' : '<span class="empty" style="font-size:12px">No #</span>';
   const rows = list.slice().sort((a, b2) => b2.at - a.at);
   $('shTbl').innerHTML = `<tr><th>Date</th><th>Time</th><th>Customer</th><th>Result</th><th></th></tr>` +
     (rows.length ? rows.map(x => `<tr><td>${x.at.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</td><td>${x.at.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</td><td>${esc(x.name)}</td><td><span class="pill ${pc[x.status]}">${x.status === 'Showed' ? 'Showed, no buy' : x.status}</span>${x.reason ? ` <span style="font-size:12.5px;color:var(--muted)">${esc(x.reason)}</span>` : ''}</td><td class="n">${txtBtn(x)}</td></tr>`).join('')
