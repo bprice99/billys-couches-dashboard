@@ -4487,7 +4487,7 @@ const ssList = async () => (await kget(SS_KEY, [])) || [];
 const ssTime = d => new Date(d).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Chicago' });
 const ssWhen = t => (ctYmd(new Date(t)) === ctYmd(new Date()) ? 'today at ' : new Date(t).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'America/Chicago' }) + ' at ') + ssTime(t);
 app.get('/api/selfshow', async (req, res) => {
-  try { const l = await ssList(); res.json({ ok: true, hasCode: !!(await kget(SS_CODE, '')), list: l.filter(x => x.start > Date.now() - 864e5 && !x.canceled).map(x => ({ token: x.token, phone: x.phone, start: x.start, codeAt: x.start - 15 * 60e3, codeSent: !!x.codeSent })) }); }
+  try { const l = await ssList(); res.json({ ok: true, hasCode: !!(await kget(SS_CODE, '')), list: l.filter(x => x.start > Date.now() - 864e5 && !x.canceled).map(x => ({ token: x.token, phone: x.phone, start: x.start, codeAt: x.start - 15 * 60e3, codeSent: !!x.codeSent, confirmed: !!x.confirmed, replied: x.replied || '' })) }); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
 app.post('/api/selfshow/code', async (req, res) => {
@@ -4504,7 +4504,7 @@ app.post('/api/selfshow', async (req, res) => {
     const l = await ssList(), had = l.find(y => y.phone === phone && y.start === start); if (had) return res.json({ ok: true, already: true, token: had.token });
     const x = { token: crypto.randomBytes(5).toString('hex'), phone, start, name, first: shfCap((name.split(/\s+/)[0] || '').toLowerCase()), created: Date.now(), codeSent: 0 };
     const link = PUBLIC_BASE + '/visit/' + x.token;
-    const ok = await sendText(phone, `Hey ${x.first || 'there'}, it's Billy from Billy's Couches! Quick update on your visit ${ssWhen(start)}: our team will be out on deliveries and jobs, so it'll be a self-guided showing. You'll have the showroom all to yourself, no salesperson, no pressure. I'll text your door code at ${ssTime(start - 15 * 60e3)}. Here's how it works: ${link} Questions anytime? Call or text me at (314) 899-7503.`);
+    const ok = await sendText(phone, `Hey ${x.first || 'there'}, it's Billy! Quick update on your visit ${ssWhen(start)}: our team will be out on a job, so it'll be a self-guided showing. You'll have the whole showroom to yourself, no salesperson. 🙌 I'll text your door code at ${ssTime(start - 15 * 60e3)}. Here's how it works: ${link} Questions anytime? Call or text me at (314) 899-7503. Reply YES so I know you got this 👍`);
     if (!ok) return res.status(502).json({ error: "The text didn't send. Try again or text them yourself." });
     l.push(x); await kset(SS_KEY, l.filter(y => y.start > Date.now() - 30 * 864e5));
     ssSweep().catch(() => {}); res.json({ ok: true, token: x.token, link });
@@ -4512,8 +4512,27 @@ app.post('/api/selfshow', async (req, res) => {
 });
 // Every minute: follow the Google Calendar (rescheduled = new time, canceled = no code), then the door code goes out
 // 15 min before (or right away if they were switched later than that).
+// Their YES reply (TextMagic inbox) marks the switch ✓ Confirmed. No reply 2 hours before = Billy gets a text to call them.
+// The door code still goes out either way, so nobody gets stuck outside.
+const SS_YES = /\b(yes|yep|yeah|ya|yup|y|ok|okay|confirm|confirmed|sounds good|got it|will do|perfect)\b|👍|✅/i;
+let ssReplyAt = 0;
+async function ssReplies(l, now) {
+  const open = l.filter(x => !x.confirmed && !x.canceled && x.start > now - 3600e3); if (!open.length || now - ssReplyAt < 4 * 60e3) return false; ssReplyAt = now;
+  const r = await tmApi('GET', '/api/v2/replies?limit=100&orderBy=id&direction=desc').catch(() => null); if (!r || !r.ok) return false;
+  let ch = false;
+  for (const m of (r.j.resources || [])) {
+    const ph = String(m.sender || '').replace(/\D/g, '').slice(-10), t = Date.parse(m.messageTime || '') || 0;
+    open.filter(x => x.phone === ph && t > x.created - 60e3).forEach(x => { if (!x.confirmed && SS_YES.test(String(m.text || ''))) { x.confirmed = t; ch = true; } else if (!x.replied) { x.replied = String(m.text || '').slice(0, 160); ch = true; } });
+  }
+  return ch;
+}
 async function ssSweep() {
-  const l = await ssList(), code = await kget(SS_CODE, ''), now = Date.now(); if (!code || !l.length) return; let ch = false;
+  const l = await ssList(), code = await kget(SS_CODE, ''), now = Date.now(); if (!code || !l.length) return; let ch = await ssReplies(l, now).catch(() => false);
+  for (const x of l) {   // no YES 2 hours before: tell Billy so he can call
+    if (x.confirmed || x.canceled || x.alerted || x.codeSent || now < x.start - 2 * 3600e3 || now > x.start) continue;
+    x.alerted = now; ch = true;
+    textAlert(`⚠️ ${x.name || 'A customer'} hasn't replied YES to their self-showing ${ssWhen(x.start)}${x.replied ? ` (they said: "${x.replied}")` : ''}. Give them a quick call: ${fmtPhone(x.phone)}`).catch(() => {});
+  }
   const g = await google(false).catch(() => ({})), rows = (g.showings || []).filter(r => r[0] && !/cancel/i.test(r[1] || ''));
   for (const x of l) {
     if (x.codeSent || x.start < now - 7 * 864e5) continue;
