@@ -4487,7 +4487,7 @@ const ssList = async () => (await kget(SS_KEY, [])) || [];
 const ssTime = d => new Date(d).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Chicago' });
 const ssWhen = t => (ctYmd(new Date(t)) === ctYmd(new Date()) ? 'today at ' : new Date(t).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'America/Chicago' }) + ' at ') + ssTime(t);
 app.get('/api/selfshow', async (req, res) => {
-  try { const l = await ssList(); res.json({ ok: true, hasCode: !!(await kget(SS_CODE, '')), list: l.filter(x => x.start > Date.now() - 864e5).map(x => ({ token: x.token, phone: x.phone, start: x.start, codeAt: x.start - 15 * 60e3, codeSent: !!x.codeSent })) }); }
+  try { const l = await ssList(); res.json({ ok: true, hasCode: !!(await kget(SS_CODE, '')), list: l.filter(x => x.start > Date.now() - 864e5 && !x.canceled).map(x => ({ token: x.token, phone: x.phone, start: x.start, codeAt: x.start - 15 * 60e3, codeSent: !!x.codeSent })) }); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
 app.post('/api/selfshow/code', async (req, res) => {
@@ -4510,11 +4510,22 @@ app.post('/api/selfshow', async (req, res) => {
     ssSweep().catch(() => {}); res.json({ ok: true, token: x.token, link });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
-// Every minute: door code goes out 15 min before (or right away if they were switched later than that).
+// Every minute: follow the Google Calendar (rescheduled = new time, canceled = no code), then the door code goes out
+// 15 min before (or right away if they were switched later than that).
 async function ssSweep() {
-  const l = await ssList(), code = await kget(SS_CODE, ''), now = Date.now(); if (!code) return; let ch = false;
+  const l = await ssList(), code = await kget(SS_CODE, ''), now = Date.now(); if (!code || !l.length) return; let ch = false;
+  const g = await google(false).catch(() => ({})), rows = (g.showings || []).filter(r => r[0] && !/cancel/i.test(r[1] || ''));
   for (const x of l) {
-    if (x.codeSent || now < x.start - 15 * 60e3 || now > x.start + 90 * 60e3) continue;
+    if (x.codeSent || x.start < now - 7 * 864e5) continue;
+    if (rows.length) {   // calendar read OK: match this customer's showing by phone
+      const mine = rows.filter(r => String(r[3] || '').replace(/\D/g, '').slice(-10) === x.phone).map(r => Date.parse(r[0])).filter(t => t > now - 90 * 60e3).sort((a, b) => a - b);
+      const was = x.start, wasOff = !!x.canceled;
+      if (mine.includes(x.start)) x.canceled = false;
+      else if (mine.length) { x.start = mine[0]; x.canceled = false; }   // moved on the calendar: send the code for the new time
+      else x.canceled = true;                                            // canceled / deleted: no code goes out
+      if (x.start !== was || x.canceled !== wasOff) ch = true;
+    }
+    if (x.canceled || now < x.start - 15 * 60e3 || now > x.start + 90 * 60e3) continue;
     x.codeSent = now; ch = true;
     await sendText(x.phone, `Your door code: ${code} 🔑 Enter it on the keypad at the front door, 126 E Orleans St, Pacific. On your way out, press the middle lock button. Enjoy, and call or text me anytime at (314) 899-7503. - Billy`);
   }
