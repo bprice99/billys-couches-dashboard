@@ -121,17 +121,28 @@ app.get('/logout', async (req, res) => {
 });
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, authed(req) ? 'index.html' : 'login.html')));
 app.get('/healthz', (req, res) => res.send('ok'));
-// Weekly Cash: text Billy a link every Monday at 8am Central (once per week).
+// Weekly Cash: Monday app notification with this week's spotlight headline (so it's worth opening).
+// HQ computes the spotlight when it's opened and saves it here; we send once it's in (8am on), or a plain one at noon.
+app.get('/api/weekly/spot', async (req, res) => { try { const spot = await kget('bcd:weeklySpot', null); res.json({ spot, prev: spot && spot.kind || '' }); } catch (e) { res.status(500).json({ error: e.message }); } });
+app.post('/api/weekly/spot', express.json(), async (req, res) => {
+  try { const b = req.body || {}, cl = (x, n) => String(x || '').slice(0, n);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(b.week || '')) return res.status(400).json({ error: 'week' });
+    const cur = await kget('bcd:weeklySpot', null); if (cur && cur.week === b.week) return res.json({ ok: true, spot: cur });   // first one wins, stays put all week
+    const spot = { week: b.week, kind: cl(b.kind, 20), label: cl(b.label, 40), title: cl(b.title, 120), body: cl(b.body, 300), action: cl(b.action, 200), at: Date.now() };
+    await kset('bcd:weeklySpot', spot); res.json({ ok: true, spot });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
 setInterval(async () => {
   try {
     const ct = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Chicago' }));
     if (ct.getDay() !== 1 || ct.getHours() < 8) return;
     const wk = ct.toLocaleDateString('en-CA'); if ((await kget('bcd:weeklySent', '')) === wk) return;
+    const mon = new Date(ct); mon.setDate(mon.getDate() - 7); const repWk = mon.toLocaleDateString('en-CA');
+    const spot = await kget('bcd:weeklySpot', null), has = spot && spot.week === repWk && spot.title;
+    if (!has && ct.getHours() < 12) return;
     await kset('bcd:weeklySent', wk);
-    const from = new Date(ct); from.setDate(from.getDate() - 7); const to = new Date(ct); to.setDate(to.getDate() - 1);
-    const f = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-    await textAlert(`Your weekly cash flow statement for ${f(from)} - ${f(to)} is ready: https://hq.billyscouches.com/weekly`);
-  } catch (e) { console.log('weekly text failed', e.message); }
+    await pushAll(has ? '🔦 ' + spot.title : '📊 Your weekly cash report is ready', has ? "This week's spotlight + your numbers. Tap to read." : 'Cash, sales, and this week\'s spotlight. Tap to read.', '/weekly', 'weekly-' + wk);
+  } catch (e) { console.log('weekly push failed', e.message); }
 }, 10 * 60 * 1000);
 // Monthly Cash: text Billy a link to last month's statement on the 1st at 8am Central.
 setInterval(async () => {
