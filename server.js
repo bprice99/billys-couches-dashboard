@@ -4102,8 +4102,9 @@ function avSummary(p, mon) {
   return out.length ? 'can work ' + out.join(' · ') : 'not available all week';
 }
 async function avNotify(text) {
-  try { if (TG() && process.env.TG_BILLY_CHAT) return await tgCall('sendMessage', { chat_id: process.env.TG_BILLY_CHAT, text }); } catch (e) {}
-  return textAlert(text).catch(() => {});
+  // App notification only (no text / Telegram).
+  const i = text.indexOf(': '), title = i > 0 && i < 80 ? text.slice(0, i) : 'Availability updated', body = i > 0 && i < 80 ? text.slice(i + 2) : text;
+  return pushAll(title, body, '/?tab=sched', 'avail').catch(() => {});
 }
 app.get('/a/:token', (req, res) => res.set('Cache-Control', 'no-cache').set('X-Robots-Tag', 'noindex').sendFile(path.join(__dirname, 'avail.html')));
 async function avFind(token) { const a = await avState(); const name = Object.keys(a.people).find(n => a.people[n].token === token); return name ? { a, name, p: avPerson(a, name) } : null; }
@@ -4512,7 +4513,7 @@ app.post('/api/selfshow', async (req, res) => {
 });
 // Every minute: follow the Google Calendar (rescheduled = new time, canceled = no code), then the door code goes out
 // 15 min before (or right away if they were switched later than that).
-// Their YES reply (TextMagic inbox) marks the switch ✓ Confirmed. No reply 2 hours before = Billy gets a text to call them.
+// Their YES reply (TextMagic inbox) marks the switch ✓ Confirmed. No reply 2 hours before = Billy gets an app notification to call them.
 // The door code still goes out either way, so nobody gets stuck outside.
 const SS_YES = /\b(yes|yep|yeah|ya|yup|y|ok|okay|confirm|confirmed|sounds good|got it|will do|perfect)\b|👍|✅/i;
 let ssReplyAt = 0;
@@ -4522,7 +4523,7 @@ async function ssReplies(l, now) {
   let ch = false;
   for (const m of (r.j.resources || [])) {
     const ph = String(m.sender || '').replace(/\D/g, '').slice(-10), t = Date.parse(m.messageTime || '') || 0;
-    open.filter(x => x.phone === ph && t > x.created - 60e3).forEach(x => { if (!x.confirmed && SS_YES.test(String(m.text || ''))) { x.confirmed = t; ch = true; } else if (!x.replied) { x.replied = String(m.text || '').slice(0, 160); ch = true; } });
+    open.filter(x => x.phone === ph && t > x.created - 60e3).forEach(x => { if (!x.confirmed && SS_YES.test(String(m.text || ''))) { x.confirmed = t; ch = true; pushAll('✅ Self-showing confirmed', `${x.name || 'Customer'} replied YES for ${ssWhen(x.start)}.`, '/?tab=showings', 'ss-yes-' + x.token).catch(() => {}); } else if (!x.replied) { x.replied = String(m.text || '').slice(0, 160); ch = true; } });
   }
   return ch;
 }
@@ -4531,7 +4532,7 @@ async function ssSweep() {
   for (const x of l) {   // no YES 2 hours before: tell Billy so he can call
     if (x.confirmed || x.canceled || x.alerted || x.codeSent || now < x.start - 2 * 3600e3 || now > x.start) continue;
     x.alerted = now; ch = true;
-    textAlert(`⚠️ ${x.name || 'A customer'} hasn't replied YES to their self-showing ${ssWhen(x.start)}${x.replied ? ` (they said: "${x.replied}")` : ''}. Give them a quick call: ${fmtPhone(x.phone)}`).catch(() => {});
+    pushAll('⚠️ No YES on self-showing', `${x.name || 'A customer'} hasn't replied YES to their self-showing ${ssWhen(x.start)}${x.replied ? ` (they said: "${x.replied}")` : ''}. Give them a quick call: ${fmtPhone(x.phone)}`, '/?tab=showings', 'ss-noyes-' + x.token).catch(() => {});
   }
   const g = await google(false).catch(() => ({})), rows = (g.showings || []).filter(r => r[0] && !/cancel/i.test(r[1] || ''));
   for (const x of l) {
