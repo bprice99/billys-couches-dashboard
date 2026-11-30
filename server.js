@@ -4464,5 +4464,20 @@ app.post('/api/showform/cfg', async (req, res) => {
     s.cfg = c; await kset(SHF_KEY, s); res.json({ ok: true }); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
+// Daily log of showing availability (kept ~13 months) so past weeks can be compared later: hours open, slots offered,
+// showings booked and canceled. Recorded every hour for today, so special hours set for a trip are saved before they expire.
+const SHF_LOG = 'bcd:showLog';
+async function shfLogSweep() {
+  const s = await shfState(), c = s.cfg, sp = c.special || {}, g = await google(false).catch(() => ({})), today = ctYmd(new Date());
+  const log = (await kget(SHF_LOG, {})) || {}, h = sp[today] || c.hours[new Date(today + 'T12:00:00Z').getUTCDay()], closed = shfClosed(c, today) || !h;
+  const rows = (g.showings || []).filter(r => r[0] && ctYmd(new Date(r[0])) === today);
+  log[today] = { hours: closed ? 'Closed' : shfRange(h[0], h[1]), special: !!sp[today], slots: closed ? 0 : Math.max(0, Math.floor((h[1] - h[0]) / c.slot)),
+    booked: rows.filter(r => !/cancel/i.test(r[1] || '')).length, canceled: rows.filter(r => /cancel/i.test(r[1] || '')).length, at: Date.now() };
+  Object.keys(log).forEach(k => { if (k < jbAdd(today, -400)) delete log[k]; });
+  await kset(SHF_LOG, log);
+}
+setTimeout(() => shfLogSweep().catch(e => console.log('Showing log failed', e.message)), 2 * 60 * 1000);
+setInterval(() => shfLogSweep().catch(e => console.log('Showing log failed', e.message)), 60 * 60 * 1000);
+app.get('/api/showform/log', async (req, res) => { try { res.json({ ok: true, log: (await kget(SHF_LOG, {})) || {} }); } catch (e) { res.status(500).json({ error: e.message }); } });
 // ===================== END SHOWINGS =====================
 app.listen(CFG.PORT, () => console.log('Billy\'s Couches dashboard on ' + CFG.PORT));
