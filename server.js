@@ -4504,7 +4504,7 @@ app.post('/api/selfshow', async (req, res) => {
     const l = await ssList(), had = l.find(y => y.phone === phone && y.start === start); if (had) return res.json({ ok: true, already: true, token: had.token });
     const x = { token: crypto.randomBytes(5).toString('hex'), phone, start, name, first: shfCap((name.split(/\s+/)[0] || '').toLowerCase()), created: Date.now(), codeSent: 0 };
     const link = PUBLIC_BASE + '/visit/' + x.token;
-    const ok = await sendText(phone, `Hey ${x.first || 'there'}, it's Billy from Billy's Couches! Quick update on your visit ${ssWhen(start)}: no one will be on site, so it'll be a self-guided showing. You'll have the showroom all to yourself, no salesperson, no pressure. I'll text your door code at ${ssTime(start - 15 * 60e3)}. Here's how it works: ${link} Questions anytime? Call or text me at (314) 899-7503.`);
+    const ok = await sendText(phone, `Hey ${x.first || 'there'}, it's Billy from Billy's Couches! Quick update on your visit ${ssWhen(start)}: our team will be out on deliveries and jobs, so it'll be a self-guided showing. You'll have the showroom all to yourself, no salesperson, no pressure. I'll text your door code at ${ssTime(start - 15 * 60e3)}. Here's how it works: ${link} Questions anytime? Call or text me at (314) 899-7503.`);
     if (!ok) return res.status(502).json({ error: "The text didn't send. Try again or text them yourself." });
     l.push(x); await kset(SS_KEY, l.filter(y => y.start > Date.now() - 30 * 864e5));
     ssSweep().catch(() => {}); res.json({ ok: true, token: x.token, link });
@@ -4528,6 +4528,12 @@ async function ssSweep() {
     if (x.canceled || now < x.start - 15 * 60e3 || now > x.start + 90 * 60e3) continue;
     x.codeSent = now; ch = true;
     await sendText(x.phone, `Your door code: ${code} 🔑 Enter it on the keypad at the front door, 126 E Orleans St, Pacific. On your way out, press the middle lock button. Enjoy, and call or text me anytime at (314) 899-7503. - Billy`);
+  }
+  // 45 min after: check in (thanks + how to buy, or rebook if they couldn't make it).
+  for (const x of l) {
+    if (!x.codeSent || x.canceled || x.followSent || now < x.start + 45 * 60e3 || now > x.start + 6 * 3600e3) continue;
+    x.followSent = now; ch = true;
+    await sendText(x.phone, `Hey ${x.first || 'there'}, thanks for checking out the showroom! Find one you liked? Scan the QR on its price card or grab it here: https://billyscouches.com/currentinventory Couldn't make it? No problem, text me at (314) 899-7503 and we'll set up another time. - Billy`);
   }
   if (ch) await kset(SS_KEY, l);
 }
