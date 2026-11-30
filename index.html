@@ -1227,7 +1227,7 @@ function renderShowUp(){
     const ph = String(x.phone || '').replace(/\D/g, '').slice(-10), k = +x.at + '|' + ph, done = !!TX[k], first = x.name.split(' ')[0];
     const sm = (body, label) => `<a class="btn sm dlv-b ${done ? 'ok' : ''}" data-shtx="${esc(k)}" href="sms:+1${ph}?&body=${encodeURIComponent(body)}">${label}</a>`;
     return hd + `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line);font-size:14px"><b style="width:68px;flex:none">${esc(tm(x))}</b><span style="flex:1 1 140px;min-width:0">${esc(x.name)}${done ? ' <small style="color:var(--green)">✓ texted</small>' : ''}</span>` +
-      (ph.length === 10 ? '<span style="display:flex;gap:6px;flex-wrap:wrap">' + sm(shIntro(x), 'Intro') + sm(shText(x), 'Confirm') + sm("Sounds good. Here's what you can expect on the floor: https://billyscouches.com/currentinventory", 'Inventory') + selfBtn({ ...x, phone: ph }) + '</span>' : '<small style="color:var(--muted)">no phone</small>') + '</div>';
+      (ph.length === 10 ? '<span style="display:flex;gap:6px;flex-wrap:wrap">' + sm(shIntro(x), 'Intro') + (SELF[selfKey(ph, x.at.getTime())] ? '' : sm(shText(x), 'Confirm')) + sm("Sounds good. Here's what you can expect on the floor: https://billyscouches.com/currentinventory", 'Inventory') + selfBtn({ ...x, phone: ph }) + '</span>' : '<small style="color:var(--muted)">no phone</small>') + '</div>';
   }).join('');
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-shtx]'); if (!b) return;
@@ -1469,7 +1469,7 @@ function selfBtn(x){
 async function makeSelf(ev, phone, t, name){
   ev.preventDefault();
   const when = new Date(t).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
-  if (!confirm(`Make ${name}'s ${when} showing self-guided?\n\nThey get a text now (no one will be on site + how it works), then the door code 15 min before.`)) return;
+  if (!confirm(`Make ${name}'s ${when} showing self-guided?\n\nThey get a text now (team is out on deliveries + how it works), then the door code 15 min before.`)) return;
   const go = () => fetch('/api/selfshow', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone, start: t, name }) }).then(r => r.json());
   let j = await go();
   if (j.needCode) { const c = prompt('Door code for self-showings (change it here whenever Mark changes it):'); if (!c) return;
@@ -1541,7 +1541,7 @@ function renderShowings(){
 
   const pc = { Bought: 'g', Canceled: 'x', 'No-show': 'ns', Upcoming: 'u', Showed: '' };
   const sms = (x, body, label) => `<a class="btn sm txt" href="sms:+1${x.phone}?&body=${encodeURIComponent(body)}">${label}</a>`;
-  const txtBtn = x => x.phone ? '<div class="txts">' + (x.status === 'Upcoming' ? sms(x, shIntro(x), 'Intro') : '') + sms(x, x.status === 'Bought' ? 'I wanted to check in. Is the couch a good fit?' : shText(x), x.status === 'Upcoming' ? 'Confirm' : 'Text') + (x.status === 'Upcoming' ? sms(x, "Sounds good. Here's what you can expect on the floor: https://billyscouches.com/currentinventory", 'Inventory') + selfBtn(x) : '') + '</div>' : '<span class="empty" style="font-size:12px">No #</span>';
+  const txtBtn = x => x.phone ? '<div class="txts">' + (x.status === 'Upcoming' ? sms(x, shIntro(x), 'Intro') : '') + (x.status === 'Upcoming' && SELF[selfKey(x.phone, x.at.getTime())] ? '' : sms(x, x.status === 'Bought' ? 'I wanted to check in. Is the couch a good fit?' : shText(x), x.status === 'Upcoming' ? 'Confirm' : 'Text')) + (x.status === 'Upcoming' ? sms(x, "Sounds good. Here's what you can expect on the floor: https://billyscouches.com/currentinventory", 'Inventory') + selfBtn(x) : '') + '</div>' : '<span class="empty" style="font-size:12px">No #</span>';
   const rows = list.slice().sort((a, b2) => b2.at - a.at);
   $('shTbl').innerHTML = `<tr><th>Date</th><th>Time</th><th>Customer</th><th>Result</th><th></th></tr>` +
     (rows.length ? rows.map(x => `<tr><td>${x.at.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</td><td>${x.at.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</td><td>${esc(x.name)}</td><td><span class="pill ${pc[x.status]}">${x.status === 'Showed' ? 'Showed, no buy' : x.status}</span>${x.reason ? ` <span style="font-size:12.5px;color:var(--muted)">${esc(x.reason)}</span>` : ''}</td><td class="n">${txtBtn(x)}</td></tr>`).join('')
