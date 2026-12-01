@@ -831,6 +831,7 @@ function normSource(s){
   if (/marketplace/.test(t)) return 'Marketplace';
   if (/refer|friend|family|word of mouth/.test(t)) return 'Referrals';
   if (/previous|past customer|repeat/.test(t)) return 'Previous Customer';
+  if (/chat ?gpt|\bai\b|a\.i\.|perplexity|copilot|gemini|claude/.test(t)) return 'ChatGPT / AI Search';
   if (/google/.test(t)) return 'Google';
   if (/tiktok/.test(t)) return 'TikTok';
   if (/yard|sign/.test(t)) return 'Yard Signs';
