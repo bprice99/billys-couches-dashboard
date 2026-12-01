@@ -112,6 +112,7 @@ function step2(err){
     <div class="f"><label>How did you find us?</label><select id="f_source" onchange="ST.source=this.value"><option value="">Choose one</option>${D.sources.map(v => `<option${ST.source === v ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></div>
     <div class="err${err ? ' show' : ''}">${esc(err || '')}</div>
     <button class="btn" id="go" onclick="book()">Book my showing</button></div>`;
+  window.scrollTo(0, 0); try { parent.postMessage({ bcShowTop: 1 }, '*'); } catch (e) {}   // land at the top of the details, not down by the reviews
 }
 // Pick without re-drawing the page, so the couch row doesn't jump back to the start.
 function pickPill(el, k){ ST[k] = el.dataset.v; el.parentNode.querySelectorAll('.pill').forEach(x => x.classList.toggle('on', x === el)); }
