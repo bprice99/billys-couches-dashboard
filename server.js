@@ -4408,7 +4408,7 @@ const SHF_DEFAULT = { hosts: ['Finley', 'Collin', 'Gunnarr', 'Luke', 'Zach'], bi
 const SHF_HOLIDAYS = ['2026-11-26'];   // Thanksgiving
 const shfClosed = (cfg, date) => cfg.closed.includes(date) || SHF_HOLIDAYS.includes(date);
 const SHF_SOON = ['ASAP', '1-3 weeks', '1-3 months'];
-const SHF_SRC = ['Facebook Marketplace', 'Craigslist', 'Facebook or Instagram Ad', 'TikTok', 'Google Search', 'Google Maps', 'Someone referred me', 'Other'];
+const SHF_SRC = ['Facebook Marketplace', 'Craigslist', 'Facebook or Instagram Ad', 'TikTok', 'Google Search', 'Google Maps', 'ChatGPT / AI Search', 'Someone referred me', 'Other'];
 async function shfState() { const s = (await kget(SHF_KEY, {})) || {}; s.cfg = { ...SHF_DEFAULT, ...(s.cfg || {}) }; s.book = s.book || {}; return s; }
 const shfHm = m => { const h = Math.floor(m / 60), mm = m % 60; return `${h % 12 || 12}:${String(mm).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
 const shfDay = ymd => new Date(ymd + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' });
