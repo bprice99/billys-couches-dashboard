@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brand New Sectionals · Billy's Couches</title><link rel="icon" href="/favicon.png">
+<style>
+*{box-sizing:border-box;margin:0}
+:root{--ink:#2b1d16;--mut:#7a6a5f;--red:#a84d45;--bg:#f6f1ea;--line:#ece4da}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);max-width:560px;margin:0 auto;padding-bottom:90px}
+a{color:inherit;text-decoration:none}
+.top{background:var(--ink);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;font-size:13px;position:sticky;top:0;z-index:5}
+.top b{font-weight:900;letter-spacing:.06em}.top span{color:#e8d7c3}
+.pad{padding:16px}
+.eye{font-size:12.5px;font-weight:800;color:var(--red);letter-spacing:.06em}
+h1{font-size:27px;line-height:1.12;margin:4px 0 4px;font-weight:900}
+.sub{color:var(--mut);font-size:14px}
+.pick{display:block;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:14px}
+.pick .ph{height:190px;background:#ddd center/cover no-repeat;position:relative}
+.badge{position:absolute;top:12px;left:12px;background:#fff;color:var(--ink);font-size:11px;font-weight:900;border-radius:999px;padding:5px 10px;letter-spacing:.04em}
+.pick .row{padding:12px 14px;display:flex;align-items:center;gap:10px}.pick .row>div:first-child{flex:1}
+.pick b.n{font-size:19px}.pick .pr{text-align:right}.pick .pr b{font-size:20px;display:block}.pick .go{color:var(--red);font-weight:900;font-size:13px}
+.note{font-size:12.5px;color:var(--mut);text-align:center;margin-top:12px}
+.gal{position:relative;height:270px;background:#ddd;overflow:hidden}
+.gal .strip{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.gal .strip::-webkit-scrollbar{display:none}
+.gal img{flex:0 0 100%;height:100%;object-fit:cover;scroll-snap-align:start;background:#fff}
+.dots{position:absolute;bottom:10px;left:0;right:0;text-align:center}.dots i{display:inline-block;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.55);margin:0 3px}.dots i.on{background:#fff}
+.back{background:none;border:0;font:inherit;color:var(--red);font-weight:800;font-size:12.5px;letter-spacing:.06em;padding:0;cursor:pointer}
+.price{display:flex;align-items:baseline;gap:10px;margin:12px 0 4px}.price b{font-size:34px;font-weight:900}.price s{color:#9a8b80;font-size:17px}
+.tag{display:inline-block;background:#e3efe6;color:#2e6b45;font-size:12px;font-weight:800;border-radius:6px;padding:3px 8px}
+.stock{margin:12px 0;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;gap:10px;align-items:center;font-size:14px}
+.stock .dot{width:10px;height:10px;border-radius:50%;background:#2e9e5b;flex:none}.stock.out .dot{background:var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}.chips span{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 10px;font-size:12.5px;font-weight:700}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h3{font-size:12px;letter-spacing:.08em;color:#8a7a6f;font-weight:900;margin-bottom:8px}
+.opt{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid #f2ece4;font-size:14.5px;gap:10px}.opt:first-of-type{border:0}
+.tog{width:44px;height:26px;border-radius:999px;background:#d9d0c5;position:relative;border:0;cursor:pointer;flex:none}.tog.on{background:var(--red)}.tog:after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}.tog.on:after{left:21px}
+.seg{display:flex;background:#efe8df;border-radius:12px;padding:3px;margin-top:6px}.seg button{flex:1;text-align:center;padding:9px 4px;border-radius:10px;font:inherit;font-size:13px;font-weight:700;color:var(--mut);background:none;border:0;cursor:pointer}.seg .on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.1)}.seg small{display:block;font-weight:600}
+.fit{display:flex;gap:12px;align-items:center}.fit .ic{width:44px;height:44px;border-radius:12px;background:#f6ece9;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+.fit b{display:block;font-size:15px}.fit small{color:var(--mut);font-size:13px}.fit .go{margin-left:auto;color:var(--red);font-weight:900;font-size:18px}
+.spec{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;padding:7px 0;border-top:1px solid #f2ece4}.spec:first-of-type{border:0}.spec span{color:var(--mut);flex:none}.spec b{text-align:right}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.vs a,.vs div{border:1px solid var(--line);border-radius:12px;padding:10px;font-size:12.5px;line-height:1.45}.vs .me{border:2px solid var(--red)}.vs b{display:block;font-size:14px}.vs em{color:var(--red);font-weight:800;font-style:normal}
+.sticky{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.sticky .in{max-width:528px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.sticky .tot{flex:1}.sticky .tot small{display:block;color:var(--mut);font-size:11.5px}.sticky .tot b{font-size:20px}
+.btn{display:inline-block;background:var(--red);color:#fff;font-weight:900;border-radius:999px;padding:14px 22px;font-size:15.5px;text-align:center}
+.ghost{display:block;border:1.5px solid var(--red);color:var(--red);background:#fff;margin-top:4px}
+.small{font-size:12.5px;color:var(--mut);text-align:center;margin-top:8px}
+.empty{padding:40px 16px;text-align:center;color:var(--mut)}
+</style></head><body>
+<div class="top"><b>BILLY'S COUCHES</b><span>📍 You're in the showroom</span></div>
+<div id="app"><div class="empty">Loading…</div></div>
+<div id="bar"></div>
+<script>
+const $ = id => document.getElementById(id);
+const money = n => '$' + Math.round(n).toLocaleString('en-US');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ORDER = 'https://order.billyscouches.com/', NEWPAGE = 'https://www.billyscouches.com/new', SMS = 'sms:+13148997503';
+let D = null, OTT = {}, HOW = 'delivery';
+const spec = (p, k) => (p.specs.find(s => s[0] === k) || [])[1] || '';
+const short = p => p.name.split(' ')[0];
+const titleOf = p => p.name + ' (Brand New, ' + p.color + ')';                       // must match HQ /public/orderable
+const ottTitle = p => short(p) + ' Matching Ottoman (Brand New, ' + p.color + ')';
+const perks = { harmont: 'Deepest seats · reversible cushions', ryker: 'Washable covers · gel-infused topper' };
+const total = p => p.now + (OTT[p.id] ? p.ottoman : 0) + (HOW === 'delivery' ? D.deliveryFee : 0);
+
+function list(){
+  $('bar').innerHTML = '';
+  $('app').innerHTML = `<div class="pad"><div class="eye">✨ BRAND NEW · IN THE BOX</div>
+    <h1>Which one are you sitting on?</h1><div class="sub">Tap it to see the price and details, then take one home.</div>
+    ${D.products.map(p => `<a class="pick" href="#${p.id}"><div class="ph" style="background-image:url('${esc(p.photos[0])}')"><span class="badge">${esc(p.color.toUpperCase())}</span></div>
+      <div class="row"><div><b class="n">${esc(short(p))}</b><div class="sub" style="font-size:13px">${esc(perks[p.id] || p.tagline)}</div></div>
+      <div class="pr"><b>${money(p.now)}</b><span class="go">See details →</span></div></div></a>`).join('')}
+    <div class="note">Both are 5-piece, fully modular, pillows included${D.live ? ' · ' + D.products.map(p => `${p.left} ${short(p)}`).join(', ') + ' in stock' : ''}</div></div>`;
+  window.scrollTo(0, 0);
+}
+function detail(p){
+  const other = D.products.find(x => x.id !== p.id);
+  const stock = !D.live ? `<div class="stock"><span class="dot"></span><div><b>Arrives Dec 4.</b><br><span style="color:var(--mut)">Reserve yours now and pick it up or get it delivered once it lands.</span></div></div>`
+    : p.left ? `<div class="stock"><span class="dot"></span><div><b>${p.left} in stock, boxed &amp; ready.</b><br><span style="color:var(--mut)">Get it delivered and set up, or take it home boxed.</span></div></div>`
+    : `<div class="stock out"><span class="dot"></span><div><b>Sold out right now.</b><br><span style="color:var(--mut)">Text Billy to get on the list for the next shipment.</span></div></div>`;
+  $('app').innerHTML = `<div class="gal"><div class="strip" id="strip">${p.photos.map(u => `<img src="${esc(u)}" alt="${esc(p.name)}" loading="lazy">`).join('')}</div>
+      <span class="badge">✨ BRAND NEW · IN THE BOX</span><div class="dots" id="dots">${p.photos.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div></div>
+    <div class="pad">
+      <button class="back" onclick="location.hash=''">← BACK TO BOTH COUCHES</button>
+      <h1>${esc(p.name)}</h1><div class="sub">${esc(p.brand)} · ${esc(p.color)} · pillows included</div>
+      <div class="price"><b>${money(p.now)}</b>${!D.live && p.launch < p.price ? `<s>${money(p.price)}</s>` : ''}</div>
+      ${!D.live && p.launch < p.price ? `<span class="tag">Launch price · save ${money(p.price - p.launch)}</span>` : ''}
+      ${stock}
+      <div class="chips"><span>${esc(spec(p, 'Overall size').replace(/^About /, ''))}</span><span>${esc(spec(p, 'Depth'))} deep seats</span><span>Fully modular</span><span>Throw pillows included</span></div>
+      ${D.live && p.left ? `<div class="card"><h3>BUILD YOURS</h3>
+        ${p.ottoman ? `<div class="opt"><span>Matching ottoman <span style="color:var(--mut)">43" × 43"</span></span><span style="display:flex;gap:10px;align-items:center"><b>+${money(p.ottoman)}</b><button class="tog${OTT[p.id] ? ' on' : ''}" aria-label="Add the matching ottoman" onclick="OTT['${p.id}']=!OTT['${p.id}'];detail(cur())"></button></span></div>` : ''}
+        <div class="opt" style="display:block"><span>How do you want it?</span>
+          <div class="seg"><button class="${HOW === 'delivery' ? 'on' : ''}" onclick="HOW='delivery';detail(cur())">White-glove delivery<small>${money(D.deliveryFee)}</small></button><button class="${HOW === 'pickup' ? 'on' : ''}" onclick="HOW='pickup';detail(cur())">Pick up boxed<small>Free</small></button></div></div></div>` : ''}
+      <a class="card fit" href="${esc(D.fitUrl)}" style="display:flex"><div class="ic">📏</div><div><b>Will it fit your room?</b><small>Put in your wall size and see the layout</small></div><span class="go">→</span></a>
+      <div class="card"><h3>WHY PEOPLE PICK IT</h3><div style="font-size:14px;line-height:1.5">${esc(p.blurb)}</div></div>
+      <div class="card"><h3>DETAILS</h3>${p.specs.filter(s => !/^Ottoman$/.test(s[0])).map(s => `<div class="spec"><span>${esc(s[0])}</span><b>${esc(s[1])}</b></div>`).join('')}</div>
+      ${other ? `<div class="card"><h3>COMPARE WITH THE OTHER ONE ON THE FLOOR</h3><div class="vs">
+        <div class="me"><b>${esc(short(p))}</b>${money(p.now)}<br>${esc(p.color)} · ${esc(perks[p.id] || '')}</div>
+        <a href="#${other.id}"><b>${esc(short(other))}</b>${money(other.now)}<br>${esc(other.color)} · ${esc(perks[other.id] || '')}<br><em>View ${esc(short(other))} →</em></a></div></div>` : ''}
+      <div class="card"><h3>EASY TO PAY</h3><div style="font-size:14px;line-height:1.7">💳 Card, cash or Zelle<br>🗓️ Pay over time with Klarna or Snap</div></div>
+      <a class="btn ghost" href="${SMS}&body=${encodeURIComponent('Hi Billy, question about the ' + short(p) + ' sectional: ')}">💬 Text Billy a question</a>
+      <div class="small">Questions? Wave us down or text (314) 899-7503</div>
+    </div>`;
+  const s = $('strip'); s.onscroll = () => { const i = Math.round(s.scrollLeft / s.clientWidth); [...$('dots').children].forEach((d, k) => d.classList.toggle('on', k === i)); };
+  bar(p);
+}
+function bar(p){
+  if (!D.live) { $('bar').innerHTML = `<div class="sticky"><div class="in"><div class="tot"><small>Launch price</small><b>${money(p.now)}</b></div><a class="btn" href="${NEWPAGE}">Reserve →</a></div></div>`; return; }
+  if (!p.left) { $('bar').innerHTML = `<div class="sticky"><div class="in"><div class="tot"><small>Sold out</small><b>${money(p.now)}</b></div><a class="btn" href="${SMS}&body=${encodeURIComponent('Hi Billy, put me on the list for the next ' + short(p) + ' sectional.')}">Get on the list</a></div></div>`; return; }
+  const q = new URLSearchParams(); q.append('couch', titleOf(p)); if (OTT[p.id]) q.append('couch', ottTitle(p)); q.append('type', HOW);
+  $('bar').innerHTML = `<div class="sticky"><div class="in"><div class="tot"><small>Your total (+ tax)</small><b>${money(total(p))}</b></div><a class="btn" href="${ORDER}?${q}">Buy it now →</a></div></div>`;
+}
+const cur = () => D.products.find(p => p.id === location.hash.slice(1));
+function route(){ const p = cur(); if (p) { detail(p); window.scrollTo(0, 0); } else list(); }
+window.onhashchange = route;
+(async () => {
+  try { D = await (await fetch('/public/brand-new', { cache: 'no-store' })).json(); }
+  catch { $('app').innerHTML = '<div class="empty">Could not load. Text Billy at (314) 899-7503.</div>'; return; }
+  route();
+})();
+</script>
+</body></html>
