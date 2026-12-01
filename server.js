@@ -2929,7 +2929,10 @@ app.get('/public/orderable', async (req, res) => {
   dropCors(res);
   try {
     const list = (await getDrops()).filter(d => d.status === 'live' || d.status === 'emailed');
-    res.set('Cache-Control', 'public, max-age=30').json({ ok: true, couches: list.map(d => ({ id: d.id, title: d.title, ...(req.query.sale === '1' ? bfPrice(d) : { price: d.price }), retail: d.retail || 0, photo: (d.photos || [])[0] ? dropPhotoUrl(d.photos[0]) : '' })) });
+    // Brand-new sectionals (once they've landed) + their matching ottomans, so the in-store scan page can send people here to buy.
+    let bn = []; if (bnLive()) { const st = await bnGet(); BN_PRODUCTS.filter(p => bnCount(st, p.id) < p.units).forEach(p => { const photo = 'https://hq.billyscouches.com' + bnPhoto(p.photos[0]);
+      bn.push({ id: 'bn-' + p.id, title: bnTitle(p), price: p.price, retail: 0, photo }); if (p.ottoman) bn.push({ id: 'bn-' + p.id + '-ott', title: bnOttTitle(p), price: p.ottoman, retail: 0, photo }); }); }
+    res.set('Cache-Control', 'public, max-age=30').json({ ok: true, couches: bn.concat(list.map(d => ({ id: d.id, title: d.title, ...(req.query.sale === '1' ? bfPrice(d) : { price: d.price }), retail: d.retail || 0, photo: (d.photos || [])[0] ? dropPhotoUrl(d.photos[0]) : '' }))) });
   } catch (e) { res.status(500).json({ error: 'unavailable' }); }
 });
 // Private order app (team checkout): marks the couches it just sold as Sold in Drops, so they leave the
@@ -3083,8 +3086,11 @@ const normT = t => String(t || '').trim().toLowerCase().replace(/\s+/g, ' ');
 const dropFor = (list, it) => list.find(x => x.id === it.dropId) || (it.title ? list.find(x => x.status !== 'sold' && normT(x.title) === normT(it.title)) || list.find(x => normT(x.title) === normT(it.title)) : null);
 async function finalizeOrder(o, via) {
   const list = await getDrops(), now = Date.now(), unlinked = [], clash = [];
-  const sold = [];
+  const sold = [], bnSold = [];
   (o.items || []).forEach(it => {
+    const bnP = BN_PRODUCTS.find(p => normT(bnTitle(p)) === normT(it.title));
+    if (bnP) { bnSold.push({ p: bnP, it }); return; }                                   // brand-new sectional: counts against its stock
+    if (BN_PRODUCTS.some(p => normT(bnOttTitle(p)) === normT(it.title))) return;        // its ottoman add-on: nothing to link
     const d = dropFor(list, it); if (d) it.dropId = d.id;
     if (!d) { if (it.dropId) unlinked.push(it.title || 'a couch'); return; }   // no dropId = couch that was never on the website
     if (d.status === 'sold' && d.soldRef && d.soldRef !== o.ref) clash.push(d.title);
@@ -3092,6 +3098,7 @@ async function finalizeOrder(o, via) {
     sold.push({ it, d });
   });
   await setDrops(list); dropsAt = now; recentCache.at = 0;
+  if (bnSold.length) { const st = await bnGet(); bnSold.forEach(({ p, it }, k) => { st.res = (st.res || []).concat({ id: o.ref + '-' + k, item: p.id, name: o.customer || '', phone: o.phone || '', price: it.price, ott: (o.items || []).some(x => normT(x.title) === normT(bnOttTitle(p))), at: now, status: 'done', via }); }); await kset(BN_KEY, st); }
   for (let i = 0; i < sold.length; i++) {
     const { it, d } = sold[i];
     if (clash.includes(d.title)) continue;
@@ -3591,6 +3598,9 @@ const bnGet = () => kget(BN_KEY, { res: [] });
 const bnLive = () => Date.now() >= BN_LAUNCH;
 const bnCount = (st, id) => (st.res || []).filter(r => r.item === id && (r.status === 'paid' || r.status === 'landed' || r.status === 'done')).length;
 const bnPhoto = f => /^https?:/.test(f) ? f : '/public/bn/' + f;
+// How brand-new couches are named in the order app (newscan.html builds the same names to pre-pick them).
+const bnTitle = p => p.name + ' (Brand New, ' + p.color + ')', bnOttTitle = p => p.name.split(' ')[0] + ' Matching Ottoman (Brand New, ' + p.color + ')';
+app.get('/scan/new', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'newscan.html')));
 app.get('/brand-new', (req, res) => res.sendFile(path.join(__dirname, 'brandnew.html')));
 app.get('/public/bn/:f', (req, res) => { const f = req.params.f; if (!BN_PRODUCTS.some(p => p.photos.includes(f) || p.fitPhoto === f)) return res.sendStatus(404);
   res.set('Cache-Control', 'public, max-age=86400').set('Access-Control-Allow-Origin', '*').sendFile((/^[hr]\d+$/.test(f) && fs.existsSync(path.join(__dirname, 'bn', 'x', f + '.jpg')) ? path.join(__dirname, 'bn', 'x', f + '.jpg') : path.join(__dirname, 'bn', f, 'image.png'))); });
