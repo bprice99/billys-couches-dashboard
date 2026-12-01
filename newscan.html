@@ -85,7 +85,7 @@ function detail(p){
       ${!D.live && p.launch < p.price ? `<span class="tag">Launch price · save ${money(p.price - p.launch)}</span>` : ''}
       ${stock}
       <div class="chips"><span>${esc(spec(p, 'Overall size').replace(/^About /, ''))}</span><span>${esc(spec(p, 'Depth'))} deep seats</span><span>Fully modular</span><span>Throw pillows included</span></div>
-      ${D.live && p.left ? `<div class="card"><h3>BUILD YOURS</h3>
+      ${!D.live || p.left ? `<div class="card"><h3>BUILD YOURS</h3>
         ${p.ottoman ? `<div class="opt"><span>Matching ottoman <span style="color:var(--mut)">43" × 43"</span></span><span style="display:flex;gap:10px;align-items:center"><b>+${money(p.ottoman)}</b><button class="tog${OTT[p.id] ? ' on' : ''}" aria-label="Add the matching ottoman" onclick="OTT['${p.id}']=!OTT['${p.id}'];detail(cur())"></button></span></div>` : ''}
         <div class="opt" style="display:block"><span>How do you want it?</span>
           <div class="seg"><button class="${HOW === 'delivery' ? 'on' : ''}" onclick="HOW='delivery';detail(cur())">White-glove delivery<small>${money(D.deliveryFee)}</small></button><button class="${HOW === 'pickup' ? 'on' : ''}" onclick="HOW='pickup';detail(cur())">Pick up boxed<small>Free</small></button></div></div></div>` : ''}
@@ -103,7 +103,7 @@ function detail(p){
   bar(p);
 }
 function bar(p){
-  if (!D.live) { $('bar').innerHTML = `<div class="sticky"><div class="in"><div class="tot"><small>Launch price</small><b>${money(p.now)}</b></div><a class="btn" href="${NEWPAGE}">Reserve →</a></div></div>`; return; }
+  if (!D.live) { $('bar').innerHTML = `<div class="sticky"><div class="in"><div class="tot"><small>Launch price (+ tax)</small><b>${money(total(p))}</b></div><a class="btn" href="${NEWPAGE}">Reserve →</a></div></div>`; return; }
   if (!p.left) { $('bar').innerHTML = `<div class="sticky"><div class="in"><div class="tot"><small>Sold out</small><b>${money(p.now)}</b></div><a class="btn" href="${SMS}&body=${encodeURIComponent('Hi Billy, put me on the list for the next ' + short(p) + ' sectional.')}">Get on the list</a></div></div>`; return; }
   const q = new URLSearchParams(); q.append('couch', titleOf(p)); if (OTT[p.id]) q.append('couch', ottTitle(p)); q.append('type', HOW);
   $('bar').innerHTML = `<div class="sticky"><div class="in"><div class="tot"><small>Your total (+ tax)</small><b>${money(total(p))}</b></div><a class="btn" href="${ORDER}?${q}">Buy it now →</a></div></div>`;
