@@ -65,7 +65,7 @@ function list(){
   $('bar').innerHTML = '';
   $('app').innerHTML = `<div class="pad"><div class="eye">✨ BRAND NEW · IN THE BOX</div>
     <h1>Which one are you sitting on?</h1><div class="sub">Tap it to see the price and details, then take one home.</div>
-    ${D.products.map(p => `<a class="pick" href="#${p.id}"><div class="ph" style="background-image:url('${esc(p.photos[0])}')"><span class="badge">${esc(p.color.toUpperCase())}</span></div>
+    ${D.products.map(p => `<a class="pick" href="#${slug(p)}"><div class="ph" style="background-image:url('${esc(p.photos[0])}')"><span class="badge">${esc(p.color.toUpperCase())}</span></div>
       <div class="row"><div><b class="n">${esc(short(p))}</b><div class="sub" style="font-size:13px">${esc(perks[p.id] || p.tagline)}</div></div>
       <div class="pr"><b>${money(p.now)}</b><span class="go">See details →</span></div></div></a>`).join('')}
     <div class="note">Both are 5-piece, fully modular, pillows included${D.live ? ' · ' + D.products.map(p => `${p.left} ${short(p)}`).join(', ') + ' in stock' : ''}</div></div>`;
@@ -94,7 +94,7 @@ function detail(p){
       <div class="card"><h3>DETAILS</h3>${p.specs.filter(s => !/^Ottoman$/.test(s[0])).map(s => `<div class="spec"><span>${esc(s[0])}</span><b>${esc(s[1])}</b></div>`).join('')}</div>
       ${other ? `<div class="card"><h3>COMPARE WITH THE OTHER ONE ON THE FLOOR</h3><div class="vs">
         <div class="me"><b>${esc(short(p))}</b>${money(p.now)}<br>${esc(p.color)} · ${esc(perks[p.id] || '')}</div>
-        <a href="#${other.id}"><b>${esc(short(other))}</b>${money(other.now)}<br>${esc(other.color)} · ${esc(perks[other.id] || '')}<br><em>View ${esc(short(other))} →</em></a></div></div>` : ''}
+        <a href="#${slug(other)}"><b>${esc(short(other))}</b>${money(other.now)}<br>${esc(other.color)} · ${esc(perks[other.id] || '')}<br><em>View ${esc(short(other))} →</em></a></div></div>` : ''}
       <div class="card"><h3>EASY TO PAY</h3><div style="font-size:14px;line-height:1.7">💳 Card, cash or Zelle<br>🗓️ Pay over time with Klarna or Snap</div></div>
       <a class="btn ghost" href="${SMS}&body=${encodeURIComponent('Hi Billy, question about the ' + short(p) + ' sectional: ')}">💬 Text Billy a question</a>
       <div class="small">Questions? Wave us down or text (314) 899-7503</div>
@@ -108,7 +108,8 @@ function bar(p){
   const q = new URLSearchParams(); q.append('couch', titleOf(p)); if (OTT[p.id]) q.append('couch', ottTitle(p)); q.append('type', HOW);
   $('bar').innerHTML = `<div class="sticky"><div class="in"><div class="tot"><small>Your total (+ tax)</small><b>${money(total(p))}</b></div><a class="btn" href="${ORDER}?${q}">Buy it now →</a></div></div>`;
 }
-const cur = () => D.products.find(p => p.id === location.hash.slice(1));
+const slug = p => short(p).toLowerCase();   // #hazel / #ozark in the link (ids stay the same inside HQ)
+const cur = () => { const h = location.hash.slice(1).toLowerCase(); return D.products.find(p => slug(p) === h || p.id === h); };
 function route(){ const p = cur(); if (p) { detail(p); window.scrollTo(0, 0); } else list(); }
 window.onhashchange = route;
 (async () => {
