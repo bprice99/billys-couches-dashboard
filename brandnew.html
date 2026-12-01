@@ -187,7 +187,7 @@ let SX = null, SY = 0;
 document.addEventListener('touchstart', e => { if (e.target.closest('#mainPic') && !e.target.closest('.arr')) { SX = e.touches[0].clientX; SY = e.touches[0].clientY; } else SX = null; }, { passive: true });
 document.addEventListener('touchend', e => { if (SX == null) return; const t = e.changedTouches[0], dx = t.clientX - SX, dy = t.clientY - SY; SX = null; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) setPic(PIC + (dx < 0 ? 1 : -1)); }, { passive: true });
 document.addEventListener('keydown', e => { if (!VIEW || $('mask').classList.contains('on')) return; if (e.key === 'ArrowRight') setPic(PIC + 1); if (e.key === 'ArrowLeft') setPic(PIC - 1); });
-// Harmont vs Ryker: same frame and size, different fabric and cushions.
+// Hazel vs Ozark: same frame and size, different fabric and cushions.
 function compare(cur){
   const h = P('harmont'), r = P('ryker'); if (!h || !r) return '';
   const pr = p => money(D.live ? p.price : p.launch);
@@ -195,7 +195,7 @@ function compare(cur){
     ['Cushions', 'Plush, reversible seat and back cushions', '2.0 density foam with a gel topper'], ['Color', 'Camel (light warm beige)', 'Stone (light greige)'],
     ['Best for', 'The most couch for the money', 'Kids, pets, and anyone who spills'], ['Price', pr(h), pr(r)]];
   const col = (p, i) => `<th class="${cur === p.id ? 'cur' : ''}"><button data-view="${p.id}">${esc(shortName(p))}</button><small>${i ? 'The upgrade' : 'The value pick'}</small></th>`;
-  return `<div class="cmp"><h3 class="serif">Harmont or Ryker?</h3><p class="cs">Same frame, same size, same 5 pieces. The difference is the fabric and the cushions.</p>
+  return `<div class="cmp"><h3 class="serif">Hazel or Ozark?</h3><p class="cs">Same frame, same size, same 5 pieces. The difference is the fabric and the cushions.</p>
     <div class="cw"><table><tr><th></th>${col(h, 0)}${col(r, 1)}</tr>${rows.map(x => `<tr><td>${x[0]}</td><td>${esc(x[1])}</td><td>${esc(x[2])}</td></tr>`).join('')}</table></div></div>`;
 }
 // Color swatch under the name (one color per sectional on this truck).
