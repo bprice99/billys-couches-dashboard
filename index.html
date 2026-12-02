@@ -1312,6 +1312,7 @@ document.addEventListener('click', async e => { const b = e.target.closest('[dat
       const j = await r.json(); if (!j.url) throw new Error(j.error || 'failed'); window.open(j.url, '_blank'); toast('Test link opened. Booking it adds a real calendar event, so delete that after.'); }
     catch (err) { toast('Could not make a test link: ' + err.message); } }
 });
+const REVIEW_TXT = "I'm glad to hear.\n\nWould you be willing to leave us a good review on Google?\n\nHere's the link if so:\nhttps://g.page/r/CRwgUuAUQ8ouEAI/review\n\nReview prompt:\n- Mention what type of couch you bought\n- Mention your town or where we delivered to\n- Attaching a photo of the couch helps a lot as well!";
 function renderDeliveries(){
   const el = $('delToday'); if (!el) return;
   const today = day0(new Date()), list = (RAW.deliveries || []).filter(x => day0(x.at).getTime() === today.getTime());
@@ -1324,12 +1325,12 @@ function renderDeliveries(){
     const win = x.pickup ? hr(x.at) + ap(x.at) : hr(x.at) + (ap(x.at) !== ap(x.end) ? ap(x.at) : '') + '–' + hr(x.end) + ap(x.end), first = x.name.split(/\s+/)[0], town = x.pickup ? 'Pick up' : (x.addr.split(',')[1] || '').trim();
     const hi = `Hi ${first ? first.charAt(0).toUpperCase() + first.slice(1).toLowerCase() : 'there'}!`;
     const msg = x.pickup ? `${hi} I wanted to confirm your pick up today at ${win}?` : `${hi} I wanted to confirm your delivery today between ${win.replace('–', '-')}?`;
-    const ok = done[x.id];
-    return `<div class="dlv-r"><span class="dlv-t">${win}</span><span class="dlv-n">${esc(x.name)}${town ? ` <i>${esc(town)}</i>` : ''}</span>${x.phone ? `<a class="btn sm dlv-b ${ok ? 'ok' : ''}" data-delok="${esc(x.id)}" href="sms:+1${x.phone}?&body=${encodeURIComponent(msg)}">${ok ? '✓ Sent' : 'Confirm'}</a>` : '<span class="empty" style="font-size:12px">No #</span>'}</div>`; }).join('')}</div>`;
+    const ok = done[x.id], ck = done['ck' + x.id], rv = done['rv' + x.id];
+    return `<div class="dlv-r"><span class="dlv-t">${win}</span><span class="dlv-n">${esc(x.name)}${town ? ` <i>${esc(town)}</i>` : ''}</span>${x.phone ? `<span style="display:flex;gap:6px"><a class="btn sm dlv-b ${ok ? 'ok' : ''}" data-delok="${esc(x.id)}" href="sms:+1${x.phone}?&body=${encodeURIComponent(msg)}">${ok ? '✓ Sent' : 'Confirm'}</a><a class="btn sm dlv-b ${ck ? 'ok' : ''}" data-delck="${esc(x.id)}" href="sms:+1${x.phone}?&body=${encodeURIComponent(`${hi} I wanted to check in, is the couch a good fit?`)}">${ck ? '✓ Checked in' : 'Check in'}</a><a class="btn sm dlv-b ${rv ? 'ok' : ''}" data-delrv="${esc(x.id)}" href="sms:+1${x.phone}?&body=${encodeURIComponent(REVIEW_TXT)}">${rv ? '✓ Review sent' : 'Review'}</a></span>` : '<span class="empty" style="font-size:12px">No #</span>'}</div>`; }).join('')}</div>`;
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-delok]'); if (!b) return;
-  try { const d = JSON.parse(localStorage.getItem('bcdDelOk') || '{}'); d[b.dataset.delok] = Date.now(); localStorage.setItem('bcdDelOk', JSON.stringify(d)); } catch {}
-  setTimeout(() => { b.textContent = '✓ Sent'; b.classList.add('ok'); }, 300); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-delok],[data-delck],[data-delrv]'); if (!b) return; const k = b.dataset.delck ? 'ck' + b.dataset.delck : b.dataset.delrv ? 'rv' + b.dataset.delrv : b.dataset.delok;
+  try { const d = JSON.parse(localStorage.getItem('bcdDelOk') || '{}'); d[k] = Date.now(); localStorage.setItem('bcdDelOk', JSON.stringify(d)); } catch {}
+  setTimeout(() => { b.textContent = b.dataset.delck ? '✓ Checked in' : b.dataset.delrv ? '✓ Review sent' : '✓ Sent'; b.classList.add('ok'); }, 300); });
 // Follow up: abandoned quotes + unpaid orders, each with a one-tap prefilled text (Billy presses send).
 let FU = null, FU_AT = 0;
 async function renderFollowups(force){
