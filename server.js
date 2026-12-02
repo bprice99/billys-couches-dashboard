@@ -4133,6 +4133,7 @@ function avSummary(p, mon) {
   for (let i = 0; i < 7; i++) { const d = jbAdd(mon, i), bl = avOn(p, d); if (bl.length) out.push(AV_DAYS[avDow(d)] + ' ' + bl.map(b => avLabel(b) + (b.dow != null ? ' ↻' : '')).join(', ')); }
   return out.length ? 'can work ' + out.join(' · ') : 'not available all week';
 }
+const AV_SENT = {};
 async function avNotify(text) {
   // App notification only (no text / Telegram).
   const i = text.indexOf(': '), title = i > 0 && i < 80 ? text.slice(0, i) : 'Availability updated', body = i > 0 && i < 80 ? text.slice(i + 2) : text;
@@ -4191,7 +4192,9 @@ app.post('/public/avail/:token', async (req, res) => {
     const after = avSummary(p, mon), wk = `${+mon.slice(5, 7)}/${+mon.slice(8)}`;
     // Changing tomorrow (or today) after the 7pm board went out: flag it.
     const s = await jbState(), tom = jbTomorrow(), late = before === after ? [] : [today, tom].filter(d => dates.has(d) && (s.boards[d] || {}).notified);
-    if (!b.noConfirm || late.length) avNotify(`🗓 ${f.name} ${b.noConfirm ? 'updated' : before === after ? 'confirmed' : 'updated'} availability (week of ${wk}): ${after}` + (late.length ? `\n⚠️ This changes ${late.includes(today) ? 'today' : 'tomorrow'}'s job board. Check it: ${PUBLIC_BASE}/jobs?date=${late[late.length - 1]}` : ''));
+    // Only the weekly "confirm" tap notifies Billy (Month-tab edits are silent), and the same confirm isn't repeated within 30 min.
+    const nk = f.name + '|' + mon + '|' + after, quiet = AV_SENT[nk] && Date.now() - AV_SENT[nk] < 30 * 60000;
+    if (!b.noConfirm && !quiet) { AV_SENT[nk] = Date.now(); avNotify(`🗓 ${f.name} ${b.noConfirm ? 'updated' : before === after ? 'confirmed' : 'updated'} availability (week of ${wk}): ${after}` + (late.length ? `\n⚠️ This changes ${late.includes(today) ? 'today' : 'tomorrow'}'s job board. Check it: ${PUBLIC_BASE}/jobs?date=${late[late.length - 1]}` : '')); }
     res.json({ ok: true, confirmed: p.confirmed[mon] });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
