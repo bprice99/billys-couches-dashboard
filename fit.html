@@ -105,7 +105,7 @@ body.arr .wrap>.k,body.arr h1,body.arr .logo,body.arr .g>div:first-child,body.ar
   function local(it){
     // Sectional outline: back (w) along the wall, the side (ret) down one end, and a chaise (ch long, cw wide) at the other end.
     if (it.kind === 'couch' && (it.ret || it.ch)) {
-      var w = it.w, r = it.ret || 0, d = it.d, ch = it.ch || 0, cw = Math.min(it.cw || 34, w / 2), pts;
+      var w = it.w, r = it.ret || 0, d = it.d, ch = it.ch || 0, cw = Math.min(it.cw >= 20 ? it.cw : Math.max(it.d || 0, 34), w / 2), pts;
       if (r && ch) pts = [[0,0],[w,0],[w,ch],[w - cw,ch],[w - cw,d],[d,d],[d,r],[0,r]];
       else if (r) pts = [[0,0],[w,0],[w,d],[d,d],[d,r],[0,r]];
       else pts = [[0,0],[w,0],[w,ch],[w - cw,ch],[w - cw,d],[0,d]];
@@ -117,6 +117,15 @@ body.arr .wrap>.k,body.arr h1,body.arr .logo,body.arr .g>div:first-child,body.ar
   function rot(p, r, bw, bh){ return r === 90 ? [bh - p[1], p[0]] : r === 180 ? [bw - p[0], bh - p[1]] : r === 270 ? [p[1], bw - p[0]] : p; }
   function box(it){ var L = local(it), sw = it.r % 180 ? 1 : 0; return { w: sw ? L.bh : L.bw, h: sw ? L.bw : L.bh }; }
   function shape(it){ var L = local(it); return L.pts.map(function(p){ var q = rot(p, it.r, L.bw, L.bh); return [q[0] + it.x, q[1] + it.y]; }); }
+  // The solid parts of a piece as plain rectangles (an L-shaped sectional = its back + its chaise/side), so other pieces can sit in the open corner of the L.
+  function rects(it){ var L = local(it), loc;
+    if (it.kind === 'couch' && (it.ret || it.ch)) { var w = it.w, r = it.ret || 0, d = it.d, ch = it.ch || 0, cw = Math.min(it.cw >= 20 ? it.cw : Math.max(it.d || 0, 34), w / 2);
+      loc = [[0, 0, w, d]]; if (r > d) loc.push([0, d, d, r - d]); if (ch > d) loc.push([w - cw, d, cw, ch - d]);
+      if (it.f) loc = loc.map(function(q){ return [w - q[0] - q[2], q[1], q[2], q[3]]; });
+    } else loc = [[0, 0, L.bw, L.bh]];
+    return loc.map(function(q){ var a = rot([q[0], q[1]], it.r, L.bw, L.bh), c = rot([q[0] + q[2], q[1] + q[3]], it.r, L.bw, L.bh);
+      return { x: Math.min(a[0], c[0]) + it.x, y: Math.min(a[1], c[1]) + it.y, w: Math.abs(c[0] - a[0]), h: Math.abs(c[1] - a[1]) }; }); }
+  function rHit(A, B){ return A.x < B.x + B.w - 0.5 && B.x < A.x + A.w - 0.5 && A.y < B.y + B.h - 0.5 && B.y < A.y + A.h - 0.5; }
   function backStrip(it, side){ var L = local(it), b = Math.min(9, it.d * 0.25), pts = side === 2 ? [[L.bw - b,0],[L.bw,0],[L.bw,L.bh],[L.bw - b,L.bh]] : side ? [[0,0],[b,0],[b,L.bh],[0,L.bh]] : [[0,0],[L.bw,0],[L.bw,b],[0,b]]; return pts.map(function(p){ var q = rot(p, it.r, L.bw, L.bh); return [q[0] + it.x, q[1] + it.y]; }); }
   function clamp(it, R){ var b = box(it);
     it.x = Math.max(0, Math.min(R.W - b.w, it.x)); it.y = Math.max(0, Math.min(R.D - b.h, it.y));
@@ -187,17 +196,29 @@ body.arr .wrap>.k,body.arr h1,body.arr .logo,body.arr .g>div:first-child,body.ar
     var b = box(it);
     // Magnet: find the closest edge to line up with (next to a piece, or lined up with its side) and jump to it.
     var bx = null, by = null;
-    grp().forEach(function(o){ if (o === it) return; var ob = box(o);
-      var vOver = it.y < o.y + ob.h + MAG && o.y < it.y + b.h + MAG, hOver = it.x < o.x + ob.w + MAG && o.x < it.x + b.w + MAG;
-      if (vOver) [o.x + ob.w, o.x - b.w, o.x, o.x + ob.w - b.w].forEach(function(t){ var d = t - it.x; if (Math.abs(d) < MAG && (bx === null || Math.abs(d) < Math.abs(bx))) bx = d; });
-      if (hOver) [o.y + ob.h, o.y - b.h, o.y, o.y + ob.h - b.h].forEach(function(t){ var d = t - it.y; if (Math.abs(d) < MAG && (by === null || Math.abs(d) < Math.abs(by))) by = d; });
-    });
+    grp().forEach(function(o){ if (o === it) return; rects(o).forEach(function(ob){
+      var vOver = it.y < ob.y + ob.h + MAG && ob.y < it.y + b.h + MAG, hOver = it.x < ob.x + ob.w + MAG && ob.x < it.x + b.w + MAG;
+      if (vOver) [ob.x + ob.w, ob.x - b.w, ob.x, ob.x + ob.w - b.w].forEach(function(t){ var d = t - it.x; if (Math.abs(d) < MAG && (bx === null || Math.abs(d) < Math.abs(bx))) bx = d; });
+      if (hOver) [ob.y + ob.h, ob.y - b.h, ob.y, ob.y + ob.h - b.h].forEach(function(t){ var d = t - it.y; if (Math.abs(d) < MAG && (by === null || Math.abs(d) < Math.abs(by))) by = d; });
+    }); });
     if (bx !== null) it.x += bx; if (by !== null) it.y += by;
     if (live) return;
     // Never let a piece sit on top of another: push it out the short way, flush against it.
-    for (var pass = 0; pass < 6; pass++) grp().forEach(function(o){ if (o === it || !overlap(it, o)) return; var ob = box(o);
-      var L = it.x + b.w - o.x, Rr = o.x + ob.w - it.x, T = it.y + b.h - o.y, Bm = o.y + ob.h - it.y, m = Math.min(L, Rr, T, Bm);
-      if (m === L) it.x = o.x - b.w; else if (m === Rr) it.x = o.x + ob.w; else if (m === T) it.y = o.y - b.h; else it.y = o.y + ob.h; });
+    for (var pass = 0; pass < 6; pass++) grp().forEach(function(o){ if (o === it) return; var hit = null;
+      rects(it).some(function(a){ return rects(o).some(function(q){ if (rHit(a, q)) { hit = [a, q]; return true; } return false; }); });
+      if (!hit) return; var a = hit[0], q = hit[1];
+      var L = a.x + a.w - q.x, Rr = q.x + q.w - a.x, T = a.y + a.h - q.y, Bm = q.y + q.h - a.y, m = Math.min(L, Rr, T, Bm);
+      if (m === L) it.x -= L; else if (m === Rr) it.x += Rr; else if (m === T) it.y -= T; else it.y += Bm; });
+    // Still on top of something (pushed into a wall)? Move it to the nearest open spot beside the piece it's on.
+    var R0 = room(), bb = box(it), clash = function(){ return grp().some(function(o){ return o !== it && overlap(it, o); }); };
+    it.x = Math.max(0, Math.min(R0.W - bb.w, it.x)); it.y = Math.max(0, Math.min(R0.D - bb.h, it.y));
+    if (clash()) { var x0 = it.x, y0 = it.y, best = null;
+      grp().forEach(function(o){ if (o === it) return; rects(o).forEach(function(q){ rects(it).forEach(function(a2){ var dx = a2.x - it.x, dy = a2.y - it.y;
+        [[q.x - a2.w - dx, it.y], [q.x + q.w - dx, it.y], [it.x, q.y - a2.h - dy], [it.x, q.y + q.h - dy]].forEach(function(c){
+          if (c[0] < -0.5 || c[1] < -0.5 || c[0] + bb.w > R0.W + 0.5 || c[1] + bb.h > R0.D + 0.5) return;
+          it.x = c[0]; it.y = c[1]; var ok = !clash(), dist = Math.abs(c[0] - x0) + Math.abs(c[1] - y0); it.x = x0; it.y = y0;
+          if (ok && (!best || dist < best.d)) best = { x: c[0], y: c[1], d: dist }; }); }); }); });
+      if (best) { it.x = best.x; it.y = best.y; } }
   }
   // ---------- unlocked pieces: slide into gaps, and face the right way ----------
   var isCorner = function(it){ return /corner|wedge/i.test(it.name); };
@@ -360,7 +381,8 @@ body.arr .wrap>.k,body.arr h1,body.arr .logo,body.arr .g>div:first-child,body.ar
   function lockUI(){ var b = $('tLock'); b.hidden = !S.modular; b.className = S.locked ? 'on' : 'off'; b.textContent = S.locked ? '🔒 Locked' : '🔓 Unlocked';
     $('tReset').textContent = S.modular ? 'Reset shape' : 'Reset';
     $('tip').innerHTML = S.modular ? (S.locked ? 'Drag anywhere on it to move the whole sectional. Tap <b>Locked</b> to rearrange the pieces.' : 'Each piece moves on its own and snaps to the others. Tap <b>Unlocked</b> to lock them back together.') : 'Drag any piece. It snaps to the walls. Tap a piece, then Rotate.'; }
-  function overlap(a, b){ var A = box(a), B = box(b); return a.x < b.x + B.w - 0.5 && b.x < a.x + A.w - 0.5 && a.y < b.y + B.h - 0.5 && b.y < a.y + A.h - 0.5; }
+  function overlap(a, b){ var A = box(a), B = box(b); if (!(a.x < b.x + B.w - 0.5 && b.x < a.x + A.w - 0.5 && a.y < b.y + B.h - 0.5 && b.y < a.y + A.h - 0.5)) return false;
+    var ra = rects(a), rb = rects(b); return ra.some(function(p){ return rb.some(function(q){ return rHit(p, q); }); }); }
 
   // ---------- drawing ----------
   var pathOf = function(pts){ return 'M' + pts.map(function(p){ return p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' L') + ' Z'; };
@@ -481,11 +503,12 @@ body.arr .wrap>.k,body.arr h1,body.arr .logo,body.arr .g>div:first-child,body.ar
     if (!drag || e.pointerId !== drag.id) return; var it = S.items[drag.i], p = pt(e), R = room();
     if (drag.grp) { shiftGroup(p.x - drag.px, p.y - drag.py, R); drag.px = p.x; drag.py = p.y; draw(); return; }
     it.x = p.x - drag.ox; it.y = p.y - drag.oy; drag.raw = { x: it.x, y: it.y };
-    if (it.kind === 'door') doorSnap(it, R); else { clamp(it, R); if (it.kind === 'couch') { var lv = S.modular && !S.locked; snapPieces(it, lv); clamp(it, R); snapPieces(it, lv); } }
+    if (it.kind === 'door') doorSnap(it, R); else { clamp(it, R); if (it.kind === 'couch') { snapPieces(it, true); clamp(it, R); snapPieces(it, true); } }
     draw();
   });
   var end = function(){ if (drag) { var d0 = drag, it = S.items[d0.i]; drag = null;
     if (d0.raw && !d0.grp && S.modular && it && it.kind === 'couch') { var Rm = room(); if (Math.abs(it.x - d0.start.x) > 2 || Math.abs(it.y - d0.start.y) > 2) settle(it, d0.raw, d0.start, Rm); clamp(it, Rm); snapPieces(it); clamp(it, Rm); S.preset = -1; draw(); }
+    else if (d0.raw && !d0.grp && it && it.kind === 'couch') { var Rn = room(); clamp(it, Rn); snapPieces(it); clamp(it, Rn); draw(); }
     save(); } };
   $('plan').addEventListener('pointerup', end); $('plan').addEventListener('pointercancel', end);
 
