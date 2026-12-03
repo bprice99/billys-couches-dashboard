@@ -3816,7 +3816,12 @@ app.post('/public/onboarding', async (req, res) => {
     fill(c, 'phone', ph); fill(c, 'email', a.email); fill(c, 'market', a.city);
     fill(c.start, 'experience', level + (a.flippedSoFar ? ` · ${a.flippedSoFar} flipped so far` : ''));
     fill(c.start, 'truck', a.vehicle); fill(c.start, 'flips', a.flips30); fill(c.start, 'profit', a.netProfit); fill(c.start, 'revenue', a.revenue);
-    fill(c.start, 'employees', a.team); fill(c.start, 'inventory', a.source); fill(c.start, 'social', a.handles || a.posting);
+    // Social + website: turn @handles into links and put them on the client profile.
+    const h = v => String(v || '').trim().replace(/^@/, ''), url = v => /^https?:\/\//i.test(v) ? v : 'https://' + v.replace(/^\/+/, '');
+    const L = { ig: a.ig && (/instagram\.com|\//i.test(a.ig) ? url(a.ig) : 'https://www.instagram.com/' + h(a.ig)), fb: a.fb && (/facebook\.com|fb\.com|\//i.test(a.fb) ? url(a.fb) : 'https://www.facebook.com/' + h(a.fb)),
+      tiktok: a.tiktok && (/tiktok\.com|\//i.test(a.tiktok) ? url(a.tiktok) : 'https://www.tiktok.com/@' + h(a.tiktok)), web: a.web && url(a.web) };
+    c.links = c.links || {}; Object.entries(L).forEach(([k, v]) => { if (v) c.links[k] = v.slice(0, 300); });
+    fill(c.start, 'employees', a.team); fill(c.start, 'inventory', a.source); fill(c.start, 'social', [a.ig && 'IG', a.fb && 'FB', a.tiktok && 'TikTok'].filter(Boolean).join(', ') || a.posting);
     fill(c.start, 'bottleneck', a.bottleneck || a.stopping); fill(c.goals, 'profit', a.goalProfit);
     await kset(COACH.clients, list); res.json({ ok: true });
     const msg = `New coaching onboarding: ${name} (${level})${isNew ? '' : ', added to their client page'}. ${fmtPhone(phone)}`;
