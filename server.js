@@ -3367,7 +3367,6 @@ function holdInfo(o) {
 const holdDaysFor = (o, date) => { const h = holdInfo(o); return h.applies ? Math.max(0, dayDiff(date, h.freeUntil)) : 0; };
 const SCHED_ADDONS = [
   { id: 'scotchgard', label: 'Scotchgard', price: 49, pitch: 'Stain and spill protection, applied before it leaves', match: /scotch/i },
-  { id: 'wrap', label: 'Plastic Wrap', price: 99, pitch: 'Wrapped and protected for the ride', match: /wrap/i },
   { id: 'removal', label: 'Couch Removal', price: 125, pitch: 'We haul your old couch away on delivery day', match: /remov|haul/i, deliveryOnly: true },
 ];
 const SLOT_DEFAULT = {
