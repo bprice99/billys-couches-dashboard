@@ -3206,6 +3206,66 @@ app.post('/public/abandon', async (req, res) => {
     await kset(ABAND_KEY, list.filter(x => Date.now() - x.at < 14 * 864e5).slice(0, 200)); res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
+// ---------- Snap approved: people approved for Snap Finance who haven't bought yet ----------
+// Billy adds them from the Snap merchant portal (+ Snap approval). Each shows on the Sales tab with a one-tap text,
+// then comes back for follow-ups (3 days, then 4 more, then once in the last week before the approval expires).
+// Drops off once they place an order, the approval expires, or Billy hides it.
+const SNAP_KEY = 'bcd:snapApproved', snapD10 = p => String(p || '').replace(/\D/g, '').slice(-10);
+const snapEnd = x => x.expires ? Date.parse(x.expires + 'T23:59:59-06:00') : 0;
+async function snapFits(amount) {
+  const drops = (await getDrops()).filter(d => d.status === 'live'), all = drops.map(d => ({ title: d.title, price: bfPrice(d).price, retail: d.retail || 0, photo: (d.photos || [])[0] ? dropPhotoUrl(d.photos[0]) : '' }));
+  try { if (bnLive()) { const st = await bnGet(); BN_PRODUCTS.filter(p => bnCount(st, p.id) < p.units).forEach(p => all.push({ title: bnTitle(p), price: p.price, retail: 0, photo: PUBLIC_BASE + bnPhoto(p.photos[0]) })); } } catch {}
+  all.sort((a, b) => b.price - a.price);
+  return { fit: all.filter(c => c.price <= amount), near: all.filter(c => c.price > amount).sort((a, b) => a.price - b.price).slice(0, 3) };
+}
+app.get('/api/snap', async (req, res) => {
+  try {
+    const L = (await kget(SNAP_KEY, [])) || [], pend = await getPending(), now = Date.now(), DAY = 864e5;
+    const bought = x => pend.some(o => snapD10(o.phone) === x.phone && (o.at || 0) > x.at - DAY && !['released', 'replaced', 'expired'].includes(o.status));
+    const items = L.filter(x => !x.hidden && !(snapEnd(x) && snapEnd(x) < now) && !bought(x)).map(x => {
+      const t = x.texted || [], n = t.length, last = t[n - 1] || 0, left = snapEnd(x) ? Math.ceil((snapEnd(x) - now) / DAY) : 99;
+      const due = n === 0 || (n === 1 && now - last >= 3 * DAY) || (n === 2 && now - last >= 4 * DAY) || (n === 3 && left <= 7 && now - last >= 2 * DAY);
+      return { ...x, n, last, left, due, link: PUBLIC_BASE + '/public/snap/' + x.id };
+    });
+    res.json({ ok: true, items: items.filter(x => x.due).sort((a, b) => b.at - a.at), waiting: items.filter(x => !x.due).length });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.post('/api/snap/add', async (req, res) => {
+  try {
+    const b = req.body || {}, phone = snapD10(b.phone), amount = Math.round(Number(String(b.amount || '').replace(/[^\d.]/g, '')) || 0), name = clean(b.name, 60);
+    if (!name || phone.length !== 10 || amount < 50) return res.status(400).json({ error: 'Need name, 10-digit phone and approval amount' });
+    const expires = /^\d{4}-\d{2}-\d{2}$/.test(b.expires || '') ? b.expires : new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10);
+    const L = ((await kget(SNAP_KEY, [])) || []).filter(x => x.phone !== phone);
+    L.unshift({ id: crypto.randomBytes(4).toString('hex'), name, phone, amount, expires, at: Date.now(), texted: [] });
+    await kset(SNAP_KEY, L.slice(0, 300)); res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.post('/api/snap/mark', async (req, res) => {
+  try {
+    const b = req.body || {}, L = (await kget(SNAP_KEY, [])) || [], x = L.find(y => y.id === String(b.id || '')); if (!x) return res.status(404).json({ error: 'Not found' });
+    if (b.hide) x.hidden = Date.now(); else x.texted = (x.texted || []).concat(Date.now());
+    await kset(SNAP_KEY, L); res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+// Customer page from the text: the couches that fit their Snap approval.
+app.get('/public/snap/:id', async (req, res) => {
+  try {
+    const x = ((await kget(SNAP_KEY, [])) || []).find(y => y.id === String(req.params.id)); if (!x) return res.status(404).send('This link has expired.');
+    const { fit, near } = await snapFits(x.amount), m = n => '$' + Math.round(n).toLocaleString('en-US'), first = escH(String(x.name).split(/\s+/)[0]);
+    const card = c => `<div class="c">${c.photo ? `<img src="${escH(c.photo)}" alt="" loading="lazy">` : ''}<div class="i"><b>${escH(c.title)}</b><p><span class="p">${m(c.price)}</span>${c.retail > c.price ? ` <s>${m(c.retail)} retail</s>` : ''}</p>
+      <div class="bt"><a class="r" href="https://order.billyscouches.com/">Buy with Snap</a><a class="o" href="https://www.billyscouches.com/warehouseshowing">See it in person</a></div></div></div>`;
+    res.set('Cache-Control', 'no-store').type('html').send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Couches that fit your Snap approval | Billy's Couches</title>
+<style>body{margin:0;background:#f6f2ed;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#2b1d16}main{max-width:620px;margin:0 auto;padding:22px 16px 40px}
+h1{font-size:24px;margin:0 0 6px}.sub{color:#5a524b;margin:0 0 18px;line-height:1.45}.amt{color:#2e7d4f;font-weight:800}h2{font-size:15px;text-transform:uppercase;letter-spacing:.05em;color:#8a7d70;margin:26px 0 10px}
+.c{background:#fff;border-radius:14px;overflow:hidden;margin-bottom:16px}.c img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#e8e1d8}.i{padding:14px 16px 16px}.i b{font-size:17px;line-height:1.3;display:block}
+.i p{margin:6px 0 12px}.p{font-size:21px;font-weight:800}s{color:#b0524c;font-size:14px}.bt{display:flex;gap:8px}.bt a{flex:1;text-align:center;text-decoration:none;font-weight:700;font-size:15px;padding:12px 6px;border-radius:99px}
+.r{background:#b0524c;color:#fff}.o{border:2px solid #b0524c;color:#b0524c}.txt{display:block;text-align:center;margin-top:22px;color:#b0524c;font-weight:700}</style>
+<main><h1>Hey ${first}, you're approved!</h1><p class="sub">Your Snap Finance approval is <span class="amt">${m(x.amount)}</span>${x.expires ? `, good through ${new Date(x.expires + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}` : ''}. Here are the couches that fit it right now. Pick <b>Snap Finance</b> at checkout.</p>
+${fit.length ? fit.map(card).join('') : '<p class="sub">Nothing in stock fits that exact amount right now. Here are the closest ones. Text Billy and he\'ll help you figure out the best way to make it work.</p>'}
+${fit.length < 4 && near.length ? `<h2>Just above your approval</h2>${near.map(card).join('')}` : ''}
+<a class="txt" href="sms:+13148997503">Questions? Text Billy</a></main></html>`);
+  } catch (e) { res.status(500).send('Something went wrong. Text Billy at (314) 899-7503.'); }
+});
 app.get('/api/followups', async (req, res) => {
   try {
     const now = Date.now(), since = now - 7 * 864e5, st = (await kget(FU_KEY, {})) || {}, pend = await getPending(), ab = (await kget(ABAND_KEY, [])) || [];
