@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Onboarding Form - Billy Price Coaching</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f1ec;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1d1b19}
+main{max-width:620px;margin:0 auto;padding:18px 16px 50px}
+.card{background:#fff;border-radius:16px;padding:18px;margin-bottom:12px;border:1px solid #e6e0d8}
+.eye{font-size:11px;letter-spacing:.14em;font-weight:800;color:#b0524c}h1{font-size:24px;margin:6px 0 4px}.sub{font-size:14px;color:#6b635b;margin:0;line-height:1.45}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#8a7d70;margin:0 0 14px}
+.q{margin-bottom:16px}.q:last-child{margin-bottom:0}
+label.l{display:block;font-size:14.5px;font-weight:700;margin:0 0 6px;line-height:1.35}label.l b{color:#b0524c}
+input[type=text],input[type=tel],input[type=email],textarea{width:100%;border:1.5px solid #ddd3c7;border-radius:10px;padding:12px;font:inherit;font-size:16px;background:#fff;color:#1d1b19}
+textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{outline:none;border-color:#b0524c}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.pills{display:flex;gap:8px;flex-wrap:wrap}.pills label{border:1.5px solid #ddd3c7;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer;line-height:1.3;user-select:none}
+.pills input{display:none}.pills label:has(input:checked){border-color:#b0524c;background:#fbeeec;color:#b0524c}
+.pills.col label{width:100%}
+.hint{font-size:12px;color:#8a7d70;margin-top:4px}
+.scale{display:flex;gap:6px}.scale label{flex:1;text-align:center;padding:10px 0}.scale-l{display:flex;justify-content:space-between;font-size:12px;color:#8a7d70;margin-top:4px}
+.agree{display:flex;gap:12px;align-items:flex-start;border:2px solid #e6e0d8;border-radius:12px;padding:14px;margin-bottom:10px;cursor:pointer}
+.agree input{width:22px;height:22px;flex:none;margin:0;accent-color:#b0524c}.agree:has(input:checked){border-color:#b0524c;background:#fdf6f5}
+.agree span{font-size:14.5px;font-weight:700;line-height:1.4}.agree small{display:block;font-weight:600;color:#b0524c;font-style:italic;margin-top:4px;font-size:13px}
+button{display:block;width:100%;background:#1d1b19;color:#fff;border:0;border-radius:99px;padding:16px;font:inherit;font-size:16.5px;font-weight:800;cursor:pointer;margin-top:6px}
+button:disabled{background:#cfc6bc;cursor:not-allowed}
+.note{font-size:12px;color:#8a7d70;text-align:center;margin-top:8px}.err{color:#b0524c;font-weight:700;text-align:center;margin-top:10px;font-size:14px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+[hidden]{display:none!important}
+.done{text-align:center;padding:40px 18px}.done h1{font-size:26px}
+</style></head><body><main>
+<form id="f" novalidate>
+<div class="card"><div class="eye">BILLY PRICE COACHING</div><h1>Welcome in. Let's get you set up.</h1><p class="sub">About 5 minutes. Your answers go straight to Billy before your first call.</p></div>
+
+<div class="card"><h2>Contact &amp; basics</h2>
+  <div class="q"><label class="l">Name</label><div class="row"><input type="text" name="first" placeholder="First Name" autocomplete="given-name"><input type="text" name="last" placeholder="Last Name" autocomplete="family-name"></div></div>
+  <div class="q"><label class="l">Phone Number <b>*</b></label><input type="tel" name="phone" placeholder="(000) 000-0000" autocomplete="tel" inputmode="tel"><div class="hint">Please enter a valid phone number.</div></div>
+  <div class="q"><label class="l">Email</label><input type="email" name="email" placeholder="example@example.com" autocomplete="email"></div>
+  <div class="q"><label class="l">City + State</label><input type="text" name="city"></div>
+  <div class="q"><label class="l">Where are you right now? <b>*</b></label><div class="pills"><label><input type="radio" name="level" value="Beginner">Beginner</label><label><input type="radio" name="level" value="Intermediate">Intermediate</label></div></div>
+</div>
+
+<div class="card" id="secB" hidden><h2>Beginner questions</h2>
+  <div class="q"><label class="l">What vehicle do you have access to?</label><div class="pills"><label><input type="checkbox" name="vehicle" value="Pickup truck">Pickup truck</label><label><input type="checkbox" name="vehicle" value="Trailer">Trailer</label><label><input type="checkbox" name="vehicle" value="Van/box truck">Van/box truck</label><label><input type="checkbox" name="vehicle" value="None">None</label></div></div>
+  <div class="q"><label class="l">Where would you store couches?</label><div class="pills"><label><input type="radio" name="storeB" value="Garage">Garage</label><label><input type="radio" name="storeB" value="Storage unit">Storage unit</label><label><input type="radio" name="storeB" value="Warehouse">Warehouse</label><label><input type="radio" name="storeB" value="Showroom">Showroom</label><label><input type="radio" name="storeB" value="None yet">None yet</label></div></div>
+  <div class="q"><label class="l">What's stopping you from starting or doing more right now?</label><textarea name="stopping"></textarea></div>
+  <div class="q"><label class="l">How many couches have you flipped so far?</label><input type="text" name="flippedSoFar" inputmode="numeric"></div>
+  <div class="q"><label class="l">How many hours a week can you put into this?</label><div class="pills"><label><input type="radio" name="hours" value="Under 10">Under 10</label><label><input type="radio" name="hours" value="10-20">10-20</label><label><input type="radio" name="hours" value="20-40">20-40</label><label><input type="radio" name="hours" value="Full time">Full time</label></div></div>
+</div>
+
+<div class="card" id="secI" hidden><h2>Intermediate questions</h2>
+  <div class="q"><label class="l">How many couches did you flip in the last 30 days?</label><input type="text" name="flips30" inputmode="numeric"></div>
+  <div class="q"><label class="l">What's your average gross profit per couch?</label><input type="text" name="gpPerCouch" inputmode="decimal"></div>
+  <div class="q"><label class="l">Current monthly revenue:</label><input type="text" name="revenue" inputmode="decimal"></div>
+  <div class="q"><label class="l">Current monthly net profit:</label><input type="text" name="netProfit" inputmode="decimal"></div>
+  <div class="q"><label class="l">Where do you source couches?</label><div class="pills"><label><input type="checkbox" name="source" value="Facebook Marketplace">Facebook Marketplace</label><label><input type="checkbox" name="source" value="B-Stock / liquidation">B-Stock / liquidation</label><label><input type="checkbox" name="source" value="Retailer returns">Retailer returns</label><label><input type="checkbox" name="source" value="Estate sales">Estate sales</label><label><input type="checkbox" name="source" value="Brand-new suppliers">Brand-new suppliers</label><label><input type="checkbox" name="source" value="Other">Other</label></div></div>
+  <div class="q"><label class="l">Do you have a team?</label><div class="pills"><label><input type="radio" name="team" value="Solo">Solo</label><label><input type="radio" name="team" value="1 helper">1 helper</label><label><input type="radio" name="team" value="2+ employees">2+ employees</label></div></div>
+  <div class="q"><label class="l">What's your storage setup?</label><div class="pills"><label><input type="radio" name="storeI" value="Garage">Garage</label><label><input type="radio" name="storeI" value="Storage unit">Storage unit</label><label><input type="radio" name="storeI" value="Warehouse">Warehouse</label><label><input type="radio" name="storeI" value="Showroom">Showroom</label></div></div>
+  <div class="q"><label class="l">Are you running paid ads?</label><div class="pills"><label><input type="radio" name="ads" value="Yes">Yes</label><label><input type="radio" name="ads" value="No">No</label></div></div>
+  <div class="q"><label class="l">What's your biggest bottleneck right now?</label><div class="pills col"><label><input type="radio" name="bottleneck" value="Sales are fine, but always low on inventory">Sales are fine, but always low on inventory</label><label><input type="radio" name="bottleneck" value="I have the inventory, but struggling with sales">I have the inventory, but struggling with sales</label><label><input type="radio" name="bottleneck" value="Both are fine, I just don't have enough time to handle everything.">Both are fine, I just don't have enough time to handle everything.</label></div></div>
+</div>
+
+<div class="card"><h2>Everyone</h2>
+  <div class="q"><label class="l">What monthly net profit ($) do you want to hit in 3-6 months?</label><input type="text" name="goalProfit" inputmode="decimal"></div>
+  <div class="q"><label class="l">Have you paid for coaching or a course before? How'd it go?</label><textarea name="pastCoaching"></textarea></div>
+  <div class="q"><label class="l">Which is most important to you to get out of the coaching program?</label><div class="pills col"><label><input type="radio" name="mostImportant" value="Accountability (Just need someone to push me to do the work)">Accountability (Just need someone to push me to do the work)</label><label><input type="radio" name="mostImportant" value="Strategy and Skill Development (Marketing, Content, Hiring)">Strategy and Skill Development (Marketing, Content, Hiring)</label><label><input type="radio" name="mostImportant" value="Someone to answer questions when I get stuck">Someone to answer questions when I get stuck</label></div></div>
+  <div class="q"><label class="l">Have you started posting on social media for your business?</label><div class="pills"><label><input type="radio" name="posting" value="Yes">Yes</label><label><input type="radio" name="posting" value="No">No</label></div></div>
+  <div class="q"><label class="l">How comfortable are you on camera? (content / ads)</label><div class="pills scale"><label><input type="radio" name="camera" value="1">1</label><label><input type="radio" name="camera" value="2">2</label><label><input type="radio" name="camera" value="3">3</label><label><input type="radio" name="camera" value="4">4</label><label><input type="radio" name="camera" value="5">5</label></div><div class="scale-l"><span>Worst</span><span>Best</span></div></div>
+  <div class="q"><label class="l">Business Social media handles (FB/IG/TikTok)</label><input type="text" name="handles"></div>
+  <div class="q"><label class="l">Best days/times for check in calls</label><input type="text" name="callTimes"></div>
+  <div class="q"><label class="l">Anything else I should know?</label><textarea name="other"></textarea></div>
+</div>
+
+<div class="card"><h2>Agreements</h2>
+  <label class="agree"><input type="checkbox" name="agreeWork"><span>I understand Billy can't grow my business for me. He gives guidance, and I have to show up and do the work.</span></label>
+  <label class="agree"><input type="checkbox" name="agreeMindset"><span>I agree to keep a positive mindset for the full length of the program, even through setbacks, hard weeks and adversity.<small>(No results will come without this.)</small></span></label>
+  <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <button type="submit" id="go" disabled>Submit</button>
+  <div class="note" id="note">Both boxes must be checked to submit.</div>
+  <div class="err" id="err" hidden></div>
+</div>
+</form>
+<div class="card done" id="done" hidden><div class="eye">YOU'RE IN</div><h1>Got it. Thank you!</h1><p class="sub">Billy has your answers and will reach out to set up your first call.</p></div>
+</main>
+<script>
+const f = document.getElementById('f'), go = document.getElementById('go'), err = document.getElementById('err');
+const MULTI = ['vehicle', 'source'];
+const val = n => { const els = [...f.querySelectorAll(`[name="${n}"]`)]; if (!els.length) return ''; if (MULTI.includes(n)) return els.filter(e => e.checked).map(e => e.value); if (els[0].type === 'radio') return (els.find(e => e.checked) || {}).value || ''; if (els[0].type === 'checkbox') return els[0].checked; return els[0].value.trim(); };
+function sync() {
+  const lv = val('level'); document.getElementById('secB').hidden = lv !== 'Beginner'; document.getElementById('secI').hidden = lv !== 'Intermediate';
+  const ok = val('agreeWork') && val('agreeMindset'); go.disabled = !ok; document.getElementById('note').hidden = ok;
+}
+f.addEventListener('change', sync); sync();
+f.addEventListener('submit', async e => {
+  e.preventDefault(); err.hidden = true;
+  const phone = val('phone').replace(/\D/g, '').replace(/^1(\d{10})$/, '$1');
+  if (phone.length !== 10) { err.textContent = 'Please enter a valid phone number.'; err.hidden = false; f.phone.focus(); return; }
+  if (!val('level')) { err.textContent = 'Pick where you are right now: Beginner or Intermediate.'; err.hidden = false; return; }
+  const lv = val('level'), names = ['email', 'city', 'goalProfit', 'pastCoaching', 'mostImportant', 'posting', 'camera', 'handles', 'callTimes', 'other']
+    .concat(lv === 'Beginner' ? ['vehicle', 'storeB', 'stopping', 'flippedSoFar', 'hours'] : ['flips30', 'gpPerCouch', 'revenue', 'netProfit', 'source', 'team', 'storeI', 'ads', 'bottleneck']);
+  const answers = {}; names.forEach(n => { const v = val(n); if (Array.isArray(v) ? v.length : v) answers[n] = v; });
+  go.disabled = true; go.textContent = 'Sending...';
+  try {
+    const r = await fetch('/public/onboarding', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ first: val('first'), last: val('last'), phone, level: lv, answers, agreeWork: val('agreeWork'), agreeMindset: val('agreeMindset'), website: f.website.value }) });
+    const j = await r.json(); if (!r.ok || !j.ok) throw new Error(j.error || 'Something went wrong');
+    f.hidden = true; document.getElementById('done').hidden = false; scrollTo(0, 0);
+  } catch (x) { err.textContent = x.message + ' Text Billy at (314) 899-7503 if it keeps happening.'; err.hidden = false; go.disabled = false; go.textContent = 'Submit'; }
+});
+</script>
+</body></html>
