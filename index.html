@@ -2003,6 +2003,12 @@ function cashOutlook(last){
   let rent = new Date(today.getFullYear(), today.getMonth(), P.rentDay); if (rent < today) rent = new Date(today.getFullYear(), today.getMonth() + 1, P.rentDay);
   const rentIn = rent <= end;
   if (rentIn) ev.push({ d: rent, label: 'Rent + utilities', amt: -bills });
+  // Forklift: monthly auto-charge (Forklift America on the Amex). Day 30 in a short month = that month's last day.
+  const fkAmt = P.forklift == null ? 1010 : (P.forklift || 0), fkDay = P.forkliftDay || 30;
+  const fkOn = (y, m) => new Date(y, m, Math.min(fkDay, new Date(y, m + 1, 0).getDate()));
+  let fork = fkOn(today.getFullYear(), today.getMonth()); if (fork < today) fork = fkOn(today.getFullYear(), today.getMonth() + 1);
+  const forkIn = fkAmt > 0 && fork <= end;
+  if (forkIn) ev.push({ d: fork, label: 'Forklift payment', amt: -fkAmt });
   // Payroll goes out Mondays: what's owed now on the next Monday, then a normal week each Monday after.
   let mon = addDays(mondayOf(today), 7);
   const owedNow = pr.weeks.filter(w => !w.paid && !w.cur).reduce((a, w) => a + w.total, 0), cur = pr.weeks.find(w => w.cur);
@@ -2020,12 +2026,12 @@ function cashOutlook(last){
   let run = B.cash, low = { v: B.cash, d: today };
   ev.forEach(e => { run += e.amt; e.run = run; if (run < low.v) low = { v: run, d: e.d }; });
   // Sales pace: average cash in per day over the last 28 days (shown, not counted).
-  const since = ymd(addDays(today, -28)), rev28 = RAW ? RAW.sales.filter(s => s.date >= since).reduce((t, s) => t + (s.rev || 0), 0) : 0;
+  const since = addDays(today, -28), rev28 = RAW ? RAW.sales.filter(s => (s.date instanceof Date ? s.date : toDate(s.date)) >= since).reduce((t, s) => t + (s.rev || 0), 0) : 0;
   const later = open.filter(c => c.due && toDate(c.due) > end).reduce((a, c) => a + c.amount, 0);
   const committed = open.reduce((a, c) => a + c.amount, 0);
   const payDue = owedNow + (cur ? Math.max(cur.total, pr.weekly) : 0);
-  const power = B.cash + B.stripe - B.cards - (rentIn ? bills : 0) - payDue - committed - P.cushion;
-  return { ev, low, B, bills, util, U, rentIn, rent, payDue, committed, later, power, pr, perDay: rev28 / 28 };
+  const power = B.cash + B.stripe - B.cards - (rentIn ? bills : 0) - (forkIn ? fkAmt : 0) - payDue - committed - P.cushion;
+  return { ev, low, B, bills, util, U, rentIn, rent, fkAmt, forkIn, fork, payDue, committed, later, power, pr, perDay: rev28 / 28 };
 }
 // ---------- Weekly / Monthly Cash statement (hq.billyscouches.com/weekly) ----------
 // Business or Personal, Week (last full Mon-Sun, texted Monday 8am) or Month (last full month, texted the 1st).
@@ -2213,6 +2219,7 @@ function renderCash(){
         ${row('Stripe on the way', O.B.stripe, last.stripeAuto ? 'pulled from Stripe' : 'typed in')}
         ${row('Business cards (Ink ×2, Amex)', -O.B.cards)}
         ${O.rentIn ? row('Rent + utilities', -O.bills, 'due ' + dshort(O.rent)) : ''}
+        ${O.forkIn ? row('Forklift payment', -O.fkAmt, 'charges ' + dshort(O.fork)) : ''}
         ${row('Payroll owed', -O.payDue, prN || 'unpaid weeks + this week so far')}
         ${row('Supplier orders + bills', -O.committed, open.length ? open.length + ' open' : 'none entered')}
         ${row('Cushion', -P.cushion)}
@@ -2233,7 +2240,7 @@ function renderCash(){
       </div>
     <div class="card" style="margin-top:16px"><h2>Settings <small>set once</small></h2>
       ${[['Rent', 'cpRent2', P.rent, 'fixed, every month', ''], ['Utilities', 'cpUtil', P.utilities == null ? '' : P.utilities, O.U.n ? `blank = your 3-month average (${money(O.U.avg)})` : 'blank = $300 estimate until utility bills are in your expenses', O.U.n ? money(O.U.avg) : '$300'],
-         ['Rent due day', 'cpRent', P.rentDay, 'day of the month', ''], ['Cushion', 'cpCush', P.cushion, 'never spend below this', ''], ['A load costs', 'cpLoad', P.loadCost, 'for the Next load card', '']]
+         ['Rent due day', 'cpRent', P.rentDay, 'day of the month', ''], ['Forklift payment', 'cpFork', P.forklift == null ? 1010 : P.forklift, 'monthly, Forklift America (0 = paid off)', ''], ['Forklift day', 'cpForkDay', P.forkliftDay || 30, 'day of the month it charges', ''], ['Cushion', 'cpCush', P.cushion, 'never spend below this', ''], ['A load costs', 'cpLoad', P.loadCost, 'for the Next load card', '']]
         .map(([l, id, v, note, ph]) => `<div class="row"><span>${l}<div style="font-size:12px;color:var(--muted)">${note}</div></span><input id="${id}" inputmode="decimal" value="${v}" placeholder="${ph}" style="width:110px;text-align:right;border:1px solid var(--line);border-radius:8px;padding:5px 9px;font:inherit"></div>`).join('')}
       <div style="text-align:right;margin-top:10px"><button class="btn sm p" id="cpSave">Save settings</button></div></div>
     <div class="card" style="margin-top:16px"><h2>Business cash trend</h2><div class="chartwrap"><canvas id="cashChart"></canvas></div></div>
@@ -2254,7 +2261,7 @@ document.addEventListener('click', e => {
     saveCPlan({ commitments: [...CPLAN.commitments, { label, amount: amt, due: $('cpDue').value }] }); }
   if (t.dataset && t.dataset.cpay) saveCPlan({ commitments: CPLAN.commitments.map(c => c.id === t.dataset.cpay ? { ...c, paid: true } : c) });
   if (t.dataset && t.dataset.cdel) saveCPlan({ commitments: CPLAN.commitments.filter(c => c.id !== t.dataset.cdel) });
-  if (t.id === 'cpSave') saveCPlan({ cushion: parseMoney($('cpCush').value) ?? 0, loadCost: parseMoney($('cpLoad').value) || CPLAN.loadCost, rentDay: parseInt($('cpRent').value, 10) || 1, rent: parseMoney($('cpRent2').value) ?? 0, utilities: $('cpUtil').value.trim() === '' ? '' : parseMoney($('cpUtil').value) });
+  if (t.id === 'cpSave') saveCPlan({ cushion: parseMoney($('cpCush').value) ?? 0, loadCost: parseMoney($('cpLoad').value) || CPLAN.loadCost, rentDay: parseInt($('cpRent').value, 10) || 1, rent: parseMoney($('cpRent2').value) ?? 0, forklift: parseMoney($('cpFork').value) ?? 0, forkliftDay: parseInt($('cpForkDay').value, 10) || 30, utilities: $('cpUtil').value.trim() === '' ? '' : parseMoney($('cpUtil').value) });
   if (t.id === 'cashRefresh') { t.disabled = true; t.textContent = 'Pulling...';
     fetch('/api/cash/refresh', { method: 'POST' }).then(r => r.json()).then(j => { if (!j.ok) throw new Error(j.error || 'Failed'); toast('Updated from banks'); loadBanks(true); loadCash(true); }).catch(err => { toast(err.message); t.disabled = false; t.textContent = 'Refresh from banks'; }); }
 });
