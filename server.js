@@ -932,7 +932,7 @@ app.post('/api/cash', async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 // Daily Cash plan: cushion to keep, what a load costs, rent day, and bills/orders already committed (Behold, Peak Living, B-Stock won-not-paid).
-const CASH_PLAN_DEFAULT = { cushion: 5000, loadCost: 9500, rentDay: 1, rent: 2700, utilities: null, commitments: [] };
+const CASH_PLAN_DEFAULT = { cushion: 5000, loadCost: 9500, rentDay: 1, rent: 2700, utilities: null, forklift: 1010, forkliftDay: 30, commitments: [] };   // forklift: Forklift America, auto-charged to the Amex monthly
 app.get('/api/cash/plan', async (req, res) => res.json({ ok: true, plan: { ...CASH_PLAN_DEFAULT, ...((await kget('bcd:cashPlan', null)) || {}) } }));
 app.post('/api/cash/plan', async (req, res) => {
   try {
@@ -943,6 +943,8 @@ app.post('/api/cash/plan', async (req, res) => {
     if (b.rent != null) plan.rent = n(b.rent, 0);
     if ('utilities' in b) plan.utilities = b.utilities === '' || b.utilities == null ? null : n(b.utilities, 0);
     if (b.rentDay != null) plan.rentDay = Math.min(28, Math.max(1, parseInt(b.rentDay, 10) || 1));
+    if (b.forklift != null) plan.forklift = n(b.forklift, 0);
+    if (b.forkliftDay != null) plan.forkliftDay = Math.min(31, Math.max(1, parseInt(b.forkliftDay, 10) || 30));
     if (Array.isArray(b.commitments)) plan.commitments = b.commitments.slice(0, 50).map(c => ({
       id: String(c.id || crypto.randomBytes(5).toString('hex')).replace(/[^a-z0-9]/gi, '').slice(0, 16),
       label: clean(c.label, 80) || 'Bill', amount: n(c.amount, 0),
