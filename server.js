@@ -2966,9 +2966,11 @@ app.post('/public/firstdibs-phone', express.text({ type: '*/*', limit: '4kb' }),
     let b = req.body || {}; if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = {}; } }
     if (b.bc_hp_fld) return res.json({ ok: true });                      // honeypot filled = bot
     const phone = tmPhone(b.phone); if (!phone) return res.status(400).json({ error: 'phone' });
+    // `at` = when they signed up (lets older signups be backfilled); never in the future or more than 30 days back.
+    const at = Math.min(Date.now(), Math.max(Date.now() - 30 * 864e5, Number(b.at) || Date.now()));
     const L = (await kget(FD_PHONES, [])) || [], old = L.find(x => x.phone === phone);
-    if (old) { old.at = Date.now(); if (b.email) old.email = clean(b.email, 120); }
-    else L.push({ phone, email: clean(b.email, 120), name: clean(b.name, 60), at: Date.now(), src: clean(b.src, 40) || 'firstdibs' });
+    if (old) { old.at = Math.max(old.at || 0, at); if (b.email) old.email = clean(b.email, 120); }
+    else L.push({ phone, email: clean(b.email, 120), name: clean(b.name, 60), at, src: clean(b.src, 40) || 'firstdibs' });
     await kset(FD_PHONES, L.slice(-3000)); setTimeout(() => syncWarmLeads().catch(() => {}), 5000);
     res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: 'failed' }); }
