@@ -304,6 +304,20 @@ function clientLinkBar(c){
   }).join('') + '<button type="button" data-editlinks="1" style="margin-left:auto;font-size:12px;color:var(--muted);border:0;background:none;cursor:pointer">✎ Edit links</button></div>';
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-editlinks]'); if (!b) return; const p = $('cprof'); if (p) { p.scrollIntoView({ behavior: 'smooth', block: 'center' }); const i = p.querySelector('[data-f="links.web"]'); if (i) setTimeout(() => i.focus(), 400); } });
+// Answers from the /onboarding form (shown read-only under the client).
+const OB_Q = { email: 'Email', city: 'City + State', vehicle: 'What vehicle do you have access to?', storeB: 'Where would you store couches?', stopping: "What's stopping you from starting or doing more right now?",
+  flippedSoFar: 'How many couches have you flipped so far?', hours: 'How many hours a week can you put into this?', flips30: 'How many couches did you flip in the last 30 days?', gpPerCouch: "What's your average gross profit per couch?",
+  revenue: 'Current monthly revenue', netProfit: 'Current monthly net profit', source: 'Where do you source couches?', team: 'Do you have a team?', storeI: "What's your storage setup?",
+  ads: 'Are you running paid ads?', bottleneck: "What's your biggest bottleneck right now?", goalProfit: 'What monthly net profit ($) do you want to hit in 3-6 months?',
+  pastCoaching: "Have you paid for coaching or a course before? How'd it go?", mostImportant: 'Which is most important to you to get out of the coaching program?',
+  posting: 'Have you started posting on social media for your business?', camera: 'How comfortable are you on camera? (1-5)', handles: 'Business Social media handles (FB/IG/TikTok)',
+  callTimes: 'Best days/times for check in calls', other: 'Anything else I should know?' };
+function obCard(c){
+  const o = c.onboarding; if (!o) return '';
+  const rows = Object.keys(OB_Q).filter(k => o.answers && o.answers[k] != null && o.answers[k] !== '').map(k => { const v = o.answers[k];
+    return `<div style="padding:8px 0;border-top:1px solid var(--line,#eee)"><small style="color:var(--muted,#888)">${esc(OB_Q[k])}</small><div style="white-space:pre-wrap">${esc(Array.isArray(v) ? v.join(', ') : v)}</div></div>`; }).join('');
+  return `<div class="card" style="margin-top:16px"><h2>Onboarding answers <span class="empty" style="font-weight:400;font-size:12.5px">${esc(o.level)} · submitted ${new Date(o.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}${o.agreed ? ' · ✓ agreed to both commitments' : ''}</span></h2>${rows || '<p class="empty">No answers.</p>'}</div>`;
+}
 function renderClient(){
   const c = curClient(); if (!c) { CUR = null; return renderClients(); }
   c.links = c.links || {}; c.program = c.program || {}; c.start = c.start || {}; c.goals = c.goals || {}; c.calls = c.calls || []; c.tasks = c.tasks || []; c.checkins = c.checkins || [];
@@ -353,7 +367,7 @@ function renderClient(){
       <div style="display:flex;gap:6px;flex-wrap:wrap">${['ig', 'fb', 'tiktok'].filter(k => c.links[k]).map(k => `<a class="btn sm" target="_blank" rel="noopener" href="${esc(c.links[k])}">${{ ig: 'Instagram', fb: 'Facebook', tiktok: 'TikTok' }[k]}</a>`).join('')}${c.phone ? `<a class="btn sm" href="sms:${esc(c.phone.replace(/[^\d+]/g, ''))}">Text</a>` : ''}</div></div>
   </div>
   <div class="card" style="margin-top:16px"><h2>Private notes <span class="empty" style="font-weight:400;font-size:12.5px">only you see these</span></h2>${F('', 'notes', 'textarea', 'rows="5"')}
-    <div class="acts"><button class="btn x" data-delclient>Delete client</button></div></div>`;
+    <div class="acts"><button class="btn x" data-delclient>Delete client</button></div></div>${obCard(c)}`;
   // weekly chart
   const wk = c.checkins.slice().sort((a, b) => a.week.localeCompare(b.week)).slice(-16);
   if (wk.length && window.Chart) {
@@ -636,7 +650,7 @@ document.addEventListener('click', async e => {
   if (t.closest('[data-newclient]')) {
     const name = prompt('Client name'); if (!name) return;
     const st = todayISO(), end = new Date(Date.now() + 91 * 864e5).toLocaleDateString('en-CA');
-    try { const j = await post('/api/coach/client/save', { client: { name, active: true, program: { length: '3-month', start: st, end, plan: '', payments: [] }, start: {}, goals: {}, links: {}, calls: [{ id: uid(), title: 'Onboarding Call', date: st, link: '', notes: '' }], tasks: [], checkins: [], notes: '' } });
+    try { const j = await post('/api/coach/client/save', { client: { name, active: true, program: { length: '3-month', start: st, end, plan: '', payments: [] }, start: {}, goals: {}, links: {}, calls: [{ id: uid(), title: 'First Call', date: st, link: '', notes: '' }], tasks: [], checkins: [], notes: '' } });
       D.clients.unshift(j.client); setTab('clients', j.client.id); } catch (err) { toast(err.message); } return; }
   if (c) {
     if (t.closest('[data-addcall]')) { const plan = fillTpl(c), nid = uid(); OPEN_CALL = nid; c.calls.push({ id: nid, title: '', date: todayISO(), link: '', notes: '', plan }); queueSave(c); renderClient(); const ti = document.querySelector('details.call[open] input[data-k=title]'); ti && ti.focus(); return; }
