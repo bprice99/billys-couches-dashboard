@@ -3097,6 +3097,18 @@ async function loadPending(){
   try { const r = await fetch('/api/pending', { cache: 'no-store' }); PEND = await r.json(); if (PEND.error) throw new Error(PEND.error); } catch (e) { PEND = { pending: [], alerts: [] }; }
   renderPending();
 }
+// One-tap follow-up text on each pending order, worded for how they're paying (Billy presses send).
+function pendSms(o){
+  const ph = String(o.phone || '').replace(/\D/g, '').slice(-10); if (ph.length !== 10) return '';
+  const f = String(o.customer || '').trim().split(/\s+/)[0] || 'there', first = f.charAt(0).toUpperCase() + f.slice(1).toLowerCase();
+  const its = o.items || [], couch = its.length === 1 ? 'the ' + String(its[0].title || 'couch').split(/ with |,| - | \| /)[0].trim() : 'your couches', pay = String(o.payment || '');
+  const fin = (pay.match(/snap|klarna|affirm|acima|progressive|katapult|financ/i) || [])[0];
+  const t = fin ? `Hey ${first}, it's Billy from Billy's Couches. Did your ${/financ/i.test(fin) ? 'financing' : pay.replace(/\s*finance$/i, '')} approval go through for ${couch}? Happy to help if it got stuck.`
+    : o.kind === 'card' ? `Hey ${first}, it's Billy from Billy's Couches. Looks like your checkout for ${couch} didn't finish. Want me to send a new link, or is Venmo/Zelle easier?`
+    : `Hey ${first}, it's Billy from Billy's Couches. Following up on your order for ${couch}. I'm holding it for you. Did you still want to send the ${/venmo|zelle|cash/i.test(pay) ? pay : 'payment'}?`;
+  let k = 0; try { k = (JSON.parse(localStorage.getItem('bcdDelOk') || '{}'))['pd' + o.ref] || 0; } catch {}
+  return `<a class="btn sm dlv-b ${k ? 'ok' : ''}" data-delok="pd${esc(o.ref)}" href="sms:+1${ph}?&body=${encodeURIComponent(t)}">${k ? '✓ Sent' : 'Text'}</a>`;
+}
 function renderPending(){
   const el = $('pendCard'); if (!el) return;
   if (!PEND || Date.now() - PENDAT > 60e3) { if (Date.now() - PENDAT > 5e3) loadPending(); if (!PEND) return; }
@@ -3112,7 +3124,7 @@ function renderPending(){
       return `<div class="pord"><div class="pim" style="${ph ? `background-image:url('${esc(dLocalPhoto(ph))}')` : ''}"></div><div class="pin"><b>${esc(o.items.map(i => i.title).join(' + '))}</b>${esc(o.customer || 'Customer')} · ${esc(o.orderType || '')} · <b style="display:inline">${money(o.total)}</b>
         <div class="pm">${Date.now() - o.at > 864e5 ? `<span style="color:var(--red2);font-weight:700">Unpaid ${ago(o.at)}</span>` : 'Ordered ' + when(o.at)} · ${o.source === 'team' ? 'Order app (team)' : 'Website'}${o.kind === 'card' ? ' · waiting on card checkout, auto-releases at 30 min' : ''}${(o.busy || []).length ? ` · <span style="color:var(--red2)">already sold/held: ${esc(o.busy.join(', '))}</span>` : ''}</div>
         <span class="ppay ${pcls(o.payment)}">${esc(o.payment || 'Pay later')}</span></div>
-        <div class="pbt"><button class="btn sm p" data-pend="paid" data-ref="${esc(o.ref)}">✓ Paid</button><button class="btn sm" data-pend="release" data-ref="${esc(o.ref)}">Release</button></div></div>`; }).join('') : '') + `</div>`;
+        <div class="pbt"><button class="btn sm p" data-pend="paid" data-ref="${esc(o.ref)}">✓ Paid</button>${pendSms(o)}<button class="btn sm" data-pend="release" data-ref="${esc(o.ref)}">Release</button></div></div>`; }).join('') : '') + `</div>`;
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest && e.target.closest('[data-pend]'); if (b) {
