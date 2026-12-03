@@ -2956,6 +2956,23 @@ async function tmApi(method, apiPath, form) {
   const j = await r.json().catch(() => ({})); return { ok: r.ok, status: r.status, j };
 }
 let warmSyncing = false;
+// billyscouches.com/firstdibs: when someone adds their phone (optional, with the text-alert consent line), the page
+// also sends it here so it lands on the TextMagic "Warm Leads (30 days)" list for 30 days after signup.
+const FD_PHONES = 'bcd:fdPhones';
+app.options('/public/firstdibs-phone', (req, res) => { dropCors(res); res.setHeader('Access-Control-Allow-Headers', 'Content-Type'); res.sendStatus(204); });
+app.post('/public/firstdibs-phone', express.text({ type: '*/*', limit: '4kb' }), async (req, res) => {
+  dropCors(res);
+  try {
+    let b = req.body || {}; if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = {}; } }
+    if (b.bc_hp_fld) return res.json({ ok: true });                      // honeypot filled = bot
+    const phone = tmPhone(b.phone); if (!phone) return res.status(400).json({ error: 'phone' });
+    const L = (await kget(FD_PHONES, [])) || [], old = L.find(x => x.phone === phone);
+    if (old) { old.at = Date.now(); if (b.email) old.email = clean(b.email, 120); }
+    else L.push({ phone, email: clean(b.email, 120), name: clean(b.name, 60), at: Date.now(), src: clean(b.src, 40) || 'firstdibs' });
+    await kset(FD_PHONES, L.slice(-3000)); setTimeout(() => syncWarmLeads().catch(() => {}), 5000);
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: 'failed' }); }
+});
 async function syncWarmLeads() {
   if (warmSyncing || !CFG.API) return; warmSyncing = true;
   try {
@@ -2975,6 +2992,8 @@ async function syncWarmLeads() {
     }
     // Will It Fit leads (who didn't opt out of texts and haven't bought) stay on the list too.
     try { ((await kget('bcd:fitLeads', [])) || []).forEach(l => { const phone = tmPhone(l.phone); if (!phone || l.smsOk === false || l.bought || buyers.has(phone) || want.has(phone)) return; want.set(phone, { at: Date.parse(l.at) || now, status: 'fit', phone, name: String(l.name || '') }); }); } catch {}
+    // First Dibs signups who added a phone: on the list for 30 days after they sign up (unless they bought).
+    try { const cut = now - 30 * 864e5; ((await kget(FD_PHONES, [])) || []).forEach(l => { if (!l.phone || l.at < cut || buyers.has(l.phone) || want.has(l.phone)) return; want.set(l.phone, { at: l.at, status: 'firstdibs', phone: l.phone, name: String(l.name || '') }); }); } catch {}
     const st = await kget('bcd:tmWarm', { listId: null, people: {} });
     if (!st.listId) {
       const f = await tmApi('GET', `/api/v2/lists/search?query=${encodeURIComponent(WARM_LIST)}&limit=50`);
