@@ -3128,7 +3128,8 @@ function pendSms(o){
   const f = String(o.customer || '').trim().split(/\s+/)[0] || 'there', first = f.charAt(0).toUpperCase() + f.slice(1).toLowerCase();
   const its = o.items || [], couch = its.length === 1 ? 'the ' + String(its[0].title || 'couch').split(/ with |,| - | \| /)[0].trim() : 'your couches', pay = String(o.payment || '');
   const fin = (pay.match(/snap|klarna|affirm|acima|progressive|katapult|financ/i) || [])[0];
-  const t = fin ? `Hey ${first}, it's Billy from Billy's Couches. Did your ${/financ/i.test(fin) ? 'financing' : pay.replace(/\s*finance$/i, '')} approval go through for ${couch}? Happy to help if it got stuck.`
+  const t = o.snapApp ? `Hey ${first}, it's Billy from Billy's Couches. Your Snap agreement for ${couch} is in your texts. Sign it and it's officially yours, then we'll get ${/pick/i.test(o.orderType || '') ? 'your pickup' : 'delivery'} scheduled!`
+    : fin ? `Hey ${first}, it's Billy from Billy's Couches. Did your ${/financ/i.test(fin) ? 'financing' : pay.replace(/\s*finance$/i, '')} approval go through for ${couch}? Happy to help if it got stuck.`
     : o.kind === 'card' ? `Hey ${first}, it's Billy from Billy's Couches. Looks like your checkout for ${couch} didn't finish. Want me to send a new link, or is Venmo/Zelle easier?`
     : `Hey ${first}, it's Billy from Billy's Couches. Following up on your order for ${couch}. I'm holding it for you. Did you still want to send the ${/venmo|zelle|cash/i.test(pay) ? pay : 'payment'}?`;
   let k = 0; try { k = (JSON.parse(localStorage.getItem('bcdDelOk') || '{}'))['pd' + o.ref] || 0; } catch {}
