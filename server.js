@@ -3355,8 +3355,8 @@ setInterval(() => pendingSweep().catch(e => console.log('Pending sweep failed', 
 const SCHED_KEY = 'bcd:sched';
 const SCHED_PROXY = (process.env.ORDER_PROXY_URL || 'https://billys-couches-proxy-production.up.railway.app').replace(/\/$/, '');
 const SCHED_TAX = Number(process.env.SCHED_TAX_RATE || 9.738), SCHED_FEE = 0.03;
-// Holding: free for 5 days after purchase, then $20 a day. Orders placed before this went live keep the old free hold.
-const HOLD_FREE_DAYS = 5, HOLD_RATE = 20, HOLD_START = Date.parse('2026-11-08T12:00:00-06:00');
+// Holding: free for 5 days after purchase, then $10 a day (was $20 until 12/2/26). Orders placed before this went live keep the old free hold.
+const HOLD_FREE_DAYS = 5, HOLD_RATE = 10, HOLD_START = Date.parse('2026-11-08T12:00:00-06:00');
 const dayDiff = (a, b) => Math.round((Date.parse(a + 'T12:00:00Z') - Date.parse(b + 'T12:00:00Z')) / 864e5);
 function holdInfo(o) {
   if (o.noHold || !o.created || o.created < HOLD_START) return { applies: false };
