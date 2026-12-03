@@ -64,7 +64,9 @@ button:disabled{background:#cfc6bc;cursor:not-allowed}
   <div class="q"><label class="l">Which is most important to you to get out of the coaching program?</label><div class="pills col"><label><input type="radio" name="mostImportant" value="Accountability (Just need someone to push me to do the work)">Accountability (Just need someone to push me to do the work)</label><label><input type="radio" name="mostImportant" value="Strategy and Skill Development (Marketing, Content, Hiring)">Strategy and Skill Development (Marketing, Content, Hiring)</label><label><input type="radio" name="mostImportant" value="Someone to answer questions when I get stuck">Someone to answer questions when I get stuck</label></div></div>
   <div class="q"><label class="l">Have you started posting on social media for your business?</label><div class="pills"><label><input type="radio" name="posting" value="Yes">Yes</label><label><input type="radio" name="posting" value="No">No</label></div></div>
   <div class="q"><label class="l">How comfortable are you on camera? (content / ads)</label><div class="pills scale"><label><input type="radio" name="camera" value="1">1</label><label><input type="radio" name="camera" value="2">2</label><label><input type="radio" name="camera" value="3">3</label><label><input type="radio" name="camera" value="4">4</label><label><input type="radio" name="camera" value="5">5</label></div><div class="scale-l"><span>Worst</span><span>Best</span></div></div>
-  <div class="q"><label class="l">Business Social media handles (FB/IG/TikTok)</label><input type="text" name="handles"></div>
+  <div class="q"><label class="l">Business social media + website</label>
+    <div class="row" style="margin-bottom:8px"><input type="text" name="ig" placeholder="Instagram @handle or link" autocapitalize="off"><input type="text" name="fb" placeholder="Facebook page link" autocapitalize="off"></div>
+    <div class="row"><input type="text" name="tiktok" placeholder="TikTok @handle or link" autocapitalize="off"><input type="text" name="web" placeholder="Website" autocapitalize="off" inputmode="url"></div></div>
   <div class="q"><label class="l">Best days/times for check in calls</label><input type="text" name="callTimes"></div>
   <div class="q"><label class="l">Anything else I should know?</label><textarea name="other"></textarea></div>
 </div>
@@ -94,7 +96,7 @@ f.addEventListener('submit', async e => {
   const phone = val('phone').replace(/\D/g, '').replace(/^1(\d{10})$/, '$1');
   if (phone.length !== 10) { err.textContent = 'Please enter a valid phone number.'; err.hidden = false; f.phone.focus(); return; }
   if (!val('level')) { err.textContent = 'Pick where you are right now: Beginner or Intermediate.'; err.hidden = false; return; }
-  const lv = val('level'), names = ['email', 'city', 'goalProfit', 'pastCoaching', 'mostImportant', 'posting', 'camera', 'handles', 'callTimes', 'other']
+  const lv = val('level'), names = ['email', 'city', 'goalProfit', 'pastCoaching', 'mostImportant', 'posting', 'camera', 'ig', 'fb', 'tiktok', 'web', 'callTimes', 'other']
     .concat(lv === 'Beginner' ? ['vehicle', 'storeB', 'stopping', 'flippedSoFar', 'hours'] : ['flips30', 'gpPerCouch', 'revenue', 'netProfit', 'source', 'team', 'storeI', 'ads', 'bottleneck']);
   const answers = {}; names.forEach(n => { const v = val(n); if (Array.isArray(v) ? v.length : v) answers[n] = v; });
   go.disabled = true; go.textContent = 'Sending...';
