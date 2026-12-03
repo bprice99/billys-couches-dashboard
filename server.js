@@ -3786,6 +3786,43 @@ app.get('/public/inventory.js', (req, res) => res.set('Cache-Control', 'public, 
 // ---------- Coaching (Billy Price Coaching): admin at /coach, client portal at /client ----------
 const COACH = { clients: 'bcd:coach:clients', leads: 'bcd:coach:leads', videos: 'bcd:coach:videos', settings: 'bcd:coach:settings', reels: 'bcd:coach:reels', calendly: 'bcd:coach:calendly' };
 const cid = () => crypto.randomBytes(6).toString('hex');
+// ---------- Coaching onboarding form (replaces the Jotform at form.jotform.com/billyscouches/onboarding) ----------
+// Public page /onboarding. A submission becomes a client on the Coaching dashboard (matched by phone or name if they're
+// already there): answers saved under `onboarding`, Starting point + Goals filled where blank, and Billy gets a text + push.
+app.get('/onboarding', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'onboarding.html')));
+const obHits = new Map();
+app.post('/public/onboarding', async (req, res) => {
+  try {
+    const b = req.body || {}; if (b.website) return res.json({ ok: true });   // bot trap
+    const ip = clientIp(req), now = Date.now(), hits = (obHits.get(ip) || []).filter(t => now - t < 3600e3);
+    if (hits.length >= 5) return res.status(429).json({ error: 'Too many tries.' }); hits.push(now); obHits.set(ip, hits);
+    const first = clean(b.first, 40), last = clean(b.last, 40), phone = String(b.phone || '').replace(/\D/g, '').replace(/^1(\d{10})$/, '$1');
+    const level = ['Beginner', 'Intermediate'].includes(b.level) ? b.level : '';
+    if (phone.length !== 10) return res.status(400).json({ error: 'Please enter a valid phone number.' });
+    if (!level) return res.status(400).json({ error: 'Pick Beginner or Intermediate.' });
+    if (b.agreeWork !== true || b.agreeMindset !== true) return res.status(400).json({ error: 'Please check both agreements.' });
+    const a = {}; Object.entries(b.answers || {}).slice(0, 30).forEach(([k, v]) => { if (!/^\w{1,20}$/.test(k)) return;
+      a[k] = Array.isArray(v) ? v.slice(0, 10).map(x => clean(x, 80)) : clean(v, 1500); });
+    const name = (first + ' ' + last).trim() || 'New client', ph = `+1 ${phone.slice(0, 3)} ${phone.slice(3, 6)} ${phone.slice(6)}`;
+    const ob = { at: now, level, answers: a, agreed: { work: true, mindset: true, at: now } };
+    const list = await getClients(), d10 = x => String(x || '').replace(/\D/g, '').slice(-10);
+    let c = list.find(x => d10(x.phone) === phone) || (first && last ? list.find(x => String(x.name || '').toLowerCase() === name.toLowerCase()) : null);
+    const isNew = !c;
+    if (!c) { const st = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }), end = new Date(now + 91 * 864e5).toLocaleDateString('en-CA');
+      c = { id: cid(), createdAt: now, name, active: true, phone: ph, email: '', market: '', program: { length: '3-month', start: st, end, plan: '', payments: [] },
+        start: {}, goals: {}, links: {}, calls: [{ id: cid(), title: 'First Call', date: '', link: '', notes: '' }], tasks: [], checkins: [], notes: '' }; list.unshift(c); }
+    c.onboarding = ob; c.start = c.start || {}; c.goals = c.goals || {};
+    const fill = (o, k, v) => { if (v && !o[k]) o[k] = Array.isArray(v) ? v.join(', ') : v; };
+    fill(c, 'phone', ph); fill(c, 'email', a.email); fill(c, 'market', a.city);
+    fill(c.start, 'experience', level + (a.flippedSoFar ? ` · ${a.flippedSoFar} flipped so far` : ''));
+    fill(c.start, 'truck', a.vehicle); fill(c.start, 'flips', a.flips30); fill(c.start, 'profit', a.netProfit); fill(c.start, 'revenue', a.revenue);
+    fill(c.start, 'employees', a.team); fill(c.start, 'inventory', a.source); fill(c.start, 'social', a.handles || a.posting);
+    fill(c.start, 'bottleneck', a.bottleneck || a.stopping); fill(c.goals, 'profit', a.goalProfit);
+    await kset(COACH.clients, list); res.json({ ok: true });
+    const msg = `New coaching onboarding: ${name} (${level})${isNew ? '' : ', added to their client page'}. ${fmtPhone(phone)}`;
+    textAlert(msg).catch(() => {}); pushAll('New onboarding', `${name} · ${level}`, '/coach', 'onboard').catch(() => {});
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
 const weekKey = (d = new Date()) => { const t = new Date(d.toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }) + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7)); return t.toISOString().slice(0, 10); };
 async function getClients() {
   let list = await kget(COACH.clients, null);
