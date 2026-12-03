@@ -489,6 +489,7 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
         <div class="card"><h2>Sales source <small>how buyers found you</small></h2><div class="piewrap"><canvas id="pieSrc"></canvas></div><div style="overflow-x:auto;margin-top:12px"><table id="tblSrc"></table></div></div>
       </div>
       <div class="card" style="margin-top:16px"><h2>Last 6 months</h2><div style="overflow-x:auto"><table id="srcTrend"></table></div></div>
+      <div class="card" style="margin-top:16px"><h2>Self vs staffed showings <small>same date range as this tab</small></h2><div id="ssCmp"><p class="empty">Loading...</p></div></div>
       <div class="card" style="margin-top:16px"><h2>Why customers chose us <small id="whyN">from the scheduling form</small></h2><div id="whyBody"><p class="empty">Loading...</p></div></div>
     </section>
 
@@ -1848,8 +1849,26 @@ async function renderWhy(){
   el.innerHTML = rows.length ? rows.map(o => `<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div style="font-size:15px">&ldquo;${esc(o.booking.why)}&rdquo;</div><small style="color:var(--muted)">${esc(o.name)} · ${esc(o.couch)} · ${new Date(o.booking.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</small></div>`).join('')
     : '<p class="empty">No answers yet. Customers are asked when they book their delivery or pick up.</p>';
 }
+// Self vs staffed showings: a showing counts as self-guided if HQ sent the 🔑 Self text for that phone + time.
+let SSALL = null;
+const isSelfShow = x => { const ph = String(x.phone || '').replace(/\D/g, '').slice(-10); return !!ph && (SSALL || []).some(s => s.phone === ph && Math.abs(s.start - +x.at) < 60e3); };
+async function renderSelfCmp(R){
+  const el = $('ssCmp'); if (!el) return;
+  if (!SSALL) { try { SSALL = ((await (await fetch('/api/selfshow/all', { cache: 'no-store' })).json()).list) || []; } catch (e) { el.innerHTML = '<p class="empty">Could not load self-showings.</p>'; return; } }
+  const list = RAW.showings.filter(x => inR(x.date, R) && x.status !== 'Upcoming'), self = list.filter(isSelfShow), staff = list.filter(x => !isSelfShow(x));
+  const A = shStats(self), B = shStats(staff);
+  const box = (t, S) => `<div style="border:1px solid var(--line);border-radius:12px;padding:12px"><div style="font-size:13px;color:var(--muted);font-weight:700;margin-bottom:6px">${t}</div><div style="font-size:26px;font-weight:800">${pct(S.conv)}</div><div style="font-size:12.5px;color:var(--muted)">conversion (bought ÷ showed up)</div>
+    <div class="row" style="border:0;padding:4px 0"><span>Booked</span><b>${S.booked}</b></div><div class="row" style="border:0;padding:4px 0"><span>Show rate</span><b>${pct(S.showRate)}</b></div><div class="row" style="border:0;padding:4px 0"><span>Bought</span><b>${S.bought}</b></div></div>`;
+  const diff = isFinite(A.conv) && isFinite(B.conv) ? Math.round((A.conv - B.conv) * 100) : null;
+  const msg = !self.length ? 'No self-showings in this range yet.' : diff === null ? 'Not enough finished showings to compare yet.'
+    : `Self-guided converts ${Math.abs(diff)} pts ${diff >= 0 ? 'higher' : 'lower'}${self.length < 20 ? ` · only ${self.length} self-showing${self.length === 1 ? '' : 's'} so far, trust it at ~20` : ''}`;
+  el.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${box('🔑 Self-guided', A)}${box('👋 Staffed', B)}</div>
+    <div style="background:${diff !== null && diff >= 0 ? '#e9f4ec;color:#2e7d4f' : '#f6efe6;color:var(--muted)'};border-radius:10px;padding:9px 12px;font-size:13.5px;margin-top:12px;font-weight:600">${msg}</div>
+    <p class="empty" style="font-size:12px;margin-top:8px">Past showings only. Self = you tapped 🔑 Self in the Showing Tracker.</p>`;
+}
 function renderSources(){
   const R = getR('sources'), live = RAW.sales.filter(x => inR(x.date, R)), hist = RAW.hSales.some(x => inR(x.date, R) && isHistDay(x.date) && x.rev > 0);
+  renderSelfCmp(R).catch(() => {});
   $('srcNote').hidden = !hist;
   const del = live.filter(x => x.type === 'Delivery').length;
   const ful = [['Delivery', del], ['Pickup', live.length - del]].filter(p => p[1]);
