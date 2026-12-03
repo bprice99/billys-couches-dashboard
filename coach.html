@@ -192,7 +192,7 @@ function renderHome(){
   const quiet = act.filter(c => { const l = lastCheckin(c); return !l || daysSince(l.at) > 8; });
   const upcoming = act.flatMap(c => (c.calls || []).filter(x => x.date >= todayISO()).map(x => ({ ...x, who: c.name, cid: c.id }))).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6);
   const recent = act.flatMap(c => (c.checkins || []).map(x => ({ ...x, who: c.name, cid: c.id }))).sort((a, b) => b.at - a.at).slice(0, 8);
-  $('view').innerHTML = `<div class="top"><h1>Coaching</h1><button class="btn p" data-newclient>+ New client</button></div>
+  $('view').innerHTML = `<div class="top"><h1>Coaching</h1><button class="btn" data-copy="${location.origin}/onboarding">📋 Copy onboarding link</button><button class="btn p" data-newclient>+ New client</button></div>
   <div class="kpis">
     <div class="kpi"><small>Active clients</small><b>${act.length}</b></div>
     <div class="kpi"><small>Collected this month</small><b>${money(collected)}</b></div>
