@@ -3213,7 +3213,7 @@ app.post('/public/abandon', async (req, res) => {
 const SNAP_KEY = 'bcd:snapApproved', snapD10 = p => String(p || '').replace(/\D/g, '').slice(-10);
 const snapEnd = x => x.expires ? Date.parse(x.expires + 'T23:59:59-06:00') : 0;
 async function snapFits(amount) {
-  const drops = (await getDrops()).filter(d => d.status === 'live'), all = drops.map(d => ({ title: d.title, price: bfPrice(d).price, retail: d.retail || 0, photo: (d.photos || [])[0] ? dropPhotoUrl(d.photos[0]) : '' }));
+  const drops = (await getDrops()).filter(d => d.status === 'live'), all = drops.map(d => ({ id: d.id, title: d.title, price: bfPrice(d).price, retail: d.retail || 0, photo: (d.photos || [])[0] ? dropPhotoUrl(d.photos[0]) : '' }));
   try { if (bnLive()) { const st = await bnGet(); BN_PRODUCTS.filter(p => bnCount(st, p.id) < p.units).forEach(p => all.push({ title: bnTitle(p), price: p.price, retail: 0, photo: PUBLIC_BASE + bnPhoto(p.photos[0]) })); } } catch {}
   all.sort((a, b) => b.price - a.price);
   return { fit: all.filter(c => c.price <= amount), near: all.filter(c => c.price > amount).sort((a, b) => a.price - b.price).slice(0, 3) };
@@ -3222,7 +3222,7 @@ app.get('/api/snap', async (req, res) => {
   try {
     const L = (await kget(SNAP_KEY, [])) || [], pend = await getPending(), now = Date.now(), DAY = 864e5;
     const bought = x => pend.some(o => snapD10(o.phone) === x.phone && (o.at || 0) > x.at - DAY && !['released', 'replaced', 'expired'].includes(o.status));
-    const items = L.filter(x => !x.hidden && !(snapEnd(x) && snapEnd(x) < now) && !bought(x)).map(x => {
+    const items = L.filter(x => !x.hidden && !x.requested && !(snapEnd(x) && snapEnd(x) < now) && !bought(x)).map(x => {
       const t = x.texted || [], n = t.length, last = t[n - 1] || 0, left = snapEnd(x) ? Math.ceil((snapEnd(x) - now) / DAY) : 99;
       const due = n === 0 || (n === 1 && now - last >= 3 * DAY) || (n === 2 && now - last >= 4 * DAY) || (n === 3 && left <= 7 && now - last >= 2 * DAY);
       return { ...x, n, last, left, due, link: PUBLIC_BASE + '/public/snap/' + x.id };
@@ -3254,19 +3254,47 @@ app.get('/public/snap/:id', async (req, res) => {
   try {
     const x = ((await kget(SNAP_KEY, [])) || []).find(y => y.id === String(req.params.id)); if (!x) return res.status(404).send('This link has expired.');
     const { fit, near } = await snapFits(x.amount), m = n => '$' + Math.round(n).toLocaleString('en-US'), first = escH(String(x.name).split(/\s+/)[0]);
-    const card = c => `<div class="c">${c.photo ? `<img src="${escH(c.photo)}" alt="" loading="lazy">` : ''}<div class="i"><b>${escH(c.title)}</b><p><span class="p">${m(c.price)}</span>${c.retail > c.price ? ` <s>${m(c.retail)} retail</s>` : ''}</p>
-      <div class="bt"><a class="r" href="https://order.billyscouches.com/">Buy with Snap</a><a class="o" href="https://www.billyscouches.com/warehouseshowing">See it in person</a></div></div></div>`;
+    const card = (c, ok) => `<div class="c">${c.photo ? `<img src="${escH(c.photo)}" alt="" loading="lazy">` : ''}<div class="i"><b>${escH(c.title)}</b><p><span class="p">${m(c.price)}</span>${c.retail > c.price ? ` <s>${m(c.retail)} retail</s>` : ''}</p>
+      <div class="bt">${ok && c.id ? `<button class="r" data-buy="${escH(c.id)}" data-t="${escH(c.title)}" data-p="${c.price}">Buy it with Snap</button>` : `<a class="r" href="sms:+13148997503?&body=${encodeURIComponent('Hi Billy, I was approved for Snap and I\'m interested in the ' + c.title)}">Text Billy about it</a>`}<a class="o" href="https://www.billyscouches.com/warehouseshowing">See it in person</a></div></div></div>`;
+    if (x.requested) return res.set('Cache-Control', 'no-store').type('html').send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>It's yours | Billy's Couches</title><body style="margin:0;background:#f6f2ed;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#2b1d16"><main style="max-width:560px;margin:0 auto;padding:40px 18px;text-align:center"><h1>It's yours, ${first}!</h1><p style="color:#5a524b;line-height:1.5">The ${escH(x.requested.title)} is off the website and held for you. Your Snap agreement is coming by text shortly. Sign it to lock in your couch and we'll get ${x.requested.mode === 'Pickup' ? 'your pickup' : 'delivery'} scheduled.</p><a href="sms:+13148997503" style="color:#b0524c;font-weight:700">Questions? Text Billy</a></main>`);
     res.set('Cache-Control', 'no-store').type('html').send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Couches that fit your Snap approval | Billy's Couches</title>
 <style>body{margin:0;background:#f6f2ed;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#2b1d16}main{max-width:620px;margin:0 auto;padding:22px 16px 40px}
 h1{font-size:24px;margin:0 0 6px}.sub{color:#5a524b;margin:0 0 18px;line-height:1.45}.amt{color:#2e7d4f;font-weight:800}h2{font-size:15px;text-transform:uppercase;letter-spacing:.05em;color:#8a7d70;margin:26px 0 10px}
 .c{background:#fff;border-radius:14px;overflow:hidden;margin-bottom:16px}.c img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#e8e1d8}.i{padding:14px 16px 16px}.i b{font-size:17px;line-height:1.3;display:block}
 .i p{margin:6px 0 12px}.p{font-size:21px;font-weight:800}s{color:#b0524c;font-size:14px}.bt{display:flex;gap:8px}.bt a{flex:1;text-align:center;text-decoration:none;font-weight:700;font-size:15px;padding:12px 6px;border-radius:99px}
-.r{background:#b0524c;color:#fff}.o{border:2px solid #b0524c;color:#b0524c}.txt{display:block;text-align:center;margin-top:22px;color:#b0524c;font-weight:700}</style>
-<main><h1>Hey ${first}, you're approved!</h1><p class="sub">Your Snap Finance approval is <span class="amt">${m(x.amount)}</span>${x.expires ? `, good through ${new Date(x.expires + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}` : ''}. Here are the couches that fit it right now. Pick <b>Snap Finance</b> at checkout.</p>
-${fit.length ? fit.map(card).join('') : '<p class="sub">Nothing in stock fits that exact amount right now. Here are the closest ones. Text Billy and he\'ll help you figure out the best way to make it work.</p>'}
-${fit.length < 4 && near.length ? `<h2>Just above your approval</h2>${near.map(card).join('')}` : ''}
-<a class="txt" href="sms:+13148997503">Questions? Text Billy</a></main></html>`);
+.r{background:#b0524c;color:#fff;border:0;font:inherit;font-weight:700;font-size:15px;cursor:pointer}.sh{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center}.sh.on{display:flex}.sb{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:20px 18px 26px}.sb h3{margin:0 0 4px;font-size:19px}.sb p{color:#5a524b;margin:0 0 14px;font-size:14px;line-height:1.45}.op{display:flex;gap:8px;margin-bottom:12px}.op label{flex:1;border:2px solid #e3dad0;border-radius:12px;padding:10px;text-align:center;font-weight:700;font-size:14px}.op input{display:none}.op label:has(input:checked){border-color:#b0524c;color:#b0524c}.tot{display:flex;justify-content:space-between;font-weight:800;font-size:17px;margin:4px 0 14px}.go{display:block;width:100%;padding:15px;border-radius:99px;font-size:16px}.cx{display:block;width:100%;background:none;border:0;color:#8a7d70;margin-top:10px;font:inherit}.o{border:2px solid #b0524c;color:#b0524c}.txt{display:block;text-align:center;margin-top:22px;color:#b0524c;font-weight:700}</style>
+<main><h1>Hey ${first}, you're approved!</h1><p class="sub">Your Snap Finance approval is <span class="amt">${m(x.amount)}</span>${x.expires ? `, good through ${new Date(x.expires + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}` : ''}. Here are the couches that fit it right now. Tap <b>Buy it with Snap</b> and Billy texts you your Snap agreement to sign. No new application.</p>
+${fit.length ? fit.map(c => card(c, true)).join('') : '<p class="sub">Nothing in stock fits that exact amount right now. Here are the closest ones. Text Billy and he\'ll help you figure out the best way to make it work.</p>'}
+${fit.length < 4 && near.length ? `<h2>Just above your approval</h2>${near.map(c => card(c, false)).join('')}` : ''}
+<a class="txt" href="sms:+13148997503">Questions? Text Billy</a></main>
+<div class="sh" id="sh"><div class="sb"><h3 id="shT"></h3><p>We pull it off the website for you right now, and Billy texts your Snap agreement to sign. Sign it and the couch is yours.</p>
+<div class="op"><label><input type="radio" name="m" value="Delivery" checked>Delivery +${m(deliveryFee())}</label><label><input type="radio" name="m" value="Pickup">Pick up in Pacific</label></div>
+<div class="tot"><span>Total on your Snap</span><span id="shTot"></span></div><button class="r go" id="go">Yes, buy it. Send my Snap agreement</button><button class="cx" id="cx">Not yet</button></div></div>
+<script>(()=>{const fee=${deliveryFee()},amt=${x.amount},sh=document.getElementById('sh'),$=i=>document.getElementById(i),f=n=>'$'+Math.round(n).toLocaleString('en-US');let cur=null;
+const upd=()=>{const d=document.querySelector('input[name=m]:checked').value==='Delivery';$('shTot').textContent=f(cur.p+(d?fee:0))};
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-buy]');if(b){cur={id:b.dataset.buy,t:b.dataset.t,p:+b.dataset.p};$('shT').textContent='Buy the '+cur.t+' for '+f(cur.p);upd();sh.classList.add('on');return}
+if(e.target.id==='cx'||e.target===sh){sh.classList.remove('on');return}
+if(e.target.id==='go'){const g=e.target;g.disabled=true;g.textContent='Locking it in...';try{const r=await fetch(location.pathname+'/buy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dropId:cur.id,mode:document.querySelector('input[name=m]:checked').value})});const j=await r.json();if(!j.ok)throw new Error(j.error||'Something went wrong');location.reload()}catch(err){alert(err.message);g.disabled=false;g.textContent='Yes, buy it. Send my Snap agreement'}}});
+document.addEventListener('change',e=>{if(e.target.name==='m')upd()})})()</script></html>`);
   } catch (e) { res.status(500).send('Something went wrong. Text Billy at (314) 899-7503.'); }
+});
+// Customer tapped "Buy it with Snap": hold the couch (Pending payment, Snap Finance) and alert Billy to invoice their existing approval.
+app.post('/public/snap/:id/buy', async (req, res) => {
+  try {
+    const L = (await kget(SNAP_KEY, [])) || [], x = L.find(y => y.id === String(req.params.id)); if (!x) return res.status(404).json({ error: 'This link has expired. Text Billy.' });
+    if (x.requested) return res.json({ ok: true });
+    const list = await getDrops(), d = list.find(y => y.id === String((req.body || {}).dropId || ''));
+    if (!d || !['live', 'emailed'].includes(d.status)) return res.status(409).json({ error: 'Sorry, that couch just sold. Pick another one or text Billy.' });
+    const price = bfPrice(d).price, mode = (req.body || {}).mode === 'Pickup' ? 'Pickup' : 'Delivery', del = mode === 'Delivery' ? deliveryFee() : 0;
+    if (price > x.amount) return res.status(400).json({ error: 'That one is above your approval. Text Billy and he\'ll help.' });
+    const o = cleanOrder({ items: [{ dropId: d.id, title: d.title, price }], customer: x.name, phone: x.phone, payment: 'Snap Finance', kind: 'manual', orderType: mode, total: price + del, delivery: del, source: 'website' });
+    o.snapApp = x.id; o.busy = holdDrops(list, [d.id], o.ref); await setDrops(list); dropsAt = Date.now(); recentCache.at = 0;
+    const pend = await getPending(); pend.unshift(o); await setPending(pend);
+    x.requested = { ref: o.ref, title: d.title, price, mode, total: price + del, at: Date.now() }; await kset(SNAP_KEY, L);
+    const msg = `💳 ${x.name} is buying the ${d.title} with Snap: ${'$' + (price + del).toLocaleString('en-US')} (${mode}${del ? ' +$' + del : ''}). Held off the website. Continue their Snap approval and send the agreement.`;
+    textAlert(msg).catch(() => {}); pushAll('Snap buyer: ' + x.name, msg, '/?tab=sales', 'snapbuy').catch(() => {});
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
 });
 app.get('/api/followups', async (req, res) => {
   try {
