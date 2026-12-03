@@ -3235,9 +3235,11 @@ app.post('/api/snap/add', async (req, res) => {
     const b = req.body || {}, phone = snapD10(b.phone), amount = Math.round(Number(String(b.amount || '').replace(/[^\d.]/g, '')) || 0), name = clean(b.name, 60);
     if (!name || phone.length !== 10 || amount < 50) return res.status(400).json({ error: 'Need name, 10-digit phone and approval amount' });
     const expires = /^\d{4}-\d{2}-\d{2}$/.test(b.expires || '') ? b.expires : new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10);
-    const L = ((await kget(SNAP_KEY, [])) || []).filter(x => x.phone !== phone);
-    L.unshift({ id: crypto.randomBytes(4).toString('hex'), name, phone, amount, expires, at: Date.now(), texted: [] });
-    await kset(SNAP_KEY, L.slice(0, 300)); res.json({ ok: true });
+    const L = (await kget(SNAP_KEY, [])) || [], old = L.find(x => x.phone === phone);
+    // Already on the list (daily Snap sync sees them again): refresh amount/expiry, keep their text history.
+    if (old) { Object.assign(old, { name, amount, expires }); await kset(SNAP_KEY, L); return res.json({ ok: true, existed: true }); }
+    L.unshift({ id: crypto.randomBytes(4).toString('hex'), name, phone, amount, expires, at: Date.now(), texted: [], src: clean(b.src, 20) });
+    await kset(SNAP_KEY, L.slice(0, 300)); res.json({ ok: true, existed: false });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 app.post('/api/snap/mark', async (req, res) => {
