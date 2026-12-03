@@ -4682,6 +4682,11 @@ app.get('/api/selfshow', async (req, res) => {
   try { const l = await ssList(); res.json({ ok: true, hasCode: !!(await kget(SS_CODE, '')), list: l.filter(x => x.start > Date.now() - 864e5 && !x.canceled).map(x => ({ token: x.token, phone: x.phone, start: x.start, codeAt: x.start - 15 * 60e3, codeSent: !!x.codeSent, confirmed: !!x.confirmed, replied: x.replied || '' })) }); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
+// Every self-showing ever sent (phone + time), for the Self vs staffed card in Sales & Sourcing.
+app.get('/api/selfshow/all', async (req, res) => {
+  try { res.json({ ok: true, list: (await ssList()).filter(x => !x.canceled).map(x => ({ phone: x.phone, start: x.start })) }); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
 app.post('/api/selfshow/code', async (req, res) => {
   const c = String((req.body || {}).code || '').replace(/\D/g, '');
   if (c.length < 3 || c.length > 10) return res.status(400).json({ error: 'Enter the door code (numbers only)' });
@@ -4698,7 +4703,7 @@ app.post('/api/selfshow', async (req, res) => {
     const link = PUBLIC_BASE + '/visit/' + x.token;
     const ok = await sendText(phone, `Hey ${x.first || 'there'}, it's Billy! Quick update on your visit ${ssWhen(start)}: our team will be out on a job, so it'll be a self-guided showing. You'll have the whole showroom to yourself, no salesperson. 🙌 I'll text your door code at ${ssTime(start - 15 * 60e3)}. Here's how it works: ${link} Questions anytime? Call or text me at (314) 899-7503. Reply YES so I know you got this 👍`);
     if (!ok) return res.status(502).json({ error: "The text didn't send. Try again or text them yourself." });
-    l.push(x); await kset(SS_KEY, l.filter(y => y.start > Date.now() - 30 * 864e5));
+    l.push(x); await kset(SS_KEY, l.slice(-2000));   // kept for good: Sales & Sourcing compares self vs staffed showings
     ssSweep().catch(() => {}); res.json({ ok: true, token: x.token, link });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
