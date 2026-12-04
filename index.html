@@ -334,6 +334,7 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
     <a class="nav" data-tab="ppl">Personal P&amp;L</a>
     <a class="nav" data-tab="goals">Goals</a>
     <a class="nav" data-tab="payroll">Team<span class="obadge" id="nb-payroll" hidden></span></a>
+    <a class="nav" data-tab="sops">SOPs</a>
     <div class="navh">Inventory</div>
     <a class="nav" data-tab="drops">Drops<span class="obadge" id="nb-drops" hidden></span></a>
     <a class="nav" data-tab="bstock">B-Stock</a>
@@ -455,6 +456,7 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
     <section id="tab-bstock" hidden><div id="bsBody"></div></section>
 
     <!-- PAYROLL -->
+    <section id="tab-sops" hidden><div id="sopsBody"><p class="empty">Loading...</p></div></section>
     <section id="tab-payroll" hidden>
       <div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Daily Job Board</h2><a class="btn" href="/jobs" target="_blank">Open full page</a></div><iframe id="jbFrame" title="Daily Job Board" loading="lazy" allow="clipboard-write" src="/jobs?embed=1" style="width:100%;border:0;height:820px;margin-top:10px;display:block"></iframe></div>
       <div class="top" style="margin-top:-6px;justify-content:flex-end"><button class="btn p" id="payBtn">Mark week paid</button></div>
@@ -1750,6 +1752,26 @@ document.addEventListener('click', async e => {
     try { const j = await post('/api/team-updates/nudge', { id: n.dataset.tunudge }); toast('Texted ' + j.sent + (j.noPhone.length ? ' · no phone: ' + j.noPhone.join(', ') : '')); renderTeamUpdates(); } catch (err) { toast(err.message); n.disabled = false; } return; }
   const h = t.closest('[data-tuhide]'); if (h) { e.preventDefault(); try { await post('/api/team-updates/hide', { id: h.dataset.tuhide }); renderTeamUpdates(); } catch (err) { toast(err.message); } }
 });
+// ---------- SOPs tab: SOP links to text the team + assessments (quizzes) for new hires ----------
+let SOPI = null;
+async function renderSops(){
+  const el = $('sopsBody'); if (!el) return;
+  if (!window.SOPDATA) { await new Promise(r => { const s = document.createElement('script'); s.src = '/sops-data.js'; s.onload = r; s.onerror = r; document.head.appendChild(s); }); }
+  if (!window.SOPDATA) { el.innerHTML = '<p class="empty">Could not load SOPs.</p>'; return; }
+  try { SOPI = await (await fetch('/api/sops', { cache: 'no-store' })).json(); } catch (e) { SOPI = SOPI || { refill: { log: [] }, results: [] }; }
+  const D = window.SOPDATA, O = location.origin, R = SOPI.results || [], day = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const btns = (url, what) => `<button class="btn sm" data-sopcopy="${O + url}" data-what="${what}">📋 Copy link</button><a class="btn sm p" href="${url}" target="_blank" rel="noopener">Open</a>`;
+  const row = (emoji, t, sub, url, what, extra) => `<div class="card" style="margin-bottom:10px"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span style="font-size:26px">${emoji}</span><div style="flex:1;min-width:180px"><b style="font-size:15px">${esc(t)}</b><div style="font-size:12.5px;color:var(--muted);margin-top:2px">${sub}</div></div><div style="display:flex;gap:6px">${btns(url, what)}</div></div>${extra || ''}</div>`;
+  const rf = SOPI.refill || { log: [] };
+  el.innerHTML = `<h2 style="margin:0 0 4px;font-size:18px">SOPs</h2><p class="empty" style="font-size:12.5px;margin:0 0 10px">Copy a link and text it to the team. Only the store refill uses a checklist; the rest are for reading.</p>` +
+    D.SOPS.map(s => row(s.emoji, s.title, esc(s.who) + ' · ' + (s.checklist ? `checklist · ${rf.photos || 0} step photos added` + (rf.log && rf.log[0] ? ` · last done ${day(rf.log[0].at)} by ${esc(rf.log[0].who)}` : '') : esc(s.blurb)), s.link || '/sop/' + s.slug, 'SOP link',
+      s.checklist && rf.log && rf.log.length ? rf.log.slice(0, 3).map(x => `<div style="display:flex;justify-content:space-between;font-size:13px;border-top:1px solid var(--line);padding:7px 0;margin-top:8px"><span>${day(x.at)} · ${esc(x.who)}</span><span>${x.done}/${x.of} ✓</span></div>`).join('') : '')).join('') +
+    `<h2 style="margin:22px 0 4px;font-size:18px">Assessments</h2><p class="empty" style="font-size:12.5px;margin:0 0 10px">For new hires after they read the SOP. ${Math.round(D.PASS * 100)}% to pass; you get a text with every result.</p>` +
+    D.QUIZZES.map(q => { const mine = R.filter(x => x.quiz === q.slug);
+      return row('📝', q.title + ' quiz', `${esc(q.who)} · ${q.qs.length} questions · ${mine.filter(x => x.passed).length} passed`, '/quiz/' + q.slug, 'Quiz link',
+        mine.slice(0, 5).map(x => `<div style="display:flex;justify-content:space-between;font-size:13px;border-top:1px solid var(--line);padding:7px 0;margin-top:8px"><span>${day(x.at)} · ${esc(x.name)}</span><span style="font-weight:700;color:${x.passed ? 'var(--green,#2e7d4f)' : 'var(--red)'}">${x.right}/${x.total} ${x.passed ? '✓ passed' : '✗ retake'}</span></div>`).join('')); }).join('');
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-sopcopy]'); if (b) copyText(b.dataset.sopcopy, b.dataset.what + ' copied'); });
 function renderPayroll(){
   renderTeamUpdates(); renderApplicants();
   if (!PAY) return loadPayroll();
@@ -2470,7 +2492,7 @@ document.getElementById('adPull').addEventListener('click', async () => {
 
 // ---------- shell ----------
 window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.jbH) { const f = document.getElementById('jbFrame'); if (f) f.style.height = Math.max(400, e.data.jbH + 10) + 'px'; } });
-const TITLES = { weekly: 'Weekly Cash', sales: 'Sales Tracker', goals: 'Goals', sources: 'Sales & Sourcing', upsells: 'Upsells', showings: 'Showing Tracker', openhouse: 'Open Houses', meta: 'Ad Performance', ads: 'Ad Library', bstock: 'B-Stock', payroll: 'Team', cash: 'Buying Power', ppl: 'Personal P&L', offers: 'Couch Offers', content: 'Content', thanks: 'Thank You Cards', drops: 'Drops', sched: 'Scheduling', cuts: 'Price Cuts', fit: 'Will It Fit' };
+const TITLES = { sops: 'SOPs', weekly: 'Weekly Cash', sales: 'Sales Tracker', goals: 'Goals', sources: 'Sales & Sourcing', upsells: 'Upsells', showings: 'Showing Tracker', openhouse: 'Open Houses', meta: 'Ad Performance', ads: 'Ad Library', bstock: 'B-Stock', payroll: 'Team', cash: 'Buying Power', ppl: 'Personal P&L', offers: 'Couch Offers', content: 'Content', thanks: 'Thank You Cards', drops: 'Drops', sched: 'Scheduling', cuts: 'Price Cuts', fit: 'Will It Fit' };
 DEFAULT_KIND.content = 'week'; DEFAULT_KIND.sources = 'month'; DEFAULT_KIND.upsells = 'month'; DEFAULT_KIND.goals = 'month'; DEFAULT_KIND.openhouse = 'all'; DEFAULT_KIND.ads = 'all';
 function syncRangeBar(){
   const R = getR(tab);
@@ -2623,8 +2645,8 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-pply
 function render(){
   if (!RAW) return;
   syncRangeBar();
-  $('monNav').hidden = tab === 'ads' || tab === 'offers' || tab === 'thanks' || tab === 'drops' || tab === 'cuts' || tab === 'ppl' || tab === 'cash' || tab === 'sched' || tab === 'content' || tab === 'fit';
-  ({ fit: renderFit, cuts: renderCuts, sales: renderSales, goals: renderGoals, upsells: renderUpsells, sources: renderSources, showings: renderShowings, openhouse: renderOpenHouse, meta: renderMeta, ads: renderAds, bstock: renderBstock, payroll: renderPayroll, cash: renderCash, ppl: renderPpl, offers: renderOffers, content: renderContent, thanks: renderThanks, drops: renderDrops, sched: renderSched, weekly: renderWeekly })[tab]();
+  $('monNav').hidden = tab === 'ads' || tab === 'offers' || tab === 'thanks' || tab === 'drops' || tab === 'cuts' || tab === 'ppl' || tab === 'cash' || tab === 'sched' || tab === 'content' || tab === 'fit' || tab === 'sops';
+  ({ fit: renderFit, cuts: renderCuts, sales: renderSales, goals: renderGoals, upsells: renderUpsells, sources: renderSources, showings: renderShowings, openhouse: renderOpenHouse, meta: renderMeta, ads: renderAds, bstock: renderBstock, payroll: renderPayroll, cash: renderCash, sops: renderSops, ppl: renderPpl, offers: renderOffers, content: renderContent, thanks: renderThanks, drops: renderDrops, sched: renderSched, weekly: renderWeekly })[tab]();
 }
 // ---------- Will It Fit (sizing tool leads + usage) ----------
 let FIT = null, FITF = 'all';
