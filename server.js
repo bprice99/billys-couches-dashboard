@@ -33,7 +33,9 @@ app.use('/api/drops/read-dims', express.json({ limit: '6mb' }));
 app.use('/public/couch-offer', express.json({ limit: '15mb' }));
 app.use('/public/ai-room', express.json({ limit: '14mb' }));
 app.use('/public/ai-sess', express.json({ limit: '14mb' }));
-app.use('/public/apply/vchunk', express.json({ limit: '1mb' }));   // job application video pieces (512 KB each)
+app.use('/public/apply/vchunk', express.json({ limit: '1mb' }));
+app.use('/public/agree/file', express.json({ limit: '1mb' }));   // contractor agreement W-9 / license pieces (encrypted at rest)
+app.use('/public/agree', express.json({ limit: '1mb' }));   // job application video pieces (512 KB each)
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
@@ -4472,6 +4474,52 @@ async function tuSend(u, names) {
 // ===================== JOB APPLICATIONS (replaces the Jotform job application) =====================
 // Public form: hq.billyscouches.com/apply (?role=driver / cleaner / forklift to preselect). HQ: Team tab > Applicants.
 // The applicant's phone shrinks the video, then uploads it in 512 KB pieces (bcd:appvid:<id>:<n>).
+// ---------- Independent contractor agreement (/agree): replaces the 2 Jotform hiring agreements ----------
+// W-9s (SSN) and license photos are AES-256-GCM encrypted at rest and only open for Billy (HQ login).
+const AG_KEY = 'bcd:agreements', HIRE_KEY = crypto.createHash('sha256').update('bcd-hire:' + (process.env.HIRE_ENC_KEY || process.env.APP_PASSWORD || '')).digest(), agHits = new Map();
+const hireSeal = str => { const iv = crypto.randomBytes(12), ci = crypto.createCipheriv('aes-256-gcm', HIRE_KEY, iv), d = Buffer.concat([ci.update(str, 'utf8'), ci.final()]);
+  return { iv: iv.toString('base64'), tag: ci.getAuthTag().toString('base64'), d: d.toString('base64') }; };
+const hireOpen = v => { const dc = crypto.createDecipheriv('aes-256-gcm', HIRE_KEY, Buffer.from(v.iv, 'base64')); dc.setAuthTag(Buffer.from(v.tag, 'base64')); return Buffer.concat([dc.update(Buffer.from(v.d, 'base64')), dc.final()]).toString('utf8'); };
+const agLimit = (req, max) => { const ip = clientIp(req), now = Date.now(), h = (agHits.get(ip) || []).filter(t => now - t < 3600e3); if (h.length >= max) return false; h.push(now); agHits.set(ip, h); return true; };
+app.get('/agree', (req, res) => res.set('Cache-Control', 'no-cache').set('X-Robots-Tag', 'noindex').sendFile(path.join(__dirname, 'agree.html')));
+app.post('/public/agree/file', async (req, res) => {
+  try { const b = req.body || {};
+    if (b.start) { if (!agLimit(req, 40)) return res.status(429).json({ error: 'Too many uploads. Text Billy.' }); const fid = crypto.randomBytes(8).toString('hex'); await kset('bcd:agfile:' + fid, { at: Date.now(), n: 0 }); return res.json({ ok: true, fid }); }
+    const fid = String(b.fid || ''), i = Number(b.i), n = Number(b.n);
+    if (!/^[a-f0-9]{16}$/.test(fid) || !(i >= 0 && i < n && n <= 12) || typeof b.data !== 'string' || b.data.length > 620000) return res.status(400).json({ error: 'bad piece' });
+    const meta = await kget('bcd:agfile:' + fid, null); if (!meta || Date.now() - meta.at > 3600e3) return res.status(400).json({ error: 'Upload expired. Try again.' });
+    await kset(`bcd:agfile:${fid}:${i}`, hireSeal(b.data)); if (meta.n !== n) { meta.n = n; await kset('bcd:agfile:' + fid, meta); }
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.post('/public/agree', async (req, res) => {
+  try { const b = req.body || {}; if (!agLimit(req, 60)) return res.status(429).json({ error: 'Too many tries. Text Billy.' });
+    const role = ['Driver', 'Cleaner', 'Helper'].includes(b.role) ? b.role : '', phone = String(b.phone || '').replace(/\D/g, '').replace(/^1(\d{10})$/, '$1');
+    const f = { first: clean(b.first, 40), last: clean(b.last, 40), street: clean(b.street, 120), city: clean(b.city, 60), state: clean(b.state, 20), zip: clean(b.zip, 10), email: clean(b.email, 120) };
+    if (!role || !f.first || !f.last || !f.street || !f.city || !f.zip || phone.length !== 10 || !b.agreed) return res.status(400).json({ error: 'Fill in everything and check the box.' });
+    const okFile = async id => /^[a-f0-9]{16}$/.test(id || '') && ((await kget('bcd:agfile:' + id, null)) || {}).n > 0;
+    if (!await okFile(b.w9)) return res.status(400).json({ error: 'Upload your W-9 again.' });
+    if (role === 'Driver' && !await okFile(b.lic)) return res.status(400).json({ error: 'Upload your license again.' });
+    if (!/^data:image\/png;base64,/.test(b.sig || '') || b.sig.length > 400000) return res.status(400).json({ error: 'Sign in the box.' });
+    const id = crypto.randomBytes(6).toString('hex'), a = { id, at: Date.now(), role, ...f, name: f.first + ' ' + f.last, phone, w9: b.w9, lic: role === 'Driver' ? b.lic : '', ip: clientIp(req), version: 'Dec 2026' };
+    await kset('bcd:agsig:' + id, b.sig);
+    const L = (await kget(AG_KEY, [])) || []; L.unshift(a); await kset(AG_KEY, L.slice(0, 300)); res.json({ ok: true });
+    const msg = `✍️ ${a.name} signed the ${role} contractor agreement + W-9.`; textAlert(msg).catch(() => {}); pushAll('Agreement signed', msg, '/?tab=hiring', 'agree').catch(() => {});
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.get('/api/agreements', async (req, res) => { try { res.json({ ok: true, list: ((await kget(AG_KEY, [])) || []).map(({ ip, ...a }) => a), link: PUBLIC_BASE + '/agree' }); } catch (e) { res.status(500).json({ error: e.message }); } });
+app.get('/api/agreements/file/:fid', async (req, res) => {
+  try { const fid = String(req.params.fid); if (!/^[a-f0-9]{16}$/.test(fid)) return res.sendStatus(404);
+    const meta = await kget('bcd:agfile:' + fid, null); if (!meta || !meta.n) return res.sendStatus(404);
+    const parts = await Promise.all(Array.from({ length: meta.n }, (_, i) => kget(`bcd:agfile:${fid}:${i}`, null)));
+    const m = parts.map(p => p ? hireOpen(p) : '').join('').match(/^data:([\w/+.-]+);base64,(.+)$/); if (!m) return res.sendStatus(404);
+    res.set('Cache-Control', 'private, no-store').type(m[1]).send(Buffer.from(m[2], 'base64'));
+  } catch (e) { res.sendStatus(404); }
+});
+app.get('/api/agreements/sig/:id', async (req, res) => {
+  try { const m = String(await kget('bcd:agsig:' + String(req.params.id).replace(/[^a-f0-9]/g, ''), '')).match(/^data:image\/png;base64,(.+)$/); if (!m) return res.sendStatus(404);
+    res.set('Cache-Control', 'private, no-store').type('image/png').send(Buffer.from(m[1], 'base64')); } catch (e) { res.sendStatus(404); }
+});
 const APP_KEY = 'bcd:applicants', APP_STAGES = ['new', 'walk', 'training', 'hired', 'passed'], APP_ROLES = ['Couch Cleaner', 'Driver', 'Forklift Operator'];
 const appHits = new Map();
 app.get('/apply', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'apply.html')));
@@ -4493,7 +4541,7 @@ app.post('/public/apply', async (req, res) => {
       answers: ans, days: (Array.isArray(b.days) ? b.days : []).filter(d => /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/.test(d)), times: clean(b.times, 120), vid, stage: 'new' };
     const list = (await kget(APP_KEY, [])) || []; list.unshift(a); await kset(APP_KEY, list.slice(0, 500));
     res.json({ ok: true });
-    pushAll('New applicant', `${a.name} · ${role}${vid ? '' : ' (no video)'}`, '/?tab=payroll', 'apply').catch(() => {});
+    pushAll('New applicant', `${a.name} · ${role}${vid ? '' : ' (no video)'}`, '/?tab=hiring', 'apply').catch(() => {});
     sendText(phone, `Hi ${first}, it's Billy with Billy's Couches. Got your application for ${role}! I'll reach out soon.${vid ? '' : ' Text your 30-second intro video to this number when you can.'}`).catch(() => {});
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
