@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>SOP · Billy's Couches</title><link rel="icon" href="/favicon.png">
+<style>
+:root{--ink:#2a1d17;--red:#b0524c;--bg:#f7f3ee;--line:#e8e0d6;--mut:#7a6f66;--g:#2e7d4f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);line-height:1.45}
+.hd{background:var(--ink);color:#fff;padding:22px 18px 18px}.hd small{color:#d8c7b8;letter-spacing:.08em;font-size:11px;font-weight:700}
+.hd h1{margin:6px 0 6px;font-size:25px}.hd p{margin:0;color:#e9dccf;font-size:14.5px}.hd .who{display:inline-block;margin-top:10px;background:rgba(255,255,255,.12);border-radius:99px;padding:3px 10px;font-size:12px;color:#f3e6da}
+.toc{background:#fff;border-bottom:1px solid var(--line);padding:10px 16px;display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;z-index:2}
+.toc a{flex:none;font-size:12.5px;color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:5px 10px;white-space:nowrap}
+.w{padding:8px 16px 40px;max-width:680px;margin:0 auto}
+.sec{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 15px;margin:12px 0;scroll-margin-top:60px}
+.sec h2{margin:0 0 8px;font-size:17.5px}.sec p{margin:8px 0;font-size:15px}.sec ul{margin:6px 0;padding-left:20px}.sec li{margin:5px 0;font-size:15px}
+.box{border-radius:11px;padding:10px 12px;margin:9px 0;font-size:15px}.box b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:3px}
+.say{background:#eef4fb;border-left:4px solid #3a6ea5}.say b{color:#3a6ea5}.ask{background:#f3eefb;border-left:4px solid #6b4fa5}.ask b{color:#6b4fa5}
+.why{background:#f6f1ea;color:#5b4c41}.tip{background:#fff6e5;color:#6a4d12}.warn{background:#fbe9e6;color:#7d2f28;font-weight:600}
+table{width:100%;border-collapse:collapse;margin:8px 0;font-size:14.5px}td{border-top:1px solid var(--line);padding:8px 6px;vertical-align:top}td:first-child{font-weight:700;width:40%}
+.quiz{display:block;text-align:center;background:var(--red);color:#fff;text-decoration:none;font-weight:800;border-radius:12px;padding:14px;margin-top:16px;font-size:16px}
+.foot{text-align:center;color:var(--mut);font-size:12px;margin-top:14px}
+</style></head><body><div id="app"></div>
+<script src="/sops-data.js"></script>
+<script>
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const slug = location.pathname.split('/').filter(Boolean)[1] || '', S = SOPDATA.SOPS.find(x => x.slug === slug && x.sections), Q = SOPDATA.QUIZZES.find(q => q.sop === slug);
+const blk = b => b.p ? `<p>${esc(b.p)}</p>` : b.list ? `<ul>${b.list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`
+  : b.say ? `<div class="box say"><b>Say this</b>${esc(b.say)}</div>` : b.ask ? `<div class="box ask"><b>Ask this</b>${esc(b.ask)}</div>`
+  : b.why ? `<div class="box why"><b>Why it matters</b>${esc(b.why)}</div>` : b.tip ? `<div class="box tip">${esc(b.tip)}</div>` : b.warn ? `<div class="box warn">⚠️ ${esc(b.warn)}</div>`
+  : b.table ? `<table>${b.table.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>` : '';
+if (!S) document.getElementById('app').innerHTML = '<p style="padding:30px;text-align:center">SOP not found. Text Billy at (314) 899-7503.</p>';
+else { document.title = S.title + ' · Billy\'s Couches';
+  document.getElementById('app').innerHTML = `<div class="hd"><small>BILLY'S COUCHES · TEAM SOP</small><h1>${S.emoji} ${esc(S.title)}</h1><p>${esc(S.intro)}</p><span class="who">For: ${esc(S.who)}</span></div>
+  <div class="toc">${S.sections.map((s, i) => `<a href="#s${i}">${esc(s.h.replace(/^Step (\d+[^:]*):.*$/, 'Step $1').replace(/^Part (\d+):.*$/, 'Part $1'))}</a>`).join('')}</div>
+  <div class="w">${S.sections.map((s, i) => `<div class="sec" id="s${i}"><h2>${esc(s.h)}</h2>${s.blocks.map(blk).join('')}</div>`).join('')}
+  ${Q ? `<a class="quiz" href="/quiz/${Q.slug}">New here? Take the ${esc(Q.title)} quiz →</a>` : ''}<p class="foot">${esc(S.version || '')} · Questions? Text Billy (314) 899-7503</p></div>`; }
+</script></body></html>
