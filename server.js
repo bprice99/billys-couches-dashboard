@@ -4043,6 +4043,30 @@ app.post('/client/api/checkin', async (req, res) => {
 // ---------- HQ work log (replaces the Jotform Work Log) ----------
 // The team opens hq.billyscouches.com/log?k=<TEAM_PAY_KEY> on their phone. Name, start/end, and counts. Goes straight to Payroll.
 const logKeyOk = k => { const key = (process.env.TEAM_PAY_KEY || '').trim(); return !key || k === key; };
+// ---------- Team SOP: Swap Out & Refill the Store (public link Billy texts the team: /sop/refill) ----------
+// Step photos: Billy opens the same link while logged into HQ and taps "Add photo" on any step.
+const SOP_REFILL = 'bcd:sopRefill', sopHits = new Map();
+app.get('/sop/refill', (req, res) => res.set('Cache-Control', 'no-cache').set('X-Robots-Tag', 'noindex').sendFile(path.join(__dirname, 'sop-refill.html')));
+app.get('/public/sop/refill/data', async (req, res) => {
+  try { const d = (await kget(SOP_REFILL, {})) || {}; res.json({ ok: true, photos: d.photos || {}, edit: authed(req) }); } catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.post('/api/sop/refill/photo', async (req, res) => {
+  try { const step = String(req.body.step || ''), id = String(req.body.id || '');
+    if (!/^\w{2,20}$/.test(step) || !/^[a-f0-9]{16}$/.test(id)) return res.status(400).json({ error: 'Bad photo' });
+    const d = (await kget(SOP_REFILL, {})) || {}; d.photos = { ...(d.photos || {}), [step]: id }; await kset(SOP_REFILL, d); res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.post('/public/sop/refill/done', async (req, res) => {
+  try {
+    const ip = clientIp(req), now = Date.now(), hits = (sopHits.get(ip) || []).filter(t => now - t < 3600e3);
+    if (hits.length >= 6) return res.status(429).json({ error: 'Already sent. Billy got it.' }); hits.push(now); sopHits.set(ip, hits);
+    const who = clean(req.body.who, 60) || 'Team', done = Math.max(0, parseInt(req.body.done, 10) || 0), of = Math.max(0, parseInt(req.body.of, 10) || 0);
+    const d = (await kget(SOP_REFILL, {})) || {}; d.log = [{ at: now, who, done, of }].concat(d.log || []).slice(0, 300); await kset(SOP_REFILL, d);
+    const msg = `🛋️ Store refilled by ${who} (${done}/${of} steps checked).`;
+    textAlert(msg).catch(() => {}); pushAll('Store refilled', msg, '/', 'refill').catch(() => {});
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
 app.get('/log', (req, res) => res.set('Cache-Control', 'no-cache').set('X-Robots-Tag', 'noindex').sendFile(path.join(__dirname, 'worklog.html')));
 app.get('/public/worklog/team', (req, res) => { if (!logKeyOk(req.query.k)) return res.status(401).json({ error: 'This link is missing its code. Ask Billy for the work log link.' }); res.json({ ok: true, team: TEAM, today: ctYmd(new Date()) }); });
 app.post('/public/worklog', async (req, res) => {
