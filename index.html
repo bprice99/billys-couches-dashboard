@@ -334,6 +334,7 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
     <a class="nav" data-tab="ppl">Personal P&amp;L</a>
     <a class="nav" data-tab="goals">Goals</a>
     <a class="nav" data-tab="payroll">Team<span class="obadge" id="nb-payroll" hidden></span></a>
+    <a class="nav" data-tab="hiring">Hiring<span class="obadge" id="nb-hiring" hidden></span></a>
     <a class="nav" data-tab="sops">SOPs</a>
     <div class="navh">Inventory</div>
     <a class="nav" data-tab="drops">Drops<span class="obadge" id="nb-drops" hidden></span></a>
@@ -456,6 +457,11 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
     <section id="tab-bstock" hidden><div id="bsBody"></div></section>
 
     <!-- PAYROLL -->
+    <section id="tab-hiring" hidden><div id="hireLinks"></div><div class="card" style="margin:14px 0"><h2>New-hire progress <small>matched by name</small></h2><div style="overflow-x:auto"><table id="hireProg"></table></div></div>
+      <div class="card" id="apCard" style="margin:14px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Applicants <small id="apNew"></small></h2><button class="btn" id="apCopy" type="button">🔗 Copy apply link</button></div>
+        <p class="empty" style="font-size:12.5px;margin:6px 0 10px">hq.billyscouches.com/apply · add ?role=driver, ?role=cleaner or ?role=forklift to a job post to skip the first step.</p>
+        <div id="apTabs" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"></div><div id="apList"><p class="empty">Loading...</p></div></div>
+    </section>
     <section id="tab-sops" hidden><div id="sopsBody"><p class="empty">Loading...</p></div></section>
     <section id="tab-payroll" hidden>
       <div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Daily Job Board</h2><a class="btn" href="/jobs" target="_blank">Open full page</a></div><iframe id="jbFrame" title="Daily Job Board" loading="lazy" allow="clipboard-write" src="/jobs?embed=1" style="width:100%;border:0;height:820px;margin-top:10px;display:block"></iframe></div>
@@ -470,9 +476,6 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
         <div class="card"><h2 id="payTrendTitle">Last 8 weeks</h2><div style="overflow-x:auto"><table id="payTrend"></table></div></div>
       </div>
       <div class="card" id="ciCard" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Employee Check-ins</h2><button class="btn" id="ciCopy" type="button">🔗 Copy check-in link</button></div><div class="kpis" id="ciKpis" style="margin-top:12px"></div><div style="overflow-x:auto"><table id="ciTbl"></table></div><div id="ciOpen"></div></div>
-      <div class="card" id="apCard" style="margin:14px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Applicants <small id="apNew"></small></h2><button class="btn" id="apCopy" type="button">🔗 Copy apply link</button></div>
-        <p class="empty" style="font-size:12.5px;margin:6px 0 10px">hq.billyscouches.com/apply · add ?role=driver, ?role=cleaner or ?role=forklift to a job post to skip the first step.</p>
-        <div id="apTabs" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"></div><div id="apList"><p class="empty">Loading...</p></div></div>
       <div class="card" style="margin-bottom:14px"><h2>Team updates <small>sales, policy &amp; drop changes</small></h2>
         <textarea id="tuText" rows="3" maxlength="600" placeholder="e.g. Black Friday: $150 off every couch through 11/30" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;resize:vertical"></textarea>
         <label style="display:flex;align-items:center;gap:8px;margin:8px 0;font-size:14px"><input type="checkbox" id="tuUrgent"> Text the team now (urgent)</label>
@@ -1723,7 +1726,7 @@ async function renderApplicants(force){
 const fmtPh = p => String(p || '').length === 10 ? `(${p.slice(0, 3)}) ${p.slice(3, 6)}-${p.slice(6)}` : String(p || '');
 document.addEventListener('click', async e => {
   const t = e.target.closest && e.target.closest('[data-aptab]'); if (t) { apTab = t.dataset.aptab; renderApplicants(); return; }
-  const s = e.target.closest && e.target.closest('[data-apst]'); if (s) { s.disabled = true; try { await post('/api/applicants/stage', { id: s.dataset.apst, stage: s.dataset.to }); const a = AP.list.find(x => x.id === s.dataset.apst); if (a) a.stage = s.dataset.to; renderApplicants(); toast('Moved'); } catch (x) { toast(x.message); s.disabled = false; } return; }
+  const s = e.target.closest && e.target.closest('[data-apst]'); if (s) { s.disabled = true; try { await post('/api/applicants/stage', { id: s.dataset.apst, stage: s.dataset.to }); const a = AP.list.find(x => x.id === s.dataset.apst); if (a) a.stage = s.dataset.to; renderApplicants(); if (tab === 'hiring') renderHiring(); toast('Moved'); } catch (x) { toast(x.message); s.disabled = false; } return; }
   if (e.target.id === 'apCopy') { const u = (AP && AP.link) || location.origin + '/apply'; try { await navigator.clipboard.writeText(u); toast('Apply link copied'); } catch (x) { prompt('Copy this link', u); } }
 });
 // ---------- Team updates (texts + availability form, no HQ login needed for the team) ----------
@@ -1752,6 +1755,28 @@ document.addEventListener('click', async e => {
     try { const j = await post('/api/team-updates/nudge', { id: n.dataset.tunudge }); toast('Texted ' + j.sent + (j.noPhone.length ? ' · no phone: ' + j.noPhone.join(', ') : '')); renderTeamUpdates(); } catch (err) { toast(err.message); n.disabled = false; } return; }
   const h = t.closest('[data-tuhide]'); if (h) { e.preventDefault(); try { await post('/api/team-updates/hide', { id: h.dataset.tuhide }); renderTeamUpdates(); } catch (err) { toast(err.message); } }
 });
+// ---------- Hiring tab: links to send, new-hire progress, applicants ----------
+let HIRE = null;
+async function renderHiring(){
+  await renderApplicants(true);
+  try { const [ag, so] = await Promise.all([fetch('/api/agreements', { cache: 'no-store' }).then(r => r.json()), fetch('/api/sops', { cache: 'no-store' }).then(r => r.json())]); HIRE = { ag: ag.list || [], res: so.results || [] }; } catch (e) { HIRE = HIRE || { ag: [], res: [] }; }
+  const O = location.origin, nm = s => String(s || '').toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim();
+  const link = (emoji, t, sub, url, what) => `<div class="card" style="margin-bottom:8px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:22px">${emoji}</span><div style="flex:1;min-width:170px"><b>${t}</b><div style="font-size:12.5px;color:var(--muted)">${sub}</div></div>${url ? `<button class="btn sm" data-sopcopy="${O + url}" data-what="${what}">📋 Copy</button>` : `<a class="btn sm" href="#" data-gotab="sops">Open SOPs tab</a>`}</div></div>`;
+  $('hireLinks').innerHTML = `<h2 style="margin:0 0 8px;font-size:17px">Links to send</h2>` + link('📝', 'Job application', 'hq.billyscouches.com/apply', '/apply', 'Apply link') + link('✍️', 'Contractor agreement + W-9', 'One link, they pick Driver / Cleaner / Helper · add ?role=driver to skip that step', '/agree', 'Agreement link') + link('🎓', 'Assessments', 'Handbook, Delivery and Showing quizzes', '', '');
+  const apps = ((AP && AP.list) || []).filter(a => ['walk', 'training', 'hired'].includes(a.stage)), P = {};
+  const add = (name, role) => { const k = nm(name); if (!k) return null; P[k] = P[k] || { name, role: '', app: false, ag: null, q: {} }; if (role && !P[k].role) P[k].role = role; return P[k]; };
+  apps.forEach(a => { const p = add(a.name, a.role); if (p) p.app = true; });
+  HIRE.ag.forEach(a => { const p = add(a.name, a.role); if (p && !p.ag) { p.ag = a; p.role = a.role; } });
+  HIRE.res.forEach(r => { const p = P[nm(r.name)]; if (p && (!p.q[r.quiz] || r.right > p.q[r.quiz].right)) p.q[r.quiz] = r; });
+  const qc = r => r ? `<span style="font-weight:700;color:${r.passed ? 'var(--green,#2e7d4f)' : 'var(--red)'}">${r.right}/${r.total}</span>` : '<span style="color:var(--muted)">–</span>';
+  const roleQ = role => /driver|helper|forklift/i.test(role || '') ? 'delivery' : '';
+  const rows = Object.values(P);
+  $('hireProg').innerHTML = rows.length ? `<tr><th>Name</th><th>Role</th><th>Applied</th><th>Handbook</th><th>Role quiz</th><th>Agreement</th><th>W-9</th></tr>` + rows.map(p => { const rq = roleQ(p.role);
+    return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.role || '')}</td><td>${p.app ? '✓' : '–'}</td><td>${qc(p.q.handbook)}</td><td>${rq ? qc(p.q[rq]) : (p.q.showing ? qc(p.q.showing) : '<span style="color:var(--muted)">n/a</span>')}</td>
+      <td>${p.ag ? `✓ <a href="/api/agreements/sig/${p.ag.id}" target="_blank" rel="noopener">sig</a>` : '–'}</td><td>${p.ag ? `<a href="/api/agreements/file/${p.ag.w9}" target="_blank" rel="noopener">🔒 W-9</a>${p.ag.lic ? ` · <a href="/api/agreements/file/${p.ag.lic}" target="_blank" rel="noopener">license</a>` : ''}` : '–'}</td></tr>`; }).join('')
+    : '<tr><td class="empty">Nobody in progress yet. Applicants show up here once you move them to Walkthrough.</td></tr>';
+}
+document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-gotab]'); if (g) { e.preventDefault(); setTab(g.dataset.gotab); } });
 // ---------- SOPs tab: SOP links to text the team + assessments (quizzes) for new hires ----------
 let SOPI = null;
 async function renderSops(){
@@ -1773,7 +1798,7 @@ async function renderSops(){
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-sopcopy]'); if (b) copyText(b.dataset.sopcopy, b.dataset.what + ' copied'); });
 function renderPayroll(){
-  renderTeamUpdates(); renderApplicants();
+  renderTeamUpdates();
   if (!PAY) return loadPayroll();
   setTimeout(renderGoalEditor, 0);
   const R = getR('payroll'), W = payRange(R), P = payRange(prevRange(R)), vs = vsLabel(R);
@@ -2492,7 +2517,7 @@ document.getElementById('adPull').addEventListener('click', async () => {
 
 // ---------- shell ----------
 window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.jbH) { const f = document.getElementById('jbFrame'); if (f) f.style.height = Math.max(400, e.data.jbH + 10) + 'px'; } });
-const TITLES = { sops: 'SOPs', weekly: 'Weekly Cash', sales: 'Sales Tracker', goals: 'Goals', sources: 'Sales & Sourcing', upsells: 'Upsells', showings: 'Showing Tracker', openhouse: 'Open Houses', meta: 'Ad Performance', ads: 'Ad Library', bstock: 'B-Stock', payroll: 'Team', cash: 'Buying Power', ppl: 'Personal P&L', offers: 'Couch Offers', content: 'Content', thanks: 'Thank You Cards', drops: 'Drops', sched: 'Scheduling', cuts: 'Price Cuts', fit: 'Will It Fit' };
+const TITLES = { hiring: 'Hiring', sops: 'SOPs', weekly: 'Weekly Cash', sales: 'Sales Tracker', goals: 'Goals', sources: 'Sales & Sourcing', upsells: 'Upsells', showings: 'Showing Tracker', openhouse: 'Open Houses', meta: 'Ad Performance', ads: 'Ad Library', bstock: 'B-Stock', payroll: 'Team', cash: 'Buying Power', ppl: 'Personal P&L', offers: 'Couch Offers', content: 'Content', thanks: 'Thank You Cards', drops: 'Drops', sched: 'Scheduling', cuts: 'Price Cuts', fit: 'Will It Fit' };
 DEFAULT_KIND.content = 'week'; DEFAULT_KIND.sources = 'month'; DEFAULT_KIND.upsells = 'month'; DEFAULT_KIND.goals = 'month'; DEFAULT_KIND.openhouse = 'all'; DEFAULT_KIND.ads = 'all';
 function syncRangeBar(){
   const R = getR(tab);
@@ -2645,8 +2670,8 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-pply
 function render(){
   if (!RAW) return;
   syncRangeBar();
-  $('monNav').hidden = tab === 'ads' || tab === 'offers' || tab === 'thanks' || tab === 'drops' || tab === 'cuts' || tab === 'ppl' || tab === 'cash' || tab === 'sched' || tab === 'content' || tab === 'fit' || tab === 'sops';
-  ({ fit: renderFit, cuts: renderCuts, sales: renderSales, goals: renderGoals, upsells: renderUpsells, sources: renderSources, showings: renderShowings, openhouse: renderOpenHouse, meta: renderMeta, ads: renderAds, bstock: renderBstock, payroll: renderPayroll, cash: renderCash, sops: renderSops, ppl: renderPpl, offers: renderOffers, content: renderContent, thanks: renderThanks, drops: renderDrops, sched: renderSched, weekly: renderWeekly })[tab]();
+  $('monNav').hidden = tab === 'ads' || tab === 'offers' || tab === 'thanks' || tab === 'drops' || tab === 'cuts' || tab === 'ppl' || tab === 'cash' || tab === 'sched' || tab === 'content' || tab === 'fit' || tab === 'sops' || tab === 'hiring';
+  ({ fit: renderFit, cuts: renderCuts, sales: renderSales, goals: renderGoals, upsells: renderUpsells, sources: renderSources, showings: renderShowings, openhouse: renderOpenHouse, meta: renderMeta, ads: renderAds, bstock: renderBstock, payroll: renderPayroll, cash: renderCash, hiring: renderHiring, sops: renderSops, ppl: renderPpl, offers: renderOffers, content: renderContent, thanks: renderThanks, drops: renderDrops, sched: renderSched, weekly: renderWeekly })[tab]();
 }
 // ---------- Will It Fit (sizing tool leads + usage) ----------
 let FIT = null, FITF = 'all';
