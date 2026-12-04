@@ -3201,6 +3201,23 @@ app.get('/api/pending', async (req, res) => {
     res.json({ ok: true, pending: pend.filter(o => o.status === 'pending'), alerts: pend.filter(o => o.status === 'paid' && !o.ack && (o.doneAt || 0) > wk && ((o.unlinked || []).length || (o.clash || []).length)) });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
+// Snap invoice copy sheet: the exact fields Billy pastes into the Snap portal. Order total = couches + delivery (no tax);
+// sales tax is separate, same as the order app: warehouse rate on the couches only (Missouri doesn't tax listed delivery).
+app.get('/api/pending/:ref/snapinv', async (req, res) => {
+  try {
+    const o = (await getPending()).find(x => x.ref === String(req.params.ref)); if (!o) return res.status(404).json({ error: 'Order not found' });
+    const drops = await getDrops(), items = o.items || [], couches = Math.round(items.reduce((t, i) => t + (+i.price || 0), 0) * 100) / 100;
+    const delivery = +o.delivery || 0, total = Math.round((couches + delivery) * 100) / 100;
+    const desc = items.map(i => { const d = drops.find(y => y.id === i.dropId) || {}, g = { A: 'Like-new', B: 'Excellent', C: 'Good' }[d.grade] || 'Like-new';
+      return [g + ' condition, inspected and cleaned', ...(d.details || []).slice(0, 3).map(x => String(x).replace(/^[•\-\s]+/, '')), d.dimensions ? 'Size: ' + d.dimensions : ''].filter(Boolean).join('. '); }).join(' | ');
+    let tax = null, rate = null, taxErr = '';
+    try { const r = await fetch(SCHED_PROXY + '/calculate-tax', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amountCents: Math.round(couches * 100), address: { line1: '126 E Orleans St', city: 'Pacific', state: 'MO', postal_code: '63069' } }) });
+      const j = await r.json(); if (!j.success) throw new Error(j.error || 'tax lookup failed'); tax = j.taxCents / 100; rate = j.taxRate; }
+    catch (e) { taxErr = e.message; }
+    res.json({ ok: true, customer: o.customer || '', phone: String(o.phone || '').replace(/\D/g, '').slice(-10), name: items.map(i => i.title).join(' + '), desc, couches, delivery, total, tax, rate, taxErr });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
 app.post('/api/pending/paid', async (req, res) => {
   try { const pend = await getPending(), o = pend.find(x => x.ref === String(req.body.ref || '') && x.status === 'pending'); if (!o) return res.status(404).json({ error: 'Order not found' });
     await finalizeOrder(o, 'marked paid in HQ'); await setPending(pend); res.json({ ok: true, order: o });
