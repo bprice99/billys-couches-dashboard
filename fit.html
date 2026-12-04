@@ -315,10 +315,14 @@ body.arr .wrap>.k,body.arr h1,body.arr .logo,body.arr .g>div:first-child,body.ar
     var cs = S.items.filter(function(i){ return i.kind === 'couch'; }); cs.forEach(function(i){ i.h = false; });
     var x = 0, deep = 0;
     p.back.forEach(function(it){ it.r = isCorner(it) ? (p.back.indexOf(it) === 0 ? 0 : 90) : 0; var b = box(it); it.x = x; it.y = 0; x += b.w; deep = Math.max(deep, b.h); });
-    var y = p.back.length ? box(p.back[0]).h : 0;
-    p.left.forEach(function(it){ it.r = 270; var b = box(it); it.x = 0; it.y = y; y += b.h; });
-    var last = p.back[p.back.length - 1], yr = last ? box(last).h : 0;
-    p.right.forEach(function(it){ it.r = 90; var b = box(it); it.x = x - b.w; it.y = yr; yr += b.h; });
+    // Side runs start below every back piece they'd sit under (pieces can differ in depth), so nothing overlaps.
+    var under = function(x0, x1){ var m = 0; p.back.forEach(function(s){ var sb = box(s); if (s.x < x1 - 0.5 && s.x + sb.w > x0 + 0.5) m = Math.max(m, sb.h); }); return m; };
+    var lw0 = 0; p.left.forEach(function(it){ it.r = 270; lw0 = Math.max(lw0, box(it).w); });
+    var y = p.left.length ? under(0, lw0) : 0;
+    p.left.forEach(function(it){ var b = box(it); it.x = 0; it.y = y; y += b.h; });
+    var last = p.back[p.back.length - 1], rw0 = 0; p.right.forEach(function(it){ it.r = 90; rw0 = Math.max(rw0, box(it).w); });
+    var yr = p.right.length ? under(x - rw0, x) : 0;
+    p.right.forEach(function(it){ var b = box(it); it.x = x - b.w; it.y = yr; yr += b.h; });
     // Ottoman: tuck it into the inside of the L or U, else in front. Never on top of a seat.
     var seats = p.back.concat(p.left, p.right), placed = [];
     p.otts.forEach(function(it){ it.r = 0; var b = box(it), f = box(p.back[0] || it), lw = p.left.length ? box(p.left[0]).w : 0, rw = p.right.length ? box(p.right[0]).w : 0;
