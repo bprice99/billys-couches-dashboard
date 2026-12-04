@@ -1,0 +1,93 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Independent Contractor Agreement · Billy's Couches</title><link rel="icon" href="/favicon.png">
+<style>
+:root{--ink:#2a1d17;--red:#b0524c;--bg:#f7f3ee;--line:#e8e0d6;--mut:#7a6f66;--g:#2e7d4f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);line-height:1.45}
+.hd{background:var(--ink);color:#fff;padding:22px 18px 18px}.hd small{color:#d8c7b8;letter-spacing:.08em;font-size:11px;font-weight:700}.hd h1{margin:6px 0 4px;font-size:24px}.hd p{margin:0;color:#e9dccf;font-size:14px}
+.w{padding:12px 16px 40px;max-width:640px;margin:0 auto}
+.c{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}.c h2{margin:0 0 8px;font-size:16px}
+label.l{display:block;font-size:12.5px;color:var(--mut);margin:10px 0 4px}
+input.t{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.three{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}
+.seg{display:flex;gap:6px}.seg button{flex:1;font:inherit;font-weight:700;padding:11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer}.seg button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.up{display:block;border:2px dashed #d9cfc3;border-radius:12px;padding:16px;text-align:center;color:var(--mut);font-size:14px;cursor:pointer}.up.ok{border-style:solid;border-color:var(--g);color:var(--g);font-weight:700}
+.lock{font-size:12px;color:var(--g);margin-top:6px}.dl{color:var(--red);font-weight:700}
+.terms{font-size:14px}.terms h3{font-size:14px;margin:12px 0 4px}.terms ul{margin:4px 0;padding-left:20px}.terms li{margin:3px 0}
+canvas{width:100%;height:150px;border:1px solid var(--line);border-radius:10px;background:#fff;touch-action:none;display:block}
+.clr{background:none;border:0;color:var(--mut);text-decoration:underline;font-size:12.5px;margin-top:4px;cursor:pointer}
+.ck{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin-top:10px}.ck input{width:20px;height:20px;flex:none;margin-top:1px}
+.go{background:var(--g);color:#fff;border:0;border-radius:12px;width:100%;padding:15px;font-size:16px;font-weight:800;margin-top:12px;cursor:pointer}.go:disabled{opacity:.5}
+.err{color:#7d2f28;text-align:center;font-weight:600;margin-top:8px}.done{text-align:center;padding:40px 16px}.done b{display:block;font-size:22px;margin-bottom:6px}
+</style></head><body>
+<div class="hd"><small>BILLY'S COUCHES</small><h1>Independent Contractor Agreement</h1><p>About 5 minutes. Have your W-9 ready (signed).</p></div>
+<div class="w" id="w">
+  <div class="c"><h2>1. Your role</h2><div class="seg" id="role"><button data-r="Driver">Driver</button><button data-r="Cleaner">Cleaner</button><button data-r="Helper">Helper</button></div></div>
+  <div class="c"><h2>2. Your info</h2>
+    <div class="two"><div><label class="l">Legal first name</label><input class="t" id="first" autocomplete="given-name"></div><div><label class="l">Legal last name</label><input class="t" id="last" autocomplete="family-name"></div></div>
+    <label class="l">Street address</label><input class="t" id="street" autocomplete="street-address">
+    <div class="three"><div><label class="l">City</label><input class="t" id="city" autocomplete="address-level2"></div><div><label class="l">State</label><input class="t" id="state" value="MO" autocomplete="address-level1"></div><div><label class="l">ZIP</label><input class="t" id="zip" inputmode="numeric" autocomplete="postal-code"></div></div>
+    <div class="two"><div><label class="l">Phone</label><input class="t" id="phone" inputmode="tel" autocomplete="tel"></div><div><label class="l">Email</label><input class="t" id="email" inputmode="email" autocomplete="email"></div></div></div>
+  <div class="c"><h2>3. W-9</h2>
+    <p style="font-size:14px;margin:0 0 8px">Fill it out completely (legal name, address, SSN), sign and date it, then take a clear photo or upload the PDF. <a class="dl" href="https://www.irs.gov/pub/irs-pdf/fw9.pdf" target="_blank" rel="noopener">Download a blank W-9 (IRS)</a></p>
+    <label class="up" id="w9L"><input type="file" id="w9" accept="image/*,application/pdf" hidden>📤 Upload your signed W-9</label>
+    <div class="lock">🔒 Encrypted. Only Billy can open it, and it's only used for your 1099.</div>
+    <div id="licBox" hidden><h2 style="margin-top:14px">Driver's license</h2><label class="up" id="licL"><input type="file" id="lic" accept="image/*" hidden>📤 Photo of your driver's license</label></div></div>
+  <div class="c terms" id="terms"><p style="color:var(--mut)">Pick your role to see your agreement.</p></div>
+  <div class="c"><h2>4. Sign</h2><canvas id="sig"></canvas><button class="clr" id="clr" type="button">Clear signature</button>
+    <label class="ck"><input type="checkbox" id="agree">I have read, understood, and agree to this Independent Contractor Agreement, and the information I gave is accurate.</label>
+    <button class="go" id="go">I agree, submit</button><div class="err" id="err"></div></div>
+</div>
+<script>
+const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const COMMON_TOP = [['Payment', ['Paid weekly, every Sunday, for completed work that meets Billy\'s Couches standards.', 'A completed W-9 is required before any payment.']]];
+const COMMON_END = [
+  ['Scheduling', ['Give your availability every week on the weekly availability form.', 'Confirm the jobs you\'re assigned on the daily job board.', 'Work is offered based on your availability. No set number of days or hours is guaranteed.']],
+  ['Conduct', ['Be professional, honest and safe, and respect customers, their homes, the team, equipment and company property.']],
+  ['Confidentiality', ['Customer information, pricing, sourcing, and how we operate stay private.']],
+  ['Ending this agreement', ['Billy\'s Couches can stop offering work at any time for poor work, unreliability, dishonesty, unsafe behavior, missed jobs, repeated damage, not following procedures, or serious misconduct.', 'Immediate termination for theft, no-call/no-show, intoxication while working, intentional damage, or serious misconduct.']],
+  ['Independent contractor status', ['You are an independent contractor, not an employee. You are responsible for your own taxes and reporting, and you are not eligible for employee benefits.']]];
+const ROLE = {
+  Driver: [['Driver responsibilities', ['Safe loading, driving, and unloading of couches.', 'Protect customer homes (walls, floors, doorways) and company property.', 'Use moving blankets, straps, dollies and equipment properly.', 'Professional communication with customers and the team.', 'Report damage, delays, vehicle issues and customer concerns right away.', 'Keep the truck, tools and equipment clean and organized.', 'Follow all traffic laws. Help with warehouse work and couch moving when needed.']],
+    ['Documentation', ['Submit delivery and pickup photos, the signature form at each delivery, photos of any damage, and your hours on the work log. Missing documentation can mean the work counts as incomplete.']],
+    ['License and safety', ['Keep a valid driver\'s license, and proof of insurance if you ever use your own vehicle for company work.', 'Report any license suspension, major violation, or incident right away.', 'Unsafe or reckless driving, repeated preventable damage, or ignoring safety procedures can end this agreement.']]],
+  Cleaner: [['Cleaner responsibilities', ['Full inspection and repair (legs, frames, cushion stuffing).', 'Vacuum and clean every crack.', 'Hair removal and fabric shaving.', 'Full standard deep clean: dampen, prespray, extract (not on black felt).', 'Reset when done: tools put back, Mytee emptied and wrapped, warehouse left clean.']],
+    ['Documentation', ['Log every cleaning on the work log (spot and deep cleans separately). Tell Billy about any stain or pet hair that won\'t come out before you call it done. Missing documentation can mean the work counts as incomplete.']]],
+  Helper: [['Helper responsibilities', ['Safe loading and unloading of couches and trucks.', 'Help on deliveries: protect customer homes and company property.', 'Use moving blankets, straps and dollies properly.', 'Warehouse work: moving, staging and organizing couches.', 'Professional communication with customers and the team.', 'Report damage or problems right away.']],
+    ['Documentation', ['Log your hours on the work log after every shift. Photos of any damage go to Billy right away.']]] };
+let role = '', w9 = null, lic = null;
+function terms(){ const S = COMMON_TOP.concat(ROLE[role] || [], COMMON_END);
+  $('terms').innerHTML = `<h2>Your agreement (${esc(role)})</h2><p style="margin:0 0 6px">This agreement is between Billy's Couches ("the Company") and you ("the Contractor") for work as a ${esc(role)}.</p>` + S.map(([h, l], i) => `<h3>${i + 1}. ${esc(h)}</h3><ul>${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`).join(''); }
+$('role').onclick = e => { const b = e.target.closest('button'); if (!b) return; role = b.dataset.r; [...$('role').children].forEach(x => x.classList.toggle('on', x === b)); $('licBox').hidden = role !== 'Driver'; terms(); };
+const q = new URLSearchParams(location.search).get('role'); if (q) { const b = [...$('role').children].find(x => x.dataset.r.toLowerCase() === q.toLowerCase()); if (b) b.click(); }
+async function readFile(f){
+  if (f.type === 'application/pdf') { if (f.size > 4e6) throw new Error('That PDF is too big. Take a photo of it instead.'); return await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f); }); }
+  const img = await createImageBitmap(f), s = Math.min(1, 1800 / Math.max(img.width, img.height)), cv = document.createElement('canvas');
+  cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); return cv.toDataURL('image/jpeg', 0.85);
+}
+$('w9').onchange = async e => { try { w9 = await readFile(e.target.files[0]); $('w9L').classList.add('ok'); $('w9L').textContent = '✓ W-9 added (tap to change)'; $('w9L').appendChild($('w9')); } catch (x) { alert(x.message); } };
+$('lic').onchange = async e => { try { lic = await readFile(e.target.files[0]); $('licL').classList.add('ok'); $('licL').textContent = '✓ License added (tap to change)'; $('licL').appendChild($('lic')); } catch (x) { alert(x.message); } };
+const cv = $('sig'), ctx = cv.getContext('2d'); let drawing = false, signed = false;
+function fit(){ const r = cv.getBoundingClientRect(); cv.width = r.width * 2; cv.height = r.height * 2; ctx.scale(2, 2); ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.strokeStyle = '#2a1d17'; signed = false; }
+fit(); const pt = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+cv.onpointerdown = e => { drawing = true; cv.setPointerCapture(e.pointerId); const [x, y] = pt(e); ctx.beginPath(); ctx.moveTo(x, y); };
+cv.onpointermove = e => { if (!drawing) return; const [x, y] = pt(e); ctx.lineTo(x, y); ctx.stroke(); signed = true; };
+cv.onpointerup = () => drawing = false; $('clr').onclick = () => { ctx.clearRect(0, 0, cv.width, cv.height); signed = false; };
+async function sendFile(data){
+  const start = await (await fetch('/public/agree/file', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ start: true }) })).json(); if (!start.fid) throw new Error('Upload failed. Try again.');
+  const step = 600000, n = Math.ceil(data.length / step);
+  for (let i = 0; i < n; i++) { const r = await fetch('/public/agree/file', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fid: start.fid, i, n, data: data.slice(i * step, (i + 1) * step) }) }); if (!r.ok) throw new Error('Upload failed. Try again.'); }
+  return start.fid;
+}
+$('go').onclick = async () => {
+  const v = id => $(id).value.trim(), err = $('err'); err.textContent = '';
+  const miss = !role ? 'Pick your role.' : !v('first') || !v('last') ? 'Add your legal name.' : !v('street') || !v('city') || !v('zip') ? 'Add your full address.' : v('phone').replace(/\D/g, '').length < 10 ? 'Add your phone number.' : !/.+@.+\..+/.test(v('email')) ? 'Add your email.'
+    : !w9 ? 'Upload your signed W-9.' : role === 'Driver' && !lic ? 'Upload a photo of your driver\'s license.' : !signed ? 'Sign in the box.' : !$('agree').checked ? 'Check the box to agree.' : '';
+  if (miss) { err.textContent = miss; return; }
+  const b = $('go'); b.disabled = true; b.textContent = 'Uploading securely...';
+  try { const w9id = await sendFile(w9), licid = lic ? await sendFile(lic) : '';
+    const r = await fetch('/public/agree', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role, first: v('first'), last: v('last'), street: v('street'), city: v('city'), state: v('state'), zip: v('zip'), phone: v('phone'), email: v('email'), w9: w9id, lic: licid, sig: cv.toDataURL('image/png'), agreed: true }) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Try again');
+    $('w').innerHTML = '<div class="done"><b>✅ You\'re all set</b>Billy got your agreement and W-9. Welcome to the team!</div>'; scrollTo(0, 0); }
+  catch (x) { err.textContent = x.message; b.disabled = false; b.textContent = 'I agree, submit'; }
+};
+</script></body></html>
