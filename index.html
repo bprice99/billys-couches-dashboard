@@ -3141,6 +3141,28 @@ document.addEventListener('click', async e => {
   if (t) { post('/api/snap/mark', { id: t.dataset.sntx }).catch(() => {}); setTimeout(() => { SN.items = (SN.items || []).filter(y => y.id !== t.dataset.sntx); SN.waiting = (SN.waiting || 0) + 1; renderSnap(); }, 800); }
   if (h) { post('/api/snap/mark', { id: h.dataset.snhide, hide: true }).catch(() => {}); SN.items = (SN.items || []).filter(y => y.id !== h.dataset.snhide); renderSnap(); }
 });
+// ---------- Snap invoice copy sheet: same order as Snap's Create Invoice screen, tap a value to copy ----------
+document.addEventListener('click', async e => {
+  const cp = e.target.closest && e.target.closest('[data-sicopy]');
+  if (cp) { try { await navigator.clipboard.writeText(cp.dataset.sicopy); toast('Copied'); } catch { toast("Couldn't copy"); } return; }
+  if (e.target.closest && (e.target.closest('[data-siclose]') || e.target.id === 'm-snapinv')) { $('m-snapinv').remove(); return; }
+  const b = e.target.closest && e.target.closest('[data-snapinv]'); if (!b) return;
+  b.disabled = true; let j;
+  try { j = await (await fetch('/api/pending/' + encodeURIComponent(b.dataset.snapinv) + '/snapinv', { cache: 'no-store' })).json(); if (j.error) throw new Error(j.error); }
+  catch (err) { toast(err.message); b.disabled = false; return; }
+  b.disabled = false;
+  const f2 = n => (Math.round(n * 100) / 100).toFixed(2), ref = b.dataset.snapinv;
+  const cell = (l, v) => `<div data-sicopy="${esc(v)}" style="cursor:pointer;padding:7px 9px;border:1px solid var(--line);border-radius:9px;min-width:0"><small style="display:block;color:var(--muted);font-size:11px">${l} · <b style="color:var(--red)">copy</b></small><span style="font-size:13.5px;word-break:break-word">${esc(v) || '–'}</span></div>`;
+  const line = (n, model, desc, price) => `<div style="margin-top:10px"><b style="font-size:12.5px">Product line ${n}</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:5px">${cell('Model', model)}${cell('Qty', '1')}<div style="grid-column:1/-1">${cell('Description', desc)}</div>${cell('Price', f2(price))}</div></div>`;
+  const taxTxt = j.tax == null ? '' : f2(j.tax);
+  document.body.insertAdjacentHTML('beforeend', `<div class="mask on" id="m-snapinv"><div class="modal" style="max-width:460px"><h3>Snap invoice · ${esc(j.customer)}</h3><p style="margin:-8px 0 8px;color:var(--muted);font-size:13px">Same order as Snap's Create Invoice screen. Tap a box to copy it.</p>
+    ${cell('Purchase invoice number', ref)}
+    ${line(1, j.name, j.desc, j.couches)}
+    ${j.delivery ? line(2, 'Delivery', 'In-home delivery, placed in the room of your choice', j.delivery) : ''}
+    <div style="margin-top:10px"><b style="font-size:12.5px">Totals</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:5px">${cell('Sales tax amount', taxTxt)}<div style="padding:7px 9px"><small style="display:block;color:var(--muted);font-size:11px">Invoice total should read</small><b style="font-size:15px">${j.tax == null ? '–' : money(j.total + j.tax)}</b></div></div>
+    <small style="display:block;color:var(--muted);font-size:11.5px;margin-top:5px">${j.tax == null ? 'Tax lookup failed (' + esc(j.taxErr || '') + '). Run it in the order app.' : j.rate + '% Pacific warehouse rate on the couch only. Delivery isn\'t taxed.'}</small></div>
+    <button class="btn" style="width:100%;margin-top:12px" data-siclose="1">Done</button></div></div>`);
+});
 // ---------- Pending payment (Venmo / Zelle / cash / Stripe links not paid yet) ----------
 let PEND = null, PENDAT = 0;
 async function loadPending(){
@@ -3176,7 +3198,7 @@ function renderPending(){
       return `<div class="pord"><div class="pim" style="${ph ? `background-image:url('${esc(dLocalPhoto(ph))}')` : ''}"></div><div class="pin"><b>${esc(o.items.map(i => i.title).join(' + '))}</b>${esc(o.customer || 'Customer')} · ${esc(o.orderType || '')} · <b style="display:inline">${money(o.total)}</b>
         <div class="pm">${Date.now() - o.at > 864e5 ? `<span style="color:var(--red2);font-weight:700">Unpaid ${ago(o.at)}</span>` : 'Ordered ' + when(o.at)} · ${o.source === 'team' ? 'Order app (team)' : 'Website'}${o.kind === 'card' ? ' · waiting on card checkout, auto-releases at 30 min' : ''}${(o.busy || []).length ? ` · <span style="color:var(--red2)">already sold/held: ${esc(o.busy.join(', '))}</span>` : ''}</div>
         <span class="ppay ${pcls(o.payment)}">${esc(o.payment || 'Pay later')}</span></div>
-        <div class="pbt"><button class="btn sm p" data-pend="paid" data-ref="${esc(o.ref)}">✓ Paid</button>${pendSms(o)}<button class="btn sm" data-pend="release" data-ref="${esc(o.ref)}">Release</button></div></div>`; }).join('') : '') + `</div>`;
+        <div class="pbt"><button class="btn sm p" data-pend="paid" data-ref="${esc(o.ref)}">✓ Paid</button>${pendSms(o)}${/snap/i.test(o.payment || '') ? `<button class="btn sm" style="border-color:var(--red);color:var(--red)" data-snapinv="${esc(o.ref)}">📋 Snap invoice</button>` : ''}<button class="btn sm" data-pend="release" data-ref="${esc(o.ref)}">Release</button></div></div>`; }).join('') : '') + `</div>`;
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest && e.target.closest('[data-pend]'); if (b) {
