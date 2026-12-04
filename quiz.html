@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Assessment · Billy's Couches</title><link rel="icon" href="/favicon.png">
+<style>
+:root{--ink:#2a1d17;--red:#b0524c;--bg:#f7f3ee;--line:#e8e0d6;--mut:#7a6f66;--g:#2e7d4f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);line-height:1.4}
+.hd{background:var(--ink);color:#fff;padding:22px 18px 18px}.hd small{color:#d8c7b8;letter-spacing:.08em;font-size:11px;font-weight:700}.hd h1{margin:6px 0;font-size:24px}.hd p{margin:0;color:#e9dccf;font-size:14px}.hd a{color:#f2b8a8}
+.w{padding:12px 16px 40px;max-width:640px;margin:0 auto}
+.q{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}.q.bad{border-color:#d98b83;background:#fdf3f1}
+.q h3{margin:0 0 10px;font-size:15.5px}.q h3 small{display:block;color:var(--mut);font-weight:400;font-size:12.5px;margin-top:2px}
+.o{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:10px;margin:6px 0;font-size:15px;cursor:pointer}.o input{margin-top:3px;width:18px;height:18px;flex:none}
+.o:has(input:checked){border-color:var(--ink);background:#f6f1ea}
+input.t{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;margin-top:6px}
+.go{background:var(--g);color:#fff;border:0;border-radius:12px;width:100%;padding:14px;font-size:16px;font-weight:800;margin-top:10px;cursor:pointer}.go:disabled{opacity:.5}
+.res{border-radius:14px;padding:16px;text-align:center;margin:12px 0}.res b{display:block;font-size:30px}.pass{background:#e9f4ec;color:#21583a}.fail{background:#fbe9e6;color:#7d2f28}
+.miss{font-size:13.5px;margin-top:6px;color:#7d2f28}.err{color:#7d2f28;text-align:center;font-weight:600;margin-top:8px}
+</style></head><body><div id="app"></div>
+<script src="/sops-data.js"></script>
+<script>
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const slug = location.pathname.split('/').filter(Boolean)[1] || '', Q = SOPDATA.QUIZZES.find(x => x.slug === slug), app = document.getElementById('app');
+const shuf = a => { const b = a.map((t, i) => [t, i]); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+let ORDER = null, MISSED = [];
+function render(res){
+  if (!Q) { app.innerHTML = '<p style="padding:30px;text-align:center">Quiz not found. Text Billy.</p>'; return; }
+  if (!ORDER) ORDER = Q.qs.map(q => shuf(q.o));
+  const pct = Math.round(SOPDATA.PASS * 100);
+  app.innerHTML = `<div class="hd"><small>BILLY'S COUCHES · ASSESSMENT</small><h1>${esc(Q.title)}</h1><p>Read the <a href="/sop/${Q.sop}">${esc(Q.title)} SOP</a> first. ${Q.qs.length} questions, you need ${pct}% to pass.</p></div><div class="w">
+  ${res ? `<div class="res ${res.passed ? 'pass' : 'fail'}"><b>${res.right}/${res.total}</b>${res.passed ? '✅ You passed. Billy got your results.' : `Not quite. You need ${pct}%. Look over the red ones and try again.`}</div>` : ''}
+  <div class="q"><h3>Your name</h3><input class="t" id="nm" placeholder="First and last name" autocomplete="name"></div>
+  ${Q.qs.map((q, i) => `<div class="q ${MISSED.includes(i) ? 'bad' : ''}"><h3>${i + 1}. ${esc(q.q)}${q.type === 'multi' ? '<small>Pick every one that\'s right</small>' : ''}</h3>
+    ${ORDER[i].map(([t, oi]) => `<label class="o"><input type="${q.type === 'multi' ? 'checkbox' : 'radio'}" name="q${i}" value="${oi}">${esc(t)}</label>`).join('')}${MISSED.includes(i) ? '<div class="miss">Missed this one. Check the SOP.</div>' : ''}</div>`).join('')}
+  <button class="go" id="go">Submit</button><div class="err" id="err"></div></div>`;
+}
+document.addEventListener('click', async e => {
+  if (e.target.id !== 'go') return;
+  const name = document.getElementById('nm').value.trim(), err = document.getElementById('err');
+  if (!name) { err.textContent = 'Add your name at the top.'; return; }
+  const answers = Q.qs.map((q, i) => [...document.querySelectorAll(`[name=q${i}]:checked`)].map(x => +x.value));
+  const blank = answers.findIndex(a => !a.length); if (blank >= 0) { err.textContent = `Answer question ${blank + 1}.`; return; }
+  e.target.disabled = true; err.textContent = '';
+  try { const r = await fetch('/public/quiz/' + Q.slug, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, answers }) }); const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Try again');
+    MISSED = j.missed || []; render(j); document.getElementById('nm').value = name; scrollTo(0, 0); }
+  catch (x) { err.textContent = x.message; e.target.disabled = false; }
+});
+render();
+</script></body></html>
