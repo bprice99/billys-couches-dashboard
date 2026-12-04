@@ -4067,6 +4067,33 @@ app.post('/public/sop/refill/done', async (req, res) => {
     res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
+// ---------- SOP library + assessments (content lives in sops-data.js, shared with the pages) ----------
+const SOPDATA = require('./sops-data.js'), QUIZ_KEY = 'bcd:quizResults', quizHits = new Map();
+app.get('/sops-data.js', (req, res) => res.set('Cache-Control', 'no-cache').type('js').sendFile(path.join(__dirname, 'sops-data.js')));
+app.get('/sop/:slug', (req, res, next) => { if (!SOPDATA.SOPS.some(x => x.slug === req.params.slug && x.sections)) return next();
+  res.set('Cache-Control', 'no-cache').set('X-Robots-Tag', 'noindex').sendFile(path.join(__dirname, 'sop.html')); });
+app.get('/quiz/:slug', (req, res, next) => { if (!SOPDATA.QUIZZES.some(x => x.slug === req.params.slug)) return next();
+  res.set('Cache-Control', 'no-cache').set('X-Robots-Tag', 'noindex').sendFile(path.join(__dirname, 'quiz.html')); });
+app.post('/public/quiz/:slug', async (req, res) => {
+  try {
+    const Q = SOPDATA.QUIZZES.find(x => x.slug === req.params.slug); if (!Q) return res.status(404).json({ error: 'Quiz not found' });
+    const ip = clientIp(req), now = Date.now(), hits = (quizHits.get(ip) || []).filter(t => now - t < 3600e3);
+    if (hits.length >= 15) return res.status(429).json({ error: 'Too many tries. Text Billy.' }); hits.push(now); quizHits.set(ip, hits);
+    const name = clean(req.body.name, 60); if (!name) return res.status(400).json({ error: 'Add your name.' });
+    const ans = Array.isArray(req.body.answers) ? req.body.answers : [], missed = [];
+    Q.qs.forEach((q, i) => { const want = [].concat(q.a).map(Number).sort().join(','), got = [].concat(ans[i] || []).map(Number).sort().join(','); if (want !== got) missed.push(i); });
+    const total = Q.qs.length, right = total - missed.length, passed = right / total >= SOPDATA.PASS;
+    const L = (await kget(QUIZ_KEY, [])) || []; L.unshift({ at: now, quiz: Q.slug, name, right, total, passed }); await kset(QUIZ_KEY, L.slice(0, 500));
+    const msg = `📝 ${name} ${passed ? 'passed' : 'did not pass'} the ${Q.title} assessment: ${right}/${total}.`;
+    textAlert(msg).catch(() => {}); pushAll('Assessment: ' + name, msg, '/?tab=sops', 'quiz').catch(() => {});
+    res.json({ ok: true, right, total, passed, missed });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.get('/api/sops', async (req, res) => {
+  try { const r = (await kget(SOP_REFILL, {})) || {};
+    res.json({ ok: true, refill: { log: (r.log || []).slice(0, 10), photos: Object.keys(r.photos || {}).length }, results: ((await kget(QUIZ_KEY, [])) || []).slice(0, 200) }); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
 app.get('/log', (req, res) => res.set('Cache-Control', 'no-cache').set('X-Robots-Tag', 'noindex').sendFile(path.join(__dirname, 'worklog.html')));
 app.get('/public/worklog/team', (req, res) => { if (!logKeyOk(req.query.k)) return res.status(401).json({ error: 'This link is missing its code. Ask Billy for the work log link.' }); res.json({ ok: true, team: TEAM, today: ctYmd(new Date()) }); });
 app.post('/public/worklog', async (req, res) => {
