@@ -16,6 +16,8 @@ a{color:inherit}.serif{font-family:Georgia,"Times New Roman",serif;font-weight:4
 .wrap{max-width:1180px;margin:0 auto}
 .hero{padding:48px 24px 28px;text-align:center}.hero h1{font-size:46px;margin:10px 0 12px;line-height:1.08}.hero p{color:#6b5d55;font-size:17px;max-width:640px;margin:0 auto 22px;line-height:1.55}
 .cd{display:flex;gap:12px;justify-content:center;margin:6px 0 22px}.cd div{background:var(--ink);color:#fff;border-radius:16px;width:92px;padding:14px 0}.cd b{display:block;font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}.cd small{font-size:11px;letter-spacing:.1em;color:#cbbcb0;font-weight:700}
+.landed{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;background:#e3efe6;color:#1f5c38;border:1px solid #c6dfcd;border-radius:14px;padding:10px 16px;font-size:14.5px;text-decoration:none;margin:0 0 18px;line-height:1.35}.landed b{font-weight:800}.landed u{font-weight:700;text-underline-offset:3px}
+.landed .dot{width:9px;height:9px;border-radius:50%;background:#2e7d4f;box-shadow:0 0 0 0 rgba(46,125,79,.5);animation:pl 1.8s infinite}@keyframes pl{70%{box-shadow:0 0 0 8px rgba(46,125,79,0)}100%{box-shadow:0 0 0 0 rgba(46,125,79,0)}}
 .chips{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.chips span{background:#fff;border:1px solid #e6dcd5;border-radius:999px;padding:9px 16px;font-size:14px;font-weight:600}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:24px;padding:28px 24px 36px}
 .card{background:#fff;border-radius:18px;overflow:hidden;border:1px solid var(--line);display:flex;flex-direction:column}
@@ -76,6 +78,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const money = n => '$' + Math.round(n).toLocaleString('en-US');
 let D = null, VIEW = Q.get('p') || '', PIC = 0, SKEW = 0, TICK = null;
 const SHOWING = 'https://www.billyscouches.com/warehouseshowing', BUY = 'https://order.billyscouches.com/';
+const cov = u => /^https?:/.test(u) || ((D && D.products) || []).some(p => (p.cover || []).includes(u));
 function postHeight(){ try { parent.postMessage({ bnH: document.documentElement.scrollHeight }, '*'); } catch {} }
 // Inside the website page (iframe): the site tells us where its window is, so the reserve box opens where they are looking.
 const EMB = window.top !== window.self; let PV = null;
@@ -141,12 +144,13 @@ function render(){
 }
 function grid(){
   const L = D.live;
-  const hero = L ? `<div class="hero"><span class="tag">Brand new · never sat on</span><h1 class="serif">New sectionals, without the <br>big-store markup.</h1><p>Hand-picked new sectionals, in stock in Pacific. Sit on them today, and have yours in your living room this week.</p>
+  const landed = L && Date.now() + SKEW < D.launchAt + 14 * 864e5 ? `<div><a class="landed" href="${SHOWING}" target="_top"><span class="dot"></span><b>Just landed!</b> ${D.products.map(p => esc(p.name.split(' ')[0])).join(' and ')} are in the showroom now. <u>Come sit on them →</u></a></div>` : '';
+  const hero = L ? `<div class="hero">${landed}<span class="tag">Brand new · never sat on</span><h1 class="serif">New sectionals, without the <br>big-store markup.</h1><p>Hand-picked new sectionals, in stock in Pacific. Sit on them today, and have yours in your living room this week.</p>
       <div class="chips"><span>✓ In stock, not special order</span><span>✓ $${D.deliveryFee} white-glove delivery</span><span>✓ Sit on it first</span></div></div>`
     : `<div class="hero"><span class="tag">Brand new · first truckload · arriving Dec 4</span><h1 class="serif">Reserve a brand-new sectional <br>before it lands.</h1><p>Only 4 of each are coming on this truck. Hold yours with a $${D.deposit} deposit, and it's set aside with your name on it.</p>
       <div class="cd" data-cd="big"></div>
       <div class="chips"><span>✓ Brand new, never sat on</span><span>✓ $${D.deliveryFee} white-glove delivery</span><span>✓ Deposit comes off your price</span><span>✓ Refundable until it arrives</span></div></div>`;
-  const cards = D.products.map(p => `<div class="card"><div class="ph" data-view="${p.id}" style="background-image:url(${p.photos[0]})${/^https?:/.test(p.photos[0]) ? '' : ';background-size:contain;background-position:center'}"><span class="badge${L ? ' g' : ''}">${L ? (p.left ? 'IN STOCK' : 'SOLD OUT') : 'ARRIVING DEC 4'}</span></div>
+  const cards = D.products.map(p => `<div class="card"><div class="ph" data-view="${p.id}" style="background-image:url(${p.photos[0]})${cov(p.photos[0]) ? '' : ';background-size:contain;background-position:center'}"><span class="badge${L ? ' g' : ''}">${L ? (p.left ? 'IN STOCK' : 'SOLD OUT') : 'ARRIVING DEC 4'}</span></div>
     <div class="bd"><h3>${esc(p.name)}</h3><div class="br">${esc(p.brand)}</div>${sw(p)}${p.tagline ? `<div class="tl">${esc(p.tagline)}</div>` : ''}${priceRow(p)}
     <div class="specs">${p.specs.filter(s => ['Overall size', 'Fabric', 'Pieces'].includes(s[0])).map(s => `<span>${esc(s[0])}</span><b>${esc(s[1])}</b>`).join('')}</div>
     ${stockBar(p)}<div class="row">${ctas(p)}</div></div></div>`).join('');
@@ -161,7 +165,7 @@ function detail(p){
     : `<div class="cdbox"><div><small>LANDS IN PACIFIC IN</small><div class="t" data-cd="small"></div></div><div style="text-align:right"><small>EST. ARRIVAL</small><div style="font-weight:800">Dec 4</div></div></div>
        <div class="dep"><div><span>Launch price</span><b>${money(p.launch)}</b></div>${ottOn(p) ? `<div><span>Matching ottoman</span><b>+${money(p.ottoman)}</b></div>` : ''}<div><span>Reserve today</span><b>$${D.deposit}</b></div><div><span>Due when it lands</span><b>${money(tot(p) - D.deposit)}</b></div></div><div class="fine">Plus sales tax. Pickup is free, or $${D.deliveryFee} for white-glove delivery.</div>`;
   return `<div class="wrap"><button class="back" data-view="">← All brand-new sectionals</button>
-  <div class="det"><div><div class="main" id="mainPic" style="background-image:url(${pic});background-size:${/^https?:/.test(pic) ? 'cover' : 'contain'}"><span class="badge${L ? ' g' : ''}">${L ? (p.left ? 'IN STOCK' : 'SOLD OUT') : 'ARRIVING DEC 4'}</span>${p.photos.length > 1 ? `<button class="arr l" data-step="-1" aria-label="Previous photo">‹</button><button class="arr r" data-step="1" aria-label="Next photo">›</button><span class="cnt" id="picN">${PIC + 1} / ${p.photos.length}</span>` : ''}</div>
+  <div class="det"><div><div class="main" id="mainPic" style="background-image:url(${pic});background-size:${cov(pic) ? 'cover' : 'contain'}"><span class="badge${L ? ' g' : ''}">${L ? (p.left ? 'IN STOCK' : 'SOLD OUT') : 'ARRIVING DEC 4'}</span>${p.photos.length > 1 ? `<button class="arr l" data-step="-1" aria-label="Previous photo">‹</button><button class="arr r" data-step="1" aria-label="Next photo">›</button><span class="cnt" id="picN">${PIC + 1} / ${p.photos.length}</span>` : ''}</div>
     ${p.photos.length > 1 ? `<div class="thumbs">${p.photos.map((f, i) => `<button class="${i === PIC ? 'on' : ''}" data-pic="${i}" style="background-image:url(${f})" aria-label="Photo ${i + 1}"></button>`).join('')}</div>` : ''}
     ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}</div>
   <div><span class="tag">${L ? 'Brand new · in stock in Pacific' : 'Brand new · first truckload'}</span><h1 class="serif">${esc(p.name)}</h1><div class="br" style="font-size:15px">${esc(p.brand)} · ${esc(p.specs[0][1])}</div>${sw(p, 1)}
@@ -177,7 +181,7 @@ function detail(p){
 function setPic(i){
   const p = VIEW && P(VIEW); if (!p) return; const n = p.photos.length; PIC = (i + n) % n;
   const m = $('mainPic'), u = p.photos[PIC]; if (!m) return;
-  m.style.backgroundImage = `url(${u})`; m.style.backgroundSize = /^https?:/.test(u) ? 'cover' : 'contain';
+  m.style.backgroundImage = `url(${u})`; m.style.backgroundSize = cov(u) ? 'cover' : 'contain';
   const c = $('picN'); if (c) c.textContent = (PIC + 1) + ' / ' + n;
   document.querySelectorAll('.thumbs [data-pic]').forEach(b => b.classList.toggle('on', +b.dataset.pic === PIC));
   const on = document.querySelector('.thumbs .on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
