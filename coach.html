@@ -40,6 +40,8 @@ details.call .ct{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white
 .row .grow{flex:1}.chk{width:20px;height:20px;flex:none;accent-color:var(--red)}
 .done{text-decoration:line-through;color:var(--muted)}
 .save{font-size:12.5px;color:var(--muted)}
+.crh{display:flex;gap:10px;align-items:center;cursor:pointer;flex-wrap:wrap}.crb{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}.cmod{background:#faf7f3;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}.cmod .mt{flex:1;font-weight:800;text-transform:uppercase;font-size:12.5px;letter-spacing:.06em;border:1px dashed #d8cfc6;background:transparent;border-radius:8px;padding:7px 9px}
+.cles{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;margin:8px 0;display:grid;gap:6px}.cles input,.cles textarea{width:100%;padding:7px 9px;border:1px solid #dcd4ca;border-radius:8px;font:inherit;font-size:13.5px}.cles>div input{flex:1}.cles .vd{flex:none;width:20px;text-align:center}
 .chartwrap{position:relative;height:240px}
 .cols{display:grid;grid-template-columns:repeat(5,minmax(200px,1fr));gap:12px;overflow-x:auto;padding-bottom:6px}
 .col{background:#efebe6;border-radius:14px;padding:10px;min-height:120px}.col h3{font-size:13px;margin:2px 4px 10px;display:flex;justify-content:space-between}
@@ -125,12 +127,13 @@ html,body{max-width:100%;overflow-x:hidden}@supports (overflow:clip){html,body{o
     <a class="nav" data-tab="youtube">YouTube</a>
     <a class="nav" data-tab="pipeline">Pipeline</a>
     <a class="nav" data-tab="reels">IG Reels</a>
+    <a class="nav" data-tab="course">Course</a>
     <div class="foot"><a href="/">&larr; Billy's Couches HQ</a></div>
   </nav>
   <main><div id="view"><p class="empty">Loading…</p></div></main>
 </div>
 
-<nav class="cbar" id="cbar"><a data-tab="home"><i>🏠</i>Home</a><a data-tab="clients"><i>👥</i>Clients</a><a data-tab="youtube"><i>▶️</i>YouTube</a><a data-tab="pipeline"><i>📊</i>Pipeline</a><a data-tab="reels"><i>🎬</i>Reels</a><a href="/"><i>🛋️</i>Couches</a></nav>
+<nav class="cbar" id="cbar"><a data-tab="home"><i>🏠</i>Home</a><a data-tab="clients"><i>👥</i>Clients</a><a data-tab="youtube"><i>▶️</i>YouTube</a><a data-tab="pipeline"><i>📊</i>Pipeline</a><a data-tab="reels"><i>🎬</i>Reels</a><a data-tab="course"><i>🎓</i>Course</a><a href="/"><i>🛋️</i>Couches</a></nav>
 <div class="mask" id="m-item"><div class="modal"><button class="xb" data-close>&times;</button><div id="itemBody"></div></div></div>
 <div class="toast" id="toast"></div>
 
@@ -148,7 +151,7 @@ async function post(url, body){ const r = await fetch(url, { method: 'POST', hea
 let D = null, TAB = 'home', CUR = null, charts = {};
 async function load(){
   const r = await fetch('/api/coach', { cache: 'no-store' }); if (r.status === 401) return location.reload();
-  D = await r.json(); seedNotion(); render();
+  D = await r.json(); seedNotion(); render(); if (!CRS) loadCourseAdmin();
 }
 // One-time: Ethan's call plans from Notion, merged into his calls on first load.
 const NOTION_ETHAN = "- Call #1 (9/30/26)\n    - [ ]  When you found me on YT what were some of your favorite YT videos?\n    - [ ]  What all did you watch in the Skool? Favorite points / topics?\n    - [ ]  What can I help with bro?\n    \n    TALKING POINTS\n    \n    - Tracking: Sales sources, accurate profits and expenses, and pick up sources, and marketplace clicks (I use Ivy Flip Tracker for $99/month)\n    - If he already is tracking numbers, have him screenshare and do analysis of numbers.\n    - Consider second marketplace profile when main one starts to decrease in clicks (Gfs, parents, siblings)\n    - Increase prices on couches (Couch sits for 7-14 days? Decrease 10-15%.)\n    - Screenshare social media profiles to optimize review.\n    - Increase delivery fee to $99 (People will still pay this)\n    - Use Gemini Prompt  for staging. (I used to be against this but A.I. is getting good)\n    \n     POSSIBLE TASKS\n    \n    - [ ]  Purchase ivy flip\n    - [ ]  Create second marketplace profile (warm up first - dont post on fresh account)\n- Call #2 (10/5/26)\n    \n    QUESTIONS\n    \n    - [ ]  Can Semi truck fit in your warehouse?\n    - [ ]  LLC?\n    \n    General talking points: \n    \n    - Prepare cash for Bstock (This is the next move)\n    \n    Sales:\n    \n    - Open House (Give people a reason to visit)\n    - Bait posts: Get leads in that you can start working with\n    - Double volume of content\n    - Look into a 3rd marketplace account\n    - Post in local FB groups 2x a week\n    - I would like to get sales rolling organically a bit before spending an ads budget but we will be starting your campaign up very soon and that\u2019s going to help bring leads in\n    - Increase visual appeal:\n        - Warehouse (paint wall, lamps, photos on wall, decor)\n        - Text / captions  in content\n    \n    Screen Share: \n    \n    - SCREEN SHARE for content improvements: More videos with couches on floor\n    - SCREEN SHARE: working hook, \u201cI just got the keys\u201d\n    \n    POSSIBLE TASKS\n    \n    - [ ]  Watch and study Bstock module\n    - [ ]  Register LLC, EIN, and Sales Tax Certificate\n    - [ ]  Place first bid on Bstock\n- Call #3 (10/13/26)\n    \n    QUESTIONS\n    \n    - [ ]  What questions do you have regarding the meta ads module? (Screen share my own meta ads manager when needed to show him stuff to get him to better understand it)\n    - [ ]  How did you find the ads module? Helpful?\n    \n    TALKING POINTS\n    \n    - Review of last call and progress made since - review FB posts and content. (SCREENSHARE)\n    - Screenshare and Review 3 creatives + ad copy live on call (You never know what works until you run it)\n    - Screenshare my meta ads dashboard to breakdown any settings or specific creatives\n    - Ethan screenshares his marketplace messages (Optimize lead follow up and messaging)\n    - Review his notes from meta ads module\n    - Pinned posts / photos / profile optimization before ads (SHARESCREEN OF HIS PROFILE)\n    - Screenshare landing page\n    - As you start to get leads, call or text within 30 seconds\n    - Tracking: Sales Log, Ad Spend, Revenue and Gross Profit from Ads\n    \n    POSSIBLE TASKS\n    \n    - [ ]  Build and launch FB ads campaign TODAY\n- Bonus Call (10/14/26)\n    - [ ]  Set up profile visits campaign\n    - [ ]  Screen share his ad data (Check pixel and performance and settings)\n    - [ ]  Let him know about 4 weekly creatives and send them to me before publishing and I\u2019ll look them over.\n    - [ ]  Small profile tweaks and optimizations\n    - [ ]  Landing page review / website tweaks\n- Call #4 (10/21/26)\n    - SCREENSHARE: Website (Tell him what I would change - Compare with my own website and tell him the reasons why)\n        - Play around with the HTMLs. The website can be improved and is sloppy compared to the result you can have of Claude HTMLs.\n        - Showing page optimization (Most important)\n    \n    - Content Review:\n        - I\u2019m a very stale person myself and very non chalant. I can tell were similar in that way Over time I learned to be more animated for ads / content, and that\u2019s what I need you to work on. (More bright, postive)\n        - MINDSET SHIFT: People want to work with people who are doing well. So you want to show that as much as possible even if things are going shit. Always say things are great.\n        - Tap into 3rd perspective: Get someone else to record you.\n        - Walking into your warehouse and other pieces of content - SCREEN SHARE MY VIEWS\n        - Aesthetic matters\n            - Website\n            - Content\n            - Social media profiles\n            - Even your own appearance (That\u2019s why I\u2019ve been wearing jeans a belt and every day for the past year)\n        \n        - SCREENSHARE: Ads Library and show how ads are going to what looks to be the old warehouse page. This may be causing the profile visits campaign to not work. (This may be the most important change we can make right now)\n        \n        - ETHAN SCREEN SHARE ADS\n            - Ensure proper ads are running and others are turned off.\n            - Ads library shows 1 new ad, 2 old ones\n        - I want to increase ad budget from $25/day very soon.\n            - I used to think it was a lot when I first started\n            - In the grand scheme of things it\u2019s small. I am running $195/day right now.\n            - It seems scary but if that $195 brings you in 1 sale a day at $600-1000 gross profit, how many times are you going to want to spend that $195? EVERY DAY.\n        \n        - Some people won\u2019t buy from you the first video: I have people tell me they have been watching my TikTok for months before they purchased.\n- Call #5 (10/28/26) \u2013 Month 1 Review + Month 2 Vision\n    \n    REMINDER: Record on iphone for IG story and seperate IPHONE clips \n    \n    Month 1 Review: \n    \n    Achievements: \n    \n    - LLC Filed\n    - FB ads live\n    - Speaking on camera has improved\n    - Posting content\n    - Warehouse is improving\n    - [ ]  Numbers: sales 10 | revenue $3600 |  ad spend $25/day | cost per lead ___\n    - [ ]  Biggest win? - Starting FB ads and posting content\n    - [ ]  Biggest bottleneck? - Marketplace was failing.\n    \n    **MONTH 2 VISION**\n    \n    - **Goal:   sales 20**  (set it together, write it down)\n    - **Scale ads:** $25/day \u2192 $50/day once tracking shows profit per sale\n    - **Inventory:** First B-Stock bid; prepare cash.\n    - **Content:** 4 creatives/week sent to me first; more animated delivery; get someone else filming\n    - **Sales:** Lead response in under 30 seconds; open house; FB groups 2x/week\n    - **Weekly scorecard:** Send me numbers every Monday\n    \n    **QUESTIONS**\n    \n    - [ ]  Confident in the Month 2 number? What\u2019s in the way?\n    \n    ---\n    \n    Content Improvements: (SCREENSHARE) \n    \n    - Keep eye contact with camera 100% of the video\n    - Re-create open garage video\n    \n    Optimization for Ads (HAVE HIM SCREENSHARE) \n    \n    - Ads manager review\n        - Ad performance\n        - Ad settings\n    \n    Other notes: \n    \n    - Continue with bait posts if they are working\n    - I\u2019ll put this\n    - Most\n    - Tracking:\n- Call #6\n    - review messages with customers and response time";
@@ -168,7 +171,7 @@ function setTab(t, id){
 function render(){
   if (!D) return;
   Object.values(charts).forEach(c => c.destroy()); charts = {};
-  ({ home: renderHome, clients: CUR ? renderClient : renderClients, youtube: renderYouTube, pipeline: renderPipeline, reels: renderReelsTab })[TAB]();
+  ({ home: renderHome, clients: CUR ? renderClient : renderClients, youtube: renderYouTube, pipeline: renderPipeline, reels: renderReelsTab, course: renderCourse })[TAB]();
 }
 
 // ---------- helpers on clients ----------
@@ -215,7 +218,7 @@ function renderClients(){
     (list.length ? list.map(c => { const pc = progressPct(c), mt = monthTotals(c), l = lastCheckin(c), pays = c.program?.payments || [];
       return `<div class="ccard" data-open="${c.id}"><div class="av">${esc(initials(c.name))}</div><div class="m"><b>${esc(c.name)} ${c.active === false ? '<span class="pill">Finished</span>' : ''}</b>
         <small>${esc(c.business || c.market || '')} &middot; ${esc(c.program?.length || '')} &middot; ${pays.length ? paidCount(c) + '/' + pays.length + ' paid' : ''} &middot; ${l ? 'last check-in ' + fmtD(l.week) : 'no check-ins yet'}</small>
-        <div class="bar"><i style="width:${Math.round(pc * 100)}%"></i></div></div>
+        <div class="bar"><i style="width:${Math.round(pc * 100)}%"></i></div>${clientCoursePct(c.id) != null && c.pin ? `<small class="empty" style="font-size:12px">🎓 Course ${clientCoursePct(c.id)}% done</small>` : ''}</div>
         <div style="text-align:right;min-width:110px"><b>${mt.flips}${c.goals?.flips ? ' / ' + c.goals.flips : ''}</b><br><small class="empty">flips this month</small></div></div>`; }).join('')
       : '<div class="card"><p class="empty">No clients yet.</p></div>');
 }
@@ -702,7 +705,63 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.tasktext) { e.preventDefault(); e.target.blur(); } });
 
-const q = new URLSearchParams(location.search); TAB = ['home', 'clients', 'youtube', 'pipeline', 'reels'].includes(q.get('tab')) ? q.get('tab') : 'home'; CUR = q.get('id');
+// ---------- Course (what clients see under "My course" on their page) ----------
+let CRS = null, CRS_OPEN = {}, crsT = null;
+async function loadCourseAdmin(){ try { const r = await fetch('/api/coach/course', { cache: 'no-store' }); CRS = await r.json(); } catch (e) { CRS = { course: { courses: [] }, progress: {} }; } if (TAB === 'course' || (TAB === 'clients' && !CUR)) render(); }
+const crsLessons = c => c.modules.flatMap(m => m.lessons);
+function clientCoursePct(id){ if (!CRS) return null; const L = CRS.course.courses.filter(c => !c.hidden).flatMap(crsLessons), d = (CRS.progress[id] || {}).done || {}; return L.length ? Math.round(L.filter(l => d[l.id]).length / L.length * 100) : null; }
+function crsSave(){ $('crsSt') && ($('crsSt').textContent = 'Saving…'); clearTimeout(crsT); crsT = setTimeout(async () => { try { await post('/api/coach/course/save', { courses: CRS.course.courses }); $('crsSt') && ($('crsSt').textContent = 'Saved'); } catch (e) { $('crsSt') && ($('crsSt').textContent = 'Not saved'); toast(e.message); } }, 700); }
+function renderCourse(){
+  if (!CRS) { $('view').innerHTML = '<p class="empty">Loading…</p>'; return loadCourseAdmin(); }
+  const cs = CRS.course.courses, all = cs.flatMap(crsLessons), noVid = all.filter(l => !l.video).length;
+  const act = D.clients.filter(c => c.active !== false && c.pin);
+  const mv = (k, i, n) => `<button class="btn sm" data-cmv="${k}" data-i="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''}>&uarr;</button><button class="btn sm" data-cmv="${k}" data-i="${i}" data-d="1" ${i === n - 1 ? 'disabled' : ''}>&darr;</button>`;
+  $('view').innerHTML = `<div class="top"><h1>Course</h1><span class="save" id="crsSt">Saved</span><a class="btn" href="/client" target="_blank">Open client page &#8599;</a><button class="btn p" data-cadd="course">+ Course</button></div>
+  <div class="kpis"><div class="kpi"><small>Courses</small><b>${cs.length}</b></div><div class="kpi"><small>Lessons</small><b>${all.length}</b></div><div class="kpi"><small>Lessons missing a video</small><b>${noVid}</b><i>paste a YouTube (unlisted) link</i></div>
+    ${act.map(c => `<div class="kpi"><small>${esc(c.name)}</small><b>${clientCoursePct(c.id) ?? 0}%</b><i>course done</i></div>`).join('')}</div>
+  <p class="empty" style="margin:-4px 0 14px;font-size:13px">Clients see this under <b>My course</b> on their page. Upload each video to YouTube as <b>Unlisted</b>, then paste the link. Loom, Vimeo and Google Drive links work too. Changes save on their own.</p>
+  ${cs.map((c, ci) => { const L = crsLessons(c), open = CRS_OPEN[c.id], miss = L.filter(l => !l.video).length;
+    return `<div class="card crs"><div class="crh" data-copen="${c.id}"><b>${open ? '&#9662;' : '&#9656;'} ${esc(c.title)}</b><small class="empty">${L.length} lesson${L.length === 1 ? '' : 's'}${miss ? ' &middot; ' + miss + ' need a video' : ' &middot; all videos in'}${c.unlock > 1 ? ' &middot; 🔒 month ' + c.unlock : ''}${c.hidden ? ' &middot; hidden' : ''}</small><span style="flex:1"></span>${mv('c', ci, cs.length)}</div>
+    ${open ? `<div class="crb"><div class="grid2" style="grid-template-columns:2fr 1fr 1fr;gap:10px;align-items:end"><label class="f">Course name<input data-ce="c" data-ci="${ci}" data-k="title" value="${esc(c.title)}"></label>
+        <label class="f">Opens<select data-ce="c" data-ci="${ci}" data-k="unlock">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}" ${+c.unlock === n ? 'selected' : ''}>${n === 1 ? 'Right away' : 'Month ' + n}</option>`).join('')}</select></label>
+        <label class="f" style="display:flex;gap:6px;align-items:center;margin-bottom:18px"><input type="checkbox" class="chk" data-ce="c" data-ci="${ci}" data-k="hidden" ${c.hidden ? 'checked' : ''} style="width:20px;margin:0"> Hide from clients</label></div>
+      <label class="f">Short description<input data-ce="c" data-ci="${ci}" data-k="desc" value="${esc(c.desc)}"></label>
+      ${c.modules.map((m, mi) => `<div class="cmod"><div style="display:flex;gap:8px;align-items:center"><input class="mt" data-ce="m" data-ci="${ci}" data-mi="${mi}" data-k="title" value="${esc(m.title)}" placeholder="Section name (optional)">${mv('m:' + ci, mi, c.modules.length)}<button class="btn sm x" data-cdel="m" data-ci="${ci}" data-mi="${mi}">Delete section</button></div>
+        ${m.lessons.map((l, li) => `<div class="cles"><div style="display:flex;gap:8px;align-items:center"><span class="vd">${l.video ? '🎥' : '⚪'}</span><input data-ce="l" data-ci="${ci}" data-mi="${mi}" data-li="${li}" data-k="title" value="${esc(l.title)}" style="font-weight:600">${mv('l:' + ci + ':' + mi, li, m.lessons.length)}<button class="btn sm x" data-cdel="l" data-ci="${ci}" data-mi="${mi}" data-li="${li}">&times;</button></div>
+          <input data-ce="l" data-ci="${ci}" data-mi="${mi}" data-li="${li}" data-k="video" value="${esc(l.video)}" placeholder="Video link (YouTube unlisted, Loom, Vimeo, Drive)">
+          <textarea data-ce="l" data-ci="${ci}" data-mi="${mi}" data-li="${li}" data-k="notes" rows="2" placeholder="Notes under the video (optional)">${esc(l.notes)}</textarea>
+          <textarea data-ce="l" data-ci="${ci}" data-mi="${mi}" data-li="${li}" data-k="res" rows="1" placeholder="Resources, one per line: Name | https://link">${esc((l.res || []).map(r => (r.t ? r.t + ' | ' : '') + r.u).join('\n'))}</textarea></div>`).join('')}
+        <button class="btn sm" data-cadd="l" data-ci="${ci}" data-mi="${mi}">+ Lesson</button></div>`).join('')}
+      <div style="display:flex;gap:8px;margin-top:12px"><button class="btn sm" data-cadd="m" data-ci="${ci}">+ Section</button><span style="flex:1"></span><button class="btn sm x" data-cdel="c" data-ci="${ci}">Delete course</button></div></div>` : ''}</div>`; }).join('')}`;
+}
+document.addEventListener('input', e => {
+  const t = e.target; if (TAB !== 'course' || !t.dataset || !t.dataset.ce || !CRS) return;
+  const c = CRS.course.courses[+t.dataset.ci], o = t.dataset.ce === 'c' ? c : t.dataset.ce === 'm' ? c.modules[+t.dataset.mi] : c.modules[+t.dataset.mi].lessons[+t.dataset.li], k = t.dataset.k;
+  if (k === 'hidden') o.hidden = t.checked; else if (k === 'unlock') o.unlock = +t.value;
+  else if (k === 'res') o.res = t.value.split('\n').map(x => { const p = x.split('|'), u = p.pop().trim(); return { t: p.join('|').trim(), u }; }).filter(r => /^https?:\/\//.test(r.u));
+  else o[k] = t.value;
+  if (k === 'video') { const v = t.parentNode.querySelector('.vd'); if (v) v.textContent = t.value.trim() ? '🎥' : '⚪'; }
+  crsSave();
+  if (k === 'unlock' || k === 'hidden') renderCourse();
+});
+document.addEventListener('click', e => {
+  if (TAB !== 'course' || !CRS) return; const t = e.target.closest('[data-copen],[data-cadd],[data-cdel],[data-cmv]'); if (!t) return;
+  if (t.dataset.cmv && e.target.closest('[data-copen]') && !e.target.closest('[data-cmv]')) return;
+  const cs = CRS.course.courses, nid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  if (t.dataset.cmv) { e.stopPropagation(); const [k, a, b] = t.dataset.cmv.split(':'), arr = k === 'c' ? cs : k === 'm' ? cs[+a].modules : cs[+a].modules[+b].lessons, i = +t.dataset.i, j = i + +t.dataset.d;
+    if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; crsSave(); return renderCourse(); }
+  if (t.dataset.copen) { CRS_OPEN[t.dataset.copen] = !CRS_OPEN[t.dataset.copen]; return renderCourse(); }
+  if (t.dataset.cadd === 'course') { const c = { id: nid(), title: 'New course', desc: '', unlock: 1, hidden: false, modules: [{ id: nid(), title: '', lessons: [{ id: nid(), title: 'Lesson 1', video: '', notes: '', res: [] }] }] }; cs.push(c); CRS_OPEN[c.id] = true; crsSave(); renderCourse(); return setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 50); }
+  if (t.dataset.cadd === 'm') { cs[+t.dataset.ci].modules.push({ id: nid(), title: 'New section', lessons: [] }); crsSave(); return renderCourse(); }
+  if (t.dataset.cadd === 'l') { cs[+t.dataset.ci].modules[+t.dataset.mi].lessons.push({ id: nid(), title: 'New lesson', video: '', notes: '', res: [] }); crsSave(); return renderCourse(); }
+  if (t.dataset.cdel) { const ci = +t.dataset.ci, mi = +t.dataset.mi, li = +t.dataset.li;
+    const what = t.dataset.cdel === 'c' ? 'the whole course "' + cs[ci].title + '"' : t.dataset.cdel === 'm' ? 'this section and its lessons' : 'the lesson "' + cs[ci].modules[mi].lessons[li].title + '"';
+    if (!confirm('Delete ' + what + '? Clients lose their checkmarks for it.')) return;
+    if (t.dataset.cdel === 'c') cs.splice(ci, 1); else if (t.dataset.cdel === 'm') cs[ci].modules.splice(mi, 1); else cs[ci].modules[mi].lessons.splice(li, 1);
+    crsSave(); return renderCourse(); }
+});
+
+const q = new URLSearchParams(location.search); TAB = ['home', 'clients', 'youtube', 'pipeline', 'reels', 'course'].includes(q.get('tab')) ? q.get('tab') : 'home'; CUR = q.get('id');
 document.querySelectorAll('.nav,.cbar a[data-tab]').forEach(n => n.classList.toggle('on', n.dataset.tab === TAB));
 (function(){ const fix = () => { const b = $('cbar'); if (!b) return; b.style.display = 'none'; void b.offsetHeight; b.style.display = ''; window.scrollTo(window.scrollX, window.scrollY); }; const later = () => { setTimeout(fix, 60); setTimeout(fix, 400); }; document.addEventListener('visibilitychange', () => { if (!document.hidden) later(); }); window.addEventListener('pageshow', later); window.addEventListener('focus', later); window.addEventListener('orientationchange', later); document.addEventListener('focusout', later); if (window.visualViewport) window.visualViewport.addEventListener('resize', later); })();
 $('cbar').addEventListener('click', e => { const a = e.target.closest('a[data-tab]'); if (a) { e.preventDefault(); setTab(a.dataset.tab); } });
