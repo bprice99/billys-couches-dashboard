@@ -58,7 +58,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 4px;b
   <div class="card" id="jobs"></div>
   <p class="lbl">Add a job</p>
   <div class="card">
-    <div class="row"><select id="jk"><option value="clean">Cleaning</option><option value="truck">Truckload</option><option value="warehouse">Warehouse work</option></select>
+    <div class="row"><select id="jk"><option value="clean">Cleaning</option><option value="truck">Truckload</option><option value="warehouse">Warehouse work</option><option value="refill">Couch swap out &amp; store refill</option></select>
     <input type="time" id="jt" value="16:00"><input type="number" id="jh" value="2" min="0.5" step="0.5" style="width:64px" title="Hours"> hrs</div>
     <div class="row"><input type="number" id="jp" value="1" min="1" max="4" style="width:56px"> people · <input type="number" id="jc" value="1" min="1" style="width:56px"> couches/items</div>
     <div class="row"><input id="jn" placeholder="Note (optional)" style="flex:1"><button class="btn sec" id="jadd">Add</button></div>
@@ -79,8 +79,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 4px;b
   <p class="small">Each person's link is private. Sunday 6pm everyone gets a text to mark when they CAN work; Monday noon anyone who hasn't confirmed gets one reminder. You get a text (or Telegram) every time someone saves. "New link" kills the old one.</p></div>
 </div>
 <script>
-const $=id=>document.getElementById(id), ROLES={drive:'Driver',help:'Helper',host:'Host',clean:'Cleaner',truck:'Truckload',warehouse:'Warehouse'};
-const KIND={run:'🚚 Delivery run',pick:'🙋 Customer pickups',show:'🏠 Showings',clean:'🧽 Cleaning',truck:'🚛 Truckload',warehouse:'🏭 Warehouse work'};
+const $=id=>document.getElementById(id), ROLES={drive:'Driver',help:'Helper',host:'Host',clean:'Cleaner',truck:'Truckload',warehouse:'Warehouse',refill:'Swap/Refill'};
+const KIND={run:'🚚 Delivery run',pick:'🙋 Customer pickups',show:'🏠 Showings',clean:'🧽 Cleaning',truck:'🚛 Truckload',warehouse:'🏭 Warehouse work',refill:'🔄 Couch swap out & store refill'};
 const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let B=null;
 const fmt=ms=>new Date(ms).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Chicago'});
