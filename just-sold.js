@@ -179,3 +179,66 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
 })();
+// First Dibs popup: shows once, 8 seconds in, on browsing pages only (never on sign-up, booking, thanks or checkout pages).
+// Signed up = never again. Closed = hidden for 30 days. Candy-cane border Nov 20 - Dec 31, plain red the rest of the year.
+(function(){
+  var HQ = 'https://hq.billyscouches.com', DELAY = 8000;
+  var path = location.pathname.replace(/\/$/, '') || '/';
+  if (window.top !== window || /firstdibs|showing|showroom|thank|confirm|cart|checkout|commerce|order|schedul|book|hiring|apply|agree|config/i.test(path)) return;
+  try { if (localStorage.getItem('bcFdDone') || Date.now() - (+localStorage.getItem('bcFdSkip') || 0) < 30 * 864e5 || sessionStorage.getItem('bcFdSeen')) return; } catch (e) {}
+  var t0 = Date.now(), d = new Date(), xmas = (d.getMonth() === 10 && d.getDate() >= 20) || d.getMonth() === 11;
+  var R = '#b0524c', C = '#faf7f3', INK = '#2b1d16';
+  var st = document.createElement('style');
+  st.textContent = '#bcfd{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(30,20,15,.55);opacity:0;transition:opacity .3s;font-family:inherit}#bcfd.on{opacity:1}'
+    + '#bcfd .b{position:relative;width:100%;max-width:400px;padding:22px;background:' + (xmas ? 'repeating-linear-gradient(-45deg,' + R + ' 0 18px,' + C + ' 18px 36px)' : R) + ';box-shadow:0 30px 80px rgba(0,0,0,.4);transform:translateY(20px);transition:transform .35s cubic-bezier(.2,.9,.3,1.2)}#bcfd.on .b{transform:none}'
+    + '#bcfd .in{position:relative;background:' + C + ';padding:30px 24px 28px;text-align:center;color:' + INK + '}'
+    + '#bcfd .x{position:absolute;left:10px;top:6px;border:0;background:none;font-size:30px;line-height:1;color:' + INK + ';cursor:pointer;padding:6px}'
+    + '#bcfd img{width:150px;height:auto;margin:0 auto 6px;display:block}'
+    + '#bcfd .tag{display:inline-block;margin:4px 0 16px;border:1.5px dashed ' + R + ';color:' + R + ';font-weight:800;font-size:11.5px;letter-spacing:.12em;padding:6px 12px;border-radius:999px}'
+    + '#bcfd h2{font-family:inherit;font-weight:900;font-size:30px;line-height:1.08;margin:0 0 10px;color:' + INK + ';letter-spacing:-.01em}'
+    + '#bcfd p{color:#6b5d55;font-size:15px;line-height:1.45;margin:0 0 20px}'
+    + '#bcfd input{box-sizing:border-box;width:100%;border:1.5px solid #e1d6cd;background:#fff;border-radius:10px;padding:13px;font:inherit;font-size:16px;color:' + INK + ';margin:0 0 9px}'
+    + '#bcfd .go{width:100%;border:0;background:' + R + ';color:#fff;border-radius:12px;padding:16px;font:inherit;font-weight:800;font-size:19px;cursor:pointer}'
+    + '#bcfd .no{display:inline-block;border:0;background:none;color:' + INK + ';font:inherit;font-size:14px;margin-top:18px;text-decoration:underline;line-height:1.4;cursor:pointer}'
+    + '#bcfd .fine{font-size:11px;color:#9a8f86;margin-top:12px}#bcfd .err{color:#b3261e;font-size:13px;min-height:16px;margin:2px 0 6px}#bcfd .hp{position:absolute;left:-9999px}';
+  var logo = '<img width="150" height="68" src="' + HQ + '/public/logo.png" alt="Billy\'s Couches">';
+  function step1(){ return '<button class="x" aria-label="Close">&times;</button>' + logo + '<div><span class="tag">NEW COUCHES EVERY WEEK</span></div>'
+    + '<h2>Don\'t Miss New Couches &amp; Deals!</h2><p>Get alerted when new couches land, before they hit the website.</p>'
+    + '<button class="go" data-a="2">Get Alerted</button><br><button class="no">No thanks,<br>I\'ll miss the good ones.</button>'; }
+  function step2(){ return '<button class="x" aria-label="Close">&times;</button>' + logo
+    + '<h2 style="font-size:26px;margin-top:10px">Where should we send them?</h2><p style="margin-bottom:14px">One email when new couches land. That\'s it.</p>'
+    + '<form novalidate><input type="email" name="email" placeholder="Email address" autocomplete="email" required><input type="tel" name="phone" placeholder="Phone, text me special deals (optional)" autocomplete="tel">'
+    + '<input class="hp" name="bc_hp_fld" tabindex="-1" autocomplete="off"><div class="err"></div><button class="go" type="submit">Sign Me Up</button></form>'
+    + '<div class="fine">Unsubscribe anytime. Adding a phone means you agree to get texts. Msg &amp; data rates may apply. Reply STOP to opt out.</div>'; }
+  var box;
+  function close(){ try { if (!localStorage.getItem('bcFdDone')) localStorage.setItem('bcFdSkip', Date.now()); } catch (e) {} box.classList.remove('on'); setTimeout(function(){ box.remove(); }, 300); document.removeEventListener('keydown', esc); }
+  function esc(e){ if (e.key === 'Escape') close(); }
+  function show(){
+    if (document.getElementById('bcfd') || document.querySelector('.sqs-popup-overlay.visible, .sqs-edit-mode')) return;
+    try { sessionStorage.setItem('bcFdSeen', 1); } catch (e) {}
+    document.head.appendChild(st);
+    box = document.createElement('div'); box.id = 'bcfd'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Get First Dibs');
+    box.innerHTML = '<div class="b"><div class="in">' + step1() + '</div></div>'; document.body.appendChild(box);
+    requestAnimationFrame(function(){ box.classList.add('on'); }); document.addEventListener('keydown', esc);
+    var inn = box.querySelector('.in');
+    box.addEventListener('click', function(e){
+      if (e.target === box || e.target.closest('.x') || e.target.closest('.no')) return close();
+      if (e.target.closest('[data-a="2"]')) { inn.innerHTML = step2(); setTimeout(function(){ inn.querySelector('input').focus(); }, 50); }
+    });
+    box.addEventListener('submit', function(e){
+      e.preventDefault(); var f = e.target, err = f.querySelector('.err'), b = f.querySelector('.go');
+      var email = f.email.value.trim(), phone = f.phone.value.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'Enter a valid email.'; return; }
+      if (phone && phone.length !== 10) { err.textContent = 'Enter a 10-digit phone, or leave it blank.'; return; }
+      err.textContent = ''; b.disabled = true; b.textContent = 'Signing you up...';
+      fetch(HQ + '/public/fd-signup', { method: 'POST', body: JSON.stringify({ email: email, phone: phone, page: path, t: Date.now() - t0, bc_hp_fld: f.bc_hp_fld.value }) })
+        .then(function(r){ if (!r.ok) throw 0;
+          try { localStorage.setItem('bcFdDone', 1); } catch (e) {}
+          try { if (window.fbq) fbq('trackCustom', 'FirstDibsSignup', { src: 'popup' }); } catch (e) {}
+          inn.innerHTML = '<button class="x" aria-label="Close">&times;</button>' + logo + '<h2 style="font-size:28px;margin-top:10px">You\'re on the list!</h2><p style="margin:0">' + (phone ? 'We\'ll email and text you when new couches land.' : 'Watch your inbox. We\'ll email you when new couches land.') + '</p>';
+          setTimeout(close, 4000); })
+        .catch(function(){ b.disabled = false; b.textContent = 'Sign Me Up'; err.textContent = 'Something went wrong. Try again.'; });
+    });
+  }
+  setTimeout(show, DELAY);
+})();
