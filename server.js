@@ -4179,15 +4179,15 @@ app.get('/public/team-pay', async (req, res) => {
 // ===================================================================
 const JB_KEY = 'bcd:jobBoard';
 const JB_TEAM = {
-  Zach: { full: 'Zach Pierce', target: 22, can: ['drive', 'host', 'warehouse'] },
-  Luke: { full: 'Luke Peters', target: 10, can: ['help', 'truck', 'warehouse'] },
-  Joey: { full: 'Joey Menendez', target: 10, can: ['help', 'truck', 'warehouse'] },
+  Zach: { full: 'Zach Pierce', target: 22, can: ['drive', 'host', 'warehouse', 'refill'] },
+  Luke: { full: 'Luke Peters', target: 10, can: ['help', 'truck', 'warehouse', 'refill'] },
+  Joey: { full: 'Joey Menendez', target: 10, can: ['help', 'truck', 'warehouse', 'refill'] },
   Collin: { full: 'Collin Comer', target: 10, can: ['clean', 'help'] },
   Finley: { full: 'Finley Lotzin', target: 12, can: ['clean', 'help'] },
   Gunnarr: { full: 'Gunnarr Caldwell', target: 10, can: ['help', 'clean'] },
 };
-const JB_ROLES = { drive: 'Driver', help: 'Helper', host: 'Host', clean: 'Cleaner', truck: 'Truckload Help', warehouse: 'Warehouse' };
-const JB_MANUAL = { clean: { label: 'CLEANINGS', icon: '🧽', role: 'clean' }, truck: { label: 'TRUCKLOAD', icon: '🚛', role: 'truck' }, warehouse: { label: 'WAREHOUSE WORK', icon: '🏭', role: 'warehouse' } };
+const JB_ROLES = { drive: 'Driver', help: 'Helper', host: 'Host', clean: 'Cleaner', truck: 'Truckload Help', warehouse: 'Warehouse', refill: 'Swap Out & Refill' };
+const JB_MANUAL = { clean: { label: 'CLEANINGS', icon: '🧽', role: 'clean' }, truck: { label: 'TRUCKLOAD', icon: '🚛', role: 'truck' }, warehouse: { label: 'WAREHOUSE WORK', icon: '🏭', role: 'warehouse' }, refill: { label: 'COUCH SWAP OUT & STORE REFILL', icon: '🔄', role: 'refill', sop: '/sop/refill' } };
 async function jbState() { const s = (await kget(JB_KEY, {})) || {}; s.team = s.team || {}; s.jobs = s.jobs || {}; s.boards = s.boards || {}; s.helpers = s.helpers || 1; return s; }
 const jbTeam = s => Object.keys(JB_TEAM).map(n => ({ name: n, ...JB_TEAM[n], ...(s.team[n] || {}) }));
 const jbMin = ms => { const p = ctParts(new Date(ms)); return +p.hour * 60 + +p.minute; };
@@ -4283,6 +4283,7 @@ async function jbBuild(date) {
     L.push(line, `${m.icon} ${m.label}: ${list.reduce((a, j) => a + j.count, 0) || ''}`);
     if (!list.length) L.push(`👤 ${JB_ROLES[m.role]}:`, '⏰ Start Time:');
     list.forEach(j => { j.people.forEach(x => L.push(`👤 ${x.label}: ${full(x.name)}`)); L.push(`⏰ Start Time: ${jbTime(j.start)}` + (j.note ? `\n📝 ${j.note}` : '')); });
+    if (list.length && m.sop) L.push(`📋 Checklist: ${PUBLIC_BASE}${m.sop}`);
   });
   const assign = jobs.flatMap(j => j.people.filter(x => x.name && x.name !== 'Billy').map(x => ({ name: x.name, hours: Math.round(x.hours * 100) / 100, job: j.id })));
   const weekTeam = jbTeam(s).map(p => ({ name: p.name, full: p.full, target: p.target, can: p.can, off: !!p.off, logged: hours[p.name].logged, planned: hours[p.name].planned, tomorrow: Math.round((add[p.name] || 0) * 10) / 10 }));
