@@ -3000,14 +3000,15 @@ app.post('/public/fd-signup', express.text({ type: '*/*', limit: '4kb' }), async
     if (b.bc_hp_fld) return res.json({ ok: true });                      // honeypot filled = bot
     const email = clean(b.email, 120).toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'email' });
     const phone = b.phone ? tmPhone(b.phone) : ''; if (b.phone && !phone) return res.status(400).json({ error: 'phone' });
-    const page = clean(b.page, 60) || '/';
+    const page = clean(b.page, 60) || '/', name = clean(b.name, 40);
     const url = await firstDibsScriptUrl(); if (!url) return res.status(500).json({ error: 'failed' });
     const body = new URLSearchParams({ email, page: page + ' (popup)', website: '', t: String(Math.max(9000, Number(b.t) || 0)) });
+    if (name) body.set('name', name);
     if (phone) { body.set('phone', phone.slice(1)); body.set('smsOk', '1'); }
     await fetch(url, { method: 'POST', body });
     if (phone) {
       const L = (await kget(FD_PHONES, [])) || [], old = L.find(x => x.phone === phone);
-      if (old) { old.at = Date.now(); old.email = email; } else L.push({ phone, email, name: '', at: Date.now(), src: 'popup' });
+      if (old) { old.at = Date.now(); old.email = email; if (name) old.name = name; } else L.push({ phone, email, name, at: Date.now(), src: 'popup' });
       await kset(FD_PHONES, L.slice(-3000)); setTimeout(() => syncWarmLeads().catch(() => {}), 5000);
     }
     res.json({ ok: true });
