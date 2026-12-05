@@ -206,8 +206,8 @@
     + '<h2>Don\'t Miss New Couches &amp; Deals!</h2><p>Get alerted when new couches land, before they hit the website.</p>'
     + '<button class="go" data-a="2">Get Alerted</button><br><button class="no">No thanks,<br>I\'ll miss the good ones.</button>'; }
   function step2(){ return '<button class="x" aria-label="Close">&times;</button>' + logo
-    + '<h2 style="font-size:26px;margin-top:10px">Where should we send them?</h2><p style="margin-bottom:14px">One email when new couches land. That\'s it.</p>'
-    + '<form novalidate><input type="email" name="email" placeholder="Email address" autocomplete="email" required><input type="tel" name="phone" placeholder="Phone, text me special deals (optional)" autocomplete="tel">'
+    + '<h2 style="font-size:26px;margin-top:10px">Almost there!</h2><p style="margin-bottom:14px">Where should we send new arrivals and deals?</p>'
+    + '<form novalidate><input type="text" name="fname" placeholder="First name" autocomplete="given-name"><input type="email" name="email" placeholder="Email address" autocomplete="email" required><input type="tel" name="phone" placeholder="Phone, text me special deals (optional)" autocomplete="tel">'
     + '<input class="hp" name="bc_hp_fld" tabindex="-1" autocomplete="off"><div class="err"></div><button class="go" type="submit">Sign Me Up</button></form>'
     + '<div class="fine">Unsubscribe anytime. Adding a phone means you agree to get texts. Msg &amp; data rates may apply. Reply STOP to opt out.</div>'; }
   var box;
@@ -227,15 +227,16 @@
     });
     box.addEventListener('submit', function(e){
       e.preventDefault(); var f = e.target, err = f.querySelector('.err'), b = f.querySelector('.go');
-      var email = f.email.value.trim(), phone = f.phone.value.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+      var fname = f.fname.value.trim(), email = f.email.value.trim(), phone = f.phone.value.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+      if (!fname) { err.textContent = 'Enter your first name.'; return; }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'Enter a valid email.'; return; }
       if (phone && phone.length !== 10) { err.textContent = 'Enter a 10-digit phone, or leave it blank.'; return; }
       err.textContent = ''; b.disabled = true; b.textContent = 'Signing you up...';
-      fetch(HQ + '/public/fd-signup', { method: 'POST', body: JSON.stringify({ email: email, phone: phone, page: path, t: Date.now() - t0, bc_hp_fld: f.bc_hp_fld.value }) })
+      fetch(HQ + '/public/fd-signup', { method: 'POST', body: JSON.stringify({ name: fname, email: email, phone: phone, page: path, t: Date.now() - t0, bc_hp_fld: f.bc_hp_fld.value }) })
         .then(function(r){ if (!r.ok) throw 0;
           try { localStorage.setItem('bcFdDone', 1); } catch (e) {}
           try { if (window.fbq) fbq('trackCustom', 'FirstDibsSignup', { src: 'popup' }); } catch (e) {}
-          inn.innerHTML = '<button class="x" aria-label="Close">&times;</button>' + logo + '<h2 style="font-size:28px;margin-top:10px">You\'re on the list!</h2><p style="margin:0">' + (phone ? 'We\'ll email and text you when new couches land.' : 'Watch your inbox. We\'ll email you when new couches land.') + '</p>';
+          inn.innerHTML = '<button class="x" aria-label="Close">&times;</button>' + logo + '<h2 style="font-size:28px;margin-top:10px">You\'re on the list, ' + fname.replace(/[<>&"]/g, '') + '!</h2><p style="margin:0">' + (phone ? 'We\'ll email and text you when new couches land.' : 'Watch your inbox. We\'ll email you when new couches land.') + '</p>';
           setTimeout(close, 4000); })
         .catch(function(){ b.disabled = false; b.textContent = 'Sign Me Up'; err.textContent = 'Something went wrong. Try again.'; });
     });
