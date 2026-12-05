@@ -77,7 +77,8 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const money = n => '$' + Math.round(n).toLocaleString('en-US');
 let D = null, VIEW = Q.get('p') || '', PIC = 0, SKEW = 0, TICK = null;
-const SHOWING = 'https://www.billyscouches.com/warehouseshowing', BUY = 'https://order.billyscouches.com/';
+// Come sit on it = the brand-new booking page (Hazel / Ozark / Both picker), not the general showroom page.
+const SHOWING = 'https://hq.billyscouches.com/new-sectionals#book', BUY = 'https://order.billyscouches.com/';
 const cov = u => /^https?:/.test(u) || ((D && D.products) || []).some(p => (p.cover || []).includes(u));
 // Content height, not the frame's: documentElement.scrollHeight never shrinks below the frame, which left a big empty gap on the shorter product view.
 function postHeight(){ try { parent.postMessage({ bnH: Math.ceil(document.body.getBoundingClientRect().height) }, '*'); } catch {} }
