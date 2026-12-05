@@ -2002,7 +2002,7 @@ async function recentOrders(days) {
       if (pidx[c.pkey]) { const t = crypto.createHash('sha1').update(c.pkey).digest('hex').slice(0, 16); photo = `/public/sale-photo/${t}?v=${pidx[c.pkey]}`; recentPhotos[t] = c.pkey; }
       else { const m = bestSiteMatch(c.name, site); if (m && m.img) photo = m.img; }
     }
-    return { key: l.key, at: new Date(at).toISOString(), exact: !!l.ts, customer: l.name, price: l.price, title, photo, from, saved: savedAt(at, l.ts ? (l.price - l.net > 0 ? l.price - l.net : CYBER_AMT) : 0) };   // l.ts = has an order-app receipt (online order)
+    return { key: l.key, dkey: l.drop ? 'd' + l.drop.id : '', at: new Date(at).toISOString(), exact: !!l.ts, customer: l.name, price: l.price, title, photo, from, saved: savedAt(at, l.ts ? (l.price - l.net > 0 ? l.price - l.net : CYBER_AMT) : 0) };   // l.ts = has an order-app receipt (online order)
   }).filter(Boolean).concat(extra, manualRows(manual, picks, cutoff)).sort((a, b) => b.at.localeCompare(a.at));
 }
 // Sales added by hand in HQ (paid off the forms). Same couch picker + photo upload as Sales Log orders.
@@ -2439,14 +2439,18 @@ setInterval(() => storySweep().catch(e => console.log('Story sweep failed', e.me
 // link to /story/sold, which draws the 1080x1920 "JUST SOLD" story on his phone with a Save to Photos button.
 // Change the count with the SOLD_STORY_EVERY variable in Railway (e.g. 2 or 4).
 const SST_KEY = 'bcd:soldStory', SST_EVERY = () => Math.max(1, Math.min(6, Number(process.env.SOLD_STORY_EVERY) || 3));
-const sstSig = o => (o.title || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 40) || o.key;   // same couch = same sale, even if it shows up first from Drops and later from the Sales Log
+// One sale = one id: a couch marked Sold in Drops keeps its Drops id after its Sales Log order is matched (so it isn't counted twice).
+// Not the couch title: the same model can sell twice (two Tisdales), and each one counts.
+const sstSig = o => o.dkey || o.key || (o.title || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 40);
 const sstName = t => String(t || '').replace(/\s*[~&(].*$/, '').replace(/\bwith\b.*$/i, '').replace(/\b(fabric|leather|power|reclining|convertible|thomasville|\d+\s*-?\s*(piece|pc))\b/gi, ' ').replace(/\s+/g, ' ').trim() || 'Sectional';
 async function soldStorySweep() {
   const orders = await recentOrders(14), st = await kget(SST_KEY, null);
-  if (!st) { await kset(SST_KEY, { seen: orders.map(sstSig), pending: [], stories: [] }); return; }   // first run: start counting from now
+  if (!st) { await kset(SST_KEY, { v: 2, seen: orders.map(sstSig), pending: [], stories: [] }); return; }   // first run: start counting from now
+  // Switching from title ids to sale ids: everything after the last story counts again (catches sales the old ids skipped).
+  if (st.v !== 2) { const last = ((st.stories || [])[0] || {}).at || Date.now(); st.seen = orders.filter(o => Date.parse(o.at) <= last).map(sstSig); st.pending = []; st.v = 2; st.mig = 1; }
   const seen = new Set(st.seen || []), fresh = orders.filter(o => !seen.has(sstSig(o))).reverse();   // oldest first
-  if (!fresh.length) return;
-  st.seen = (st.seen || []).concat(fresh.map(sstSig)).slice(-400);
+  if (!fresh.length) { if (st.mig) { delete st.mig; await kset(SST_KEY, st); } return; }
+  delete st.mig; st.seen = (st.seen || []).concat(fresh.map(sstSig)).slice(-400);
   st.pending = (st.pending || []).concat(fresh.map(o => ({ title: sstName(o.title), who: igName(o.customer), photo: o.photo || '', at: o.at })));
   const n = SST_EVERY(); let made = 0;
   while (st.pending.length >= n) {
