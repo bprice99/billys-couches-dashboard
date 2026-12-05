@@ -1946,6 +1946,14 @@ const inSale = t => t >= SALE_WIN.start && t < SALE_WIN.end;
 const SALE_BASE = Number(process.env.SALE_BIG || 150);
 const savedAt = (at, disc) => !inSale(at) ? 0 : at >= CYBER_START ? (disc > 0 ? Math.round(disc) : 0) : SALE_BASE;
 const saleSaved = (salePrice, listPrice) => listPrice ? (listPrice >= SALE_WIN.min ? SALE_WIN.big : SALE_WIN.small) : (Number(salePrice) + SALE_WIN.big >= SALE_WIN.min ? SALE_WIN.big : SALE_WIN.small);
+// Brand-new orders (Hazel / Ozark) in the Just Sold pop-up: their own name + store photo, never matched to a like-new couch.
+function bnSoldPop(t){
+  const s = String(t || '').toLowerCase(); if (!s.includes('brand new')) return null;
+  const p = BN_PRODUCTS.find(p => s.includes(p.name.split(' ')[0].toLowerCase())); if (!p) return null;
+  const sec = s.split(/[|,;+]/).some(x => x.includes(p.name.split(' ')[0].toLowerCase()) && !x.includes('ottoman')) || !s.includes('ottoman');
+  return sec ? { title: p.name + ' (Brand New, ' + p.color + ')', photo: '/public/bn/' + (p.cover || p.photos)[0] + '?w=300' }
+    : { title: p.name.split(' ')[0] + ' Matching Ottoman (Brand New, ' + p.color + ')', photo: '/public/bn/' + p.id + '-ott' };
+}
 async function recentOrders(days) {
   const [loads, purchases, picks, site, pidx, drops] = await Promise.all([getLoads(), getPurchases(), kget('bcd:soldPicks', {}).catch(() => ({})), siteCouches(false), kget('bcd:photos', {}).catch(() => ({})), getDrops().catch(() => [])]);
   const manual = await kget('bcd:manualSold', []).catch(() => []), hidden = new Set(await kget('bcd:soldHidden', []).catch(() => []));
@@ -1986,6 +1994,7 @@ async function recentOrders(days) {
     let title = '', photo = '', from = '';
     if (pick && pick.title) { title = pick.title; photo = pick.img || ''; from = 'picked'; }
     else if (l.drop) { title = l.drop.title; photo = (l.drop.photos || [])[0] ? dropPhotoUrl(l.drop.photos[0]) : ''; from = 'drops'; }
+    else if (l.couchTitle && bnSoldPop(l.couchTitle)) { const b = bnSoldPop(l.couchTitle); title = b.title; photo = b.photo; from = 'brandnew'; }
     else if (l.couchTitle) { const m = bestSiteMatch(l.couchTitle, drops.filter(d => (d.photos || []).length).map(d => ({ title: d.title, img: dropPhotoUrl(d.photos[0]) })).concat(site)); title = m ? m.title : l.couchTitle; photo = m && m.img ? m.img : ''; from = 'order'; }
     if (pick && pick.photo) { photo = `/public/justsold-photo/${pick.photo}?v=${pick.at}`; if (!title && c) { title = cleanCouchName(c.name); from = 'tracker'; } }
     else if (c && !photo) {
