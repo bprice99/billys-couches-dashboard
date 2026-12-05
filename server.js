@@ -4765,14 +4765,15 @@ app.post('/public/showing', async (req, res) => {
     const P = (k, v) => `<p><strong>${k}</strong></p><p>${shfEsc(v)}</p>`;
     const desc = P('Name:', name) + P('Phone Number:', fmtPhone(phone)) + P('How soon do you need a couch? :', soon) + (couch ? P('Coming to see:', couch.title) : '')
       + P('How did you find us? :', src) + (Object.keys(utm).length ? P('Ad:', Object.entries(utm).map(([k, v]) => k + ' ' + v).join(' · ')) : '') + '<p>Booked on the HQ showing form</p>';
-    const j = await sheetsBook({ title: `Showing for ${name}`, start: start.toISOString(), end: end.toISOString(), location: '126 E Orleans St, Pacific, MO 63069', desc });
+    const isBn = /Brand New/.test(couch ? couch.title : '') || utm.src === 'new';   // brand-new showing: tagged on the calendar + its own notification
+    const j = await sheetsBook({ title: `Showing for ${name}${isBn ? ' (Brand New)' : ''}`, start: start.toISOString(), end: end.toISOString(), location: '126 E Orleans St, Pacific, MO 63069', desc });
     const id = crypto.randomBytes(6).toString('hex');
     s.book[id] = { id, name, phone, soon, source: src, couch: couch ? couch.title : '', start: start.getTime(), eventId: j.eventId || '', created: Date.now(), utm };
     Object.keys(s.book).forEach(k => { if (s.book[k].start < Date.now() - 45 * 864e5) delete s.book[k]; });
     await kset(SHF_KEY, s); refreshGoogle().catch(() => {});
     const when = `${shfDay(date)} at ${slot.label}`;
     sendText(phone, `Hi ${first}! You're booked to see couches ${when} at our showroom, 126 E Orleans St, Pacific. Can't make it? Text Billy at (314) 899-7503. - Billy's Couches`).catch(() => {});
-    pushAll('New showing', `${name} · ${when}${couch ? ' · ' + couch.title : ''}`, '/?tab=sched', 'showing').catch(() => {});   // HQ app notification only, no text
+    pushAll(isBn ? '✨ New BRAND NEW showing' : 'New showing', `${name} · ${when}${couch ? ' · ' + couch.title : ''}${utm.src === 'new' ? ' · from the Brand New page' : ''}`, '/?tab=sched', 'showing').catch(() => {});   // HQ app notification only, no text
     res.json({ ok: true, when, first, couch: couch ? couch.title : '' });
   } catch (e) { console.log('Showing booking failed', e.message); res.status(500).json({ error: 'Could not book that time. Text Billy at (314) 899-7503.' }); }
 });
