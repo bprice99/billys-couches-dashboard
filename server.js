@@ -5047,9 +5047,10 @@ async function ssSweep() {
         if (hits.length === 1) { pick = bnTitle(hits[0]); label = hits[0].name.split(' ')[0] + ' sectional'; } else { pick = ''; label = 'Hazel or Ozark'; }
       }
       const first = x.first || 'there', hi = `Hey ${first}, thanks for coming out to the showroom!`;
+      const fd = 'https://billyscouches.com/firstdibs';
       const msg = label
-        ? `${hi} If the ${label} was the one, your order's ready here, just add your details (2 min): https://order.billyscouches.com/${pick ? '?couch=' + encodeURIComponent(pick) : ''} Delivery as soon as tomorrow. Questions? Just reply. - Billy`
-        : `${hi} Which couch caught your eye? Reply with the name and I'll send you a link with it ready to order. - Billy`;
+        ? `${hi} If the ${label} was the one, your order's ready here, just add your details (2 min): https://order.billyscouches.com/${pick ? '?couch=' + encodeURIComponent(pick) : ''} If it wasn't the right fit, get first dibs on our new inventory here: ${fd} - Billy`
+        : `${hi} Sorry nothing was the right fit this time. If you'd like first dibs on our new inventory, sign up here: ${fd} - Billy`;
       await sendText(x.phone, msg);
     }
   }
