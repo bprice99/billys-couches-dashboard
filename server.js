@@ -3748,6 +3748,8 @@ app.get('/scan/new', (req, res) => res.set('Cache-Control', 'no-cache').sendFile
 // Photo relay: a page opened from another site (e.g. Marketplace) fetches drop photos and posts them back to its opener.
 app.get('/public/relay', (req, res) => res.type('html').send(`<!doctype html><meta name=viewport content="width=device-width"><body style="font-family:sans-serif;padding:20px">Sending photos...<script>(async()=>{const ids=(new URLSearchParams(location.search).get('ids')||'').split(',').filter(x=>/^[a-f0-9]{8,40}$/.test(x));const out=[];for(const id of ids){const r=await fetch('/public/dphoto/'+id+'.jpg');if(r.ok)out.push({id,b:await r.blob()})}if(window.opener){window.opener.postMessage({bcRelay:out},'*');document.body.textContent='Sent '+out.length+' photos.';setTimeout(()=>window.close(),1500)}else document.body.textContent='Open this from the listing page.'})()<\/script>`));
 app.get('/brand-new', (req, res) => res.sendFile(path.join(__dirname, 'brandnew.html')));
+// Brand-new ad landing page (Hazel + Ozark) with the showing form built in (?src=new). Point the brand-new Meta ads here.
+app.get('/new-sectionals', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'newcouches.html')));
 app.get('/public/bn/:f', async (req, res) => { const f = req.params.f; if (!BN_PRODUCTS.some(p => p.photos.includes(f) || p.fitPhoto === f)) return res.sendStatus(404);
   const file = /^[hr]\d+$/.test(f) && fs.existsSync(path.join(__dirname, 'bn', 'x', f + '.jpg')) ? path.join(__dirname, 'bn', 'x', f + '.jpg') : path.join(__dirname, 'bn', f, 'image.png'), w = Number(req.query.w) || 0;
   res.set('Cache-Control', 'public, max-age=86400').set('Access-Control-Allow-Origin', '*');
@@ -4712,7 +4714,7 @@ async function shfDays(s, onlyDate) {
   const shows = (g.showings || []).filter(r => !/cancel/i.test(r[1] || '')).map(r => Date.parse(r[0]));
   Object.values(s.book).forEach(b => { if (!shows.some(t => Math.abs(t - b.start) < 60e3)) shows.push(b.start); });   // booked here but not on the calendar copy yet
   const out = [];
-  for (let i = 0; i < cfg.days; i++) {
+  for (let i = 0; i < Math.min(cfg.days, 4); i++) {   // bookable today + the next 3 days, never further out
     const date = jbAdd(today, i); if (onlyDate && date !== onlyDate) continue;
     const dow = new Date(date + 'T12:00:00Z').getUTCDay(), hrs = (cfg.special || {})[date] || cfg.hours[dow], day = { date, label: shfDay(date), slots: [] };
     out.push(day);
@@ -4758,8 +4760,8 @@ app.post('/public/showing', async (req, res) => {
     const start = ctAt(date, min), end = new Date(start.getTime() + s.cfg.slot * 60e3), name = `${first} ${last}`;
     SHF_CACHE.at = 0;
     const bnP = /^bn-/.test(b.couch || '') && BN_PRODUCTS.find(p => 'bn-' + p.id === b.couch);
-    const couch = bnP ? { title: bnP.name.replace(' 5-Piece Sectional', '') + ' (Brand New, ' + bnP.color + ')' } : (await getDrops().catch(() => [])).find(d => d.id === b.couch);
-    const utm = {}; ['fbcamp', 'fbsource', 'utm_adset', 'utm_ad', 'utm_source', 'utm_campaign'].forEach(k => { if (b[k]) utm[k] = clean(b[k], 120); });
+    const couch = b.couch === 'bn-both' ? { title: BN_PRODUCTS.map(p => p.name.replace(' 5-Piece Sectional', '')).join(' + ') + ' (Brand New)' } : bnP ? { title: bnP.name.replace(' 5-Piece Sectional', '') + ' (Brand New, ' + bnP.color + ')' } : (await getDrops().catch(() => [])).find(d => d.id === b.couch);
+    const utm = {}; ['fbcamp', 'fbsource', 'utm_adset', 'utm_ad', 'utm_source', 'utm_campaign', 'src'].forEach(k => { if (b[k]) utm[k] = clean(b[k], 120); });
     const P = (k, v) => `<p><strong>${k}</strong></p><p>${shfEsc(v)}</p>`;
     const desc = P('Name:', name) + P('Phone Number:', fmtPhone(phone)) + P('How soon do you need a couch? :', soon) + (couch ? P('Coming to see:', couch.title) : '')
       + P('How did you find us? :', src) + (Object.keys(utm).length ? P('Ad:', Object.entries(utm).map(([k, v]) => k + ' ' + v).join(' · ')) : '') + '<p>Booked on the HQ showing form</p>';
