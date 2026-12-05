@@ -3679,7 +3679,7 @@ app.post('/public/sched/:token', async (req, res) => {
     const days = await openSlots(o.type, o.token), day = days.find(d => d.date === date), slot = day && day.slots.find(s => s.win === win);
     if (!slot || slot.left < 1) return res.status(409).json({ error: 'That time just filled up. Please pick another.', days });
     const isDel = o.type === 'delivery', address = clean(b.address, 120), city = clean(b.city, 60), zip = clean(b.zip, 10).replace(/[^\d]/g, '');
-    if (isDel && (!address || !city || zip.length !== 5)) return res.status(400).json({ error: 'Add your full address and ZIP code.' });
+    if (!address || !city || zip.length !== 5) return res.status(400).json({ error: 'Add your full address and ZIP code.' });   // pickups too: the address goes on the pickup card
     const phone = String(b.phone || o.phone || '').replace(/\D/g, '').slice(-10) || o.phone;
     const email = clean(b.email, 160).toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ error: 'Enter a valid email address.' });
@@ -3689,13 +3689,13 @@ app.post('/public/sched/:token', async (req, res) => {
     const room = clean(b.room, 80), notes = clean(b.notes, 300), couch = o.couches.map(c => c.title).join(' + ');
     const allAdds = [...o.addons, ...extras];
     const holdDays = holdDaysFor(o, date), holdNew = Math.max(0, holdDays - (o.holdPaidDays || 0)), holdFee = holdNew * HOLD_RATE;
-    const desc = [`Phone Number:`, fmtPhone(phone), `Address:`, isDel ? `${address}, ${city}, MO, ${zip}` : 'Pickup at warehouse', `Pick up or Delivery? :`, isDel ? 'Delivery' : 'Pick up', '',
+    const desc = [`Phone Number:`, fmtPhone(phone), `Address:`, `${address}, ${city}, MO, ${zip}`, `Pick up or Delivery? :`, isDel ? 'Delivery' : 'Pick up', '',
       `Couch: ${couch}`, `Add-ons: ${allAdds.length ? allAdds.join(', ') : 'None'}`, room ? `Room: ${room}` : '', notes ? `Notes: ${notes}` : '',
       ...bnPickList((o.couches || []).map(c => c.title)),
       extrasNew.length ? `Added when scheduling: ${extrasNew.map(a => a.label).join(', ')} (paid by card link)` : '',
       holdDays ? `Holding fee: ${holdDays} day${holdDays > 1 ? 's' : ''} past the free ${HOLD_FREE_DAYS} ($${holdDays * HOLD_RATE})${holdFee ? ' - paid by card link' : ''}` : '',
       ...(o.couches || []).filter(c => c && c.photo).map((c, i, all) => all.length > 1 ? `Photo ${i + 1}: ${c.photo}` : `Photo: ${c.photo}`)].filter(x => x !== '').join('\n');
-    const row = [new Date().toLocaleDateString('en-US', { timeZone: 'America/Chicago' }), o.name, fmtPhone(phone), isDel ? address : '', isDel ? city : '', isDel ? zip : '', isDel ? 'Delivery' : 'Pickup', couch, allAdds.join(', '), `${date} ${winLabel(win)}`, o.from || 'Order app'];
+    const row = [new Date().toLocaleDateString('en-US', { timeZone: 'America/Chicago' }), o.name, fmtPhone(phone), address, city, zip, isDel ? 'Delivery' : 'Pickup', couch, allAdds.join(', '), `${date} ${winLabel(win)}`, o.from || 'Order app'];
     const j = await sheetsBook({ eventId: prev.eventId || '', title: `${isDel ? 'Delivery' : 'Pick up'} for ${o.name}${bnPickList((o.couches || []).map(c => c.title)).length ? ' (Brand New)' : ''}`, start: start.toISOString(), end: end.toISOString(),
       location: isDel ? `${address}, ${city}, MO ${zip}` : '126 E Orleans St, Pacific, MO 63069', desc, photo: (o.couches[0] && o.couches[0].photo) || '', photoName: (couch || 'couch').replace(/[^\w -]/g, '').slice(0, 60) + '.jpg', row: JSON.stringify(row) });
     // Card link for anything they added now (couch + tax + 3% card fee), made by the order proxy like the team app does.
