@@ -2990,6 +2990,29 @@ app.post('/public/firstdibs-phone', express.text({ type: '*/*', limit: '4kb' }),
     res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: 'failed' }); }
 });
+// Site-wide First Dibs popup (just-sold.js): email goes to the same First Dibs sheet script as /firstdibs;
+// an optional phone also joins Warm Leads for 30 days. Tagged "(popup)" + the page so you can see which pages bring signups.
+app.options('/public/fd-signup', (req, res) => { dropCors(res); res.setHeader('Access-Control-Allow-Headers', 'Content-Type'); res.sendStatus(204); });
+app.post('/public/fd-signup', express.text({ type: '*/*', limit: '4kb' }), async (req, res) => {
+  dropCors(res);
+  try {
+    let b = req.body || {}; if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = {}; } }
+    if (b.bc_hp_fld) return res.json({ ok: true });                      // honeypot filled = bot
+    const email = clean(b.email, 120).toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'email' });
+    const phone = b.phone ? tmPhone(b.phone) : ''; if (b.phone && !phone) return res.status(400).json({ error: 'phone' });
+    const page = clean(b.page, 60) || '/';
+    const url = await firstDibsScriptUrl(); if (!url) return res.status(500).json({ error: 'failed' });
+    const body = new URLSearchParams({ email, page: page + ' (popup)', website: '', t: String(Math.max(9000, Number(b.t) || 0)) });
+    if (phone) { body.set('phone', phone.slice(1)); body.set('smsOk', '1'); }
+    await fetch(url, { method: 'POST', body });
+    if (phone) {
+      const L = (await kget(FD_PHONES, [])) || [], old = L.find(x => x.phone === phone);
+      if (old) { old.at = Date.now(); old.email = email; } else L.push({ phone, email, name: '', at: Date.now(), src: 'popup' });
+      await kset(FD_PHONES, L.slice(-3000)); setTimeout(() => syncWarmLeads().catch(() => {}), 5000);
+    }
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: 'failed' }); }
+});
 async function syncWarmLeads() {
   if (warmSyncing || !CFG.API) return; warmSyncing = true;
   try {
