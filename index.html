@@ -886,7 +886,7 @@ function parse(d){
     else if (/no.?show/i.test(t) || color === '8') status = 'No-show';
     else if (color === '2' || color === '10') status = 'Bought';
     else if (at > new Date()) status = 'Upcoming';
-    const name = t.replace(/\(.*?\)/g, '').replace(/^\s*showing\s*(for)?\s*/i, '').trim() || '—';
+    const name = t.replace(/\(.*?\)/g, '').replace(/^\s*(🔑\s*)?(self[- ]guided\s*)?showing\s*(for)?\s*/i, '').trim() || '—';
     return { at, date: new Date(at.getFullYear(), at.getMonth(), at.getDate()), name, status, reason, phone: phone || '', bn: /\(brand new\)/i.test(t) };
   }).filter(x => !isNaN(x.at));
 
