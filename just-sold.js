@@ -1,7 +1,7 @@
 // Billy's Couches – "Just sold" pop-ups. Served from Billy's HQ; edit here, no Squarespace changes needed.
 (function(){
   if (document.getElementById('bc-sold')) return;
-  var st = document.createElement('style'); st.textContent = "#bc-sold{box-sizing:border-box;position:fixed;left:16px;bottom:16px;z-index:9999;max-width:340px;width:calc(100% - 32px);\n    display:flex;gap:12px;align-items:center;background:#fff;color:#1A1716;border:2px solid #1A1716;border-radius:16px;\n    padding:12px 38px 12px 12px;box-shadow:0 12px 30px rgba(0,0,0,.18);font-family:inherit;line-height:1.3;\n    transform:translateY(140%);opacity:0;transition:transform .45s cubic-bezier(.2,.9,.3,1.2),opacity .3s;pointer-events:none}\n  #bc-sold.on{transform:none;opacity:1;pointer-events:auto}\n  #bc-sold .ic{flex:none;width:56px;height:56px;overflow:hidden;border-radius:12px;background:#A5504A;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px}\n  #bc-sold .ic img{width:100%;height:100%;object-fit:cover;display:block}\n  #bc-sold .t1{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#A5504A}\n  #bc-sold .t2{font-size:15px;font-weight:700;margin:2px 0}\n  #bc-sold .t3{font-size:12.5px;color:#6B625C}\n  #bc-sold .t3 a{color:#A5504A;font-weight:700;text-decoration:underline}\n  #bc-sold .x{position:absolute;top:6px;right:8px;border:0;background:none;font-size:20px;line-height:1;color:#6B625C;cursor:pointer;padding:4px}\n  @media (max-width:640px){#bc-sold{left:10px;bottom:10px;width:calc(100% - 20px);max-width:none}}"; document.head.appendChild(st);
+  var st = document.createElement('style'); st.textContent = "#bc-sold{box-sizing:border-box;position:fixed;left:16px;bottom:16px;z-index:9999;max-width:340px;width:calc(100% - 32px);\n    display:flex;gap:12px;align-items:center;background:#fff;color:#1A1716;border:2px solid #1A1716;border-radius:16px;\n    padding:12px 38px 12px 12px;box-shadow:0 12px 30px rgba(0,0,0,.18);font-family:inherit;line-height:1.3;\n    transform:translateY(140%);opacity:0;transition:transform .45s cubic-bezier(.2,.9,.3,1.2),opacity .3s,bottom .25s;pointer-events:none}\n  #bc-sold.on{transform:none;opacity:1;pointer-events:auto}\n  #bc-sold .ic{flex:none;width:56px;height:56px;overflow:hidden;border-radius:12px;background:#A5504A;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px}\n  #bc-sold .ic img{width:100%;height:100%;object-fit:cover;display:block}\n  #bc-sold .t1{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#A5504A}\n  #bc-sold .t2{font-size:15px;font-weight:700;margin:2px 0}\n  #bc-sold .t3{font-size:12.5px;color:#6B625C}\n  #bc-sold .t3 a{color:#A5504A;font-weight:700;text-decoration:underline}\n  #bc-sold .x{position:absolute;top:6px;right:8px;border:0;background:none;font-size:20px;line-height:1;color:#6B625C;cursor:pointer;padding:4px}\n  @media (max-width:640px){#bc-sold{left:10px;bottom:10px;width:calc(100% - 20px);max-width:none}}"; document.head.appendChild(st);
   var w = document.createElement('div'); w.innerHTML = "<div id=\"bc-sold\" role=\"status\" aria-live=\"polite\">\n  <div class=\"ic\" id=\"bc-sold-i\">&#128715;</div>\n  <div><div class=\"t1\" id=\"bc-sold-h\">Just sold</div><div class=\"t2\" id=\"bc-sold-t\"></div><div class=\"t3\" id=\"bc-sold-s\"></div></div>\n  <button class=\"x\" id=\"bc-sold-x\" aria-label=\"Close\">&times;</button>\n</div>"; document.body.appendChild(w.firstElementChild);
 })();
 (function(){
@@ -36,9 +36,10 @@
       var els = document.body.getElementsByTagName('*');
       for (var k = 0; k < els.length; k++) {
         var el = els[k]; if (el === box || box.contains(el)) continue;
-        var cs = getComputedStyle(el); if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden' || cs.bottom === 'auto') continue;
-        var h = el.offsetHeight, bot = parseFloat(cs.bottom) || 0;
-        if (h > 0 && h < vh * 0.4 && el.offsetWidth > vw * 0.5 && bot < 60) need = Math.max(need, h + bot);
+        var cs = getComputedStyle(el); if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden' || cs.bottom === 'auto' || +cs.opacity === 0) continue;
+        var h = el.offsetHeight, r = el.getBoundingClientRect();
+        // Only lift for a bar that's actually on screen right now (a hidden one that slides in later moves it up on scroll).
+        if (h > 0 && h < vh * 0.4 && el.offsetWidth > vw * 0.5 && r.top < vh - 4 && r.bottom > vh - 80) need = Math.max(need, vh - r.top);
       }
       box.style.bottom = (need ? need + 10 : (vw <= 640 ? 10 : 16)) + 'px';
     }
@@ -58,6 +59,7 @@
       lift(); box.classList.add('on');
       timer = setTimeout(function(){ box.classList.remove('on'); timer = setTimeout(show, GAP); }, SHOW_FOR);
     }
+    var lq = 0; addEventListener('scroll', function(){ if (lq || !box.classList.contains('on')) return; lq = setTimeout(function(){ lq = 0; lift(); }, 250); }, { passive: true });
     document.getElementById('bc-sold-x').onclick = function(){ clearTimeout(timer); box.classList.remove('on'); try { sessionStorage.setItem('bcSoldOff', '1'); } catch (e) {} };
     setTimeout(show, FIRST_DELAY);
   }).catch(function(){});
