@@ -3034,7 +3034,7 @@ async function syncWarmLeads() {
     const rows = (g.showings || []).map(([iso, title, color, phone]) => {
       const t = String(title || ''), at = new Date(iso).getTime();
       const status = /cancel/i.test(t) ? 'canceled' : (/no.?show/i.test(t) || color === '8') ? 'noshow' : (color === '2' || color === '10') ? 'bought' : at > now ? 'upcoming' : 'showed';
-      return { at, status, phone: tmPhone(phone), name: t.replace(/\(.*?\)/g, '').replace(/^\s*showing\s*(for)?\s*/i, '').trim() };
+      return { at, status, phone: tmPhone(phone), name: t.replace(/\(.*?\)/g, '').replace(/^\s*(🔑\s*)?(self[- ]guided\s*)?showing\s*(for)?\s*/i, '').trim() };
     }).filter(x => x.phone && !isNaN(x.at));
     const buyers = new Set(rows.filter(x => x.status === 'bought').map(x => x.phone));
     try { Object.values(await getSched()).forEach(o => { const p = tmPhone(o.phone); if (p) buyers.add(p); }); } catch {}
@@ -3088,7 +3088,7 @@ app.get('/public/today-showings', async (req, res) => {
   try {
     const g = await google(false), today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
     const list = (g.showings || []).filter(r => new Date(r[0]).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }) === today && !/cancel/i.test(r[1] || ''))
-      .map(([iso, title, , phone]) => ({ at: iso, name: String(title || '').replace(/\(.*?\)/g, '').replace(/^\s*showing\s*(for)?\s*/i, '').trim(), phone: phone || '' }))
+      .map(([iso, title, , phone]) => ({ at: iso, name: String(title || '').replace(/\(.*?\)/g, '').replace(/^\s*(🔑\s*)?(self[- ]guided\s*)?showing\s*(for)?\s*/i, '').trim(), phone: phone || '' }))
       .filter(x => x.name).sort((a, b) => a.at.localeCompare(b.at));
     res.json({ ok: true, showings: list });
   } catch (e) { res.status(500).json({ error: e.message }); }
@@ -3506,7 +3506,7 @@ async function noShowTexts() {
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }); let changed = false;
   for (const r of rows) {
     const k = key(r), t = Date.parse(r[0]); if (sent.includes(k) || !t || t > now || now - t > 2 * 864e5) continue;
-    const raw = String(r[1] || '').replace(/\(.*?\)/g, '').replace(/^\s*showing\s*(for)?\s*/i, '').trim().split(/\s+/)[0] || '';
+    const raw = String(r[1] || '').replace(/\(.*?\)/g, '').replace(/^\s*(🔑\s*)?(self[- ]guided\s*)?showing\s*(for)?\s*/i, '').trim().split(/\s+/)[0] || '';
     const name = raw && /^[a-z'-]+$/i.test(raw) ? raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase() : 'there';
     const when = new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }) === today ? 'today' : 'yesterday';
     const ok = await sendText(r[3], `Hi ${name}, it's Billy with Billy's Couches. Looks like we missed you at the showroom ${when}, no worries! Want to pick another time to come check them out? You can grab a new time here: billyscouches.com/visitshowroom`);
@@ -5018,6 +5018,15 @@ async function ssSweep() {
     if (x.canceled || now < x.start - 15 * 60e3 || now > x.start + 90 * 60e3) continue;
     x.codeSent = now; ch = true;
     await sendText(x.phone, `Your door code: ${code} 🔑 Enter it on the keypad at the front door, 126 E Orleans St, Pacific. On your way out, press the middle lock button. Enjoy, and call or text me anytime at (314) 899-7503. - Billy`);
+  }
+  // Team calendar: the showing's title gets "🔑 Self-Guided" in front, so everyone sees nobody needs to host it.
+  if (CFG.API) for (const x of l) {
+    if (x.calStart !== x.start) { x.calStart = x.start; x.calTries = 0; }   // moved: check the new time
+    if (x.canceled || x.calAt === x.start || (x.calTries || 0) >= 6 || x.start < now - 30 * 60e3) continue;
+    try { const u = new URL(CFG.API); Object.entries({ key: CFG.KEY, action: 'selfshow', start: new Date(x.start).toISOString(), phone: x.phone }).forEach(([k, v]) => u.searchParams.set(k, v));
+      const j = await (await fetch(u)).json(); x.calTries = (x.calTries || 0) + 1; ch = true;
+      if (j.found) { x.calAt = x.start; refreshGoogle().catch(() => {}); } }
+    catch (e) { x.calTries = (x.calTries || 0) + 1; ch = true; }
   }
   // 45 min after: check in (thanks + how to buy, or rebook if they couldn't make it). Skipped if they already bought.
   const pend = l.some(x => x.codeSent && !x.followSent) ? await getPending().catch(() => []) : [];
