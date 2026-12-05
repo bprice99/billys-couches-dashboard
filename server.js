@@ -2946,7 +2946,7 @@ app.get('/public/orderable', async (req, res) => {
     const list = (await getDrops()).filter(d => d.status === 'live' || d.status === 'emailed');
     // Brand-new sectionals (once they've landed) + their matching ottomans, so the in-store scan page can send people here to buy.
     let bn = []; if (bnLive()) { const st = await bnGet(); BN_PRODUCTS.filter(p => bnCount(st, p.id) < p.units).forEach(p => { const photo = 'https://hq.billyscouches.com' + bnPhoto(p.photos[0]);
-      bn.push({ id: 'bn-' + p.id, title: bnTitle(p), price: p.price, retail: 0, photo }); if (p.ottoman) bn.push({ id: 'bn-' + p.id + '-ott', title: bnOttTitle(p), price: p.ottoman, retail: 0, photo }); }); }
+      bn.push({ id: 'bn-' + p.id, title: bnTitle(p), price: p.price, retail: 0, photo }); if (p.ottoman) bn.push({ id: 'bn-' + p.id + '-ott', title: bnOttTitle(p), price: p.ottoman, retail: 0, photo: BN_OTT[p.id] ? 'https://hq.billyscouches.com/public/bn/' + p.id + '-ott' : photo }); }); }
     res.set('Cache-Control', 'public, max-age=30').json({ ok: true, couches: bn.concat(list.map(d => ({ id: d.id, title: d.title, ...(req.query.sale === '1' ? bfPrice(d) : { price: d.price }), retail: d.retail || 0, photo: (d.photos || [])[0] ? dropPhotoUrl(d.photos[0]) : '' }))) });
   } catch (e) { res.status(500).json({ error: 'unavailable' }); }
 });
@@ -3769,6 +3769,18 @@ const bnGet = () => kget(BN_KEY, { res: [] });
 const bnLive = () => Date.now() >= BN_LAUNCH;
 const bnCount = (st, id) => (st.res || []).filter(r => r.item === id && (r.status === 'paid' || r.status === 'landed' || r.status === 'done')).length;
 const bnPhoto = f => /^https?:/.test(f) ? f : '/public/bn/' + f;
+// Ottoman-only pictures for the order apps: cropped from a store photo (photo, left, top, width, height as fractions).
+const BN_OTT = { harmont: ['h7', .3375, .5, .525, .5], ryker: ['r10', .10625, .41667, .525, .5] };
+app.get('/public/bn/:id-ott', async (req, res, next) => { const c = BN_OTT[req.params.id]; if (!c) return next();
+  res.set('Cache-Control', 'public, max-age=86400').set('Access-Control-Allow-Origin', '*');
+  const src = path.join(__dirname, 'bn', 'x', c[0] + '.jpg');
+  try { const tk = 'bnott:' + req.params.id; let buf = THUMBS.get(tk);
+    if (!buf) { if (!sharp) return res.sendFile(src);
+      const { data, info } = await sharp(await fs.promises.readFile(src)).rotate().toBuffer({ resolveWithObject: true });
+      buf = await sharp(data).extract({ left: Math.round(c[1] * info.width), top: Math.round(c[2] * info.height), width: Math.round(c[3] * info.width), height: Math.round(c[4] * info.height) }).resize(800).jpeg({ quality: 84 }).toBuffer();
+      THUMBS.set(tk, buf); }
+    res.type('image/jpeg').send(buf);
+  } catch (e) { res.sendFile(src); } });
 // How brand-new couches are named in the order app (newscan.html builds the same names to pre-pick them).
 const bnTitle = p => p.name + ' (Brand New, ' + p.color + ')', bnOttTitle = p => p.name.split(' ')[0] + ' Matching Ottoman (Brand New, ' + p.color + ')';
 // Brand-new pick list for the delivery / pickup calendar event: which storage unit, what the box tags say, and a piece checklist.
