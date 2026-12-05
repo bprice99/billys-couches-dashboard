@@ -188,12 +188,13 @@
     + '.bci-seg button{border:0;background:transparent;border-radius:999px;padding:11px 28px;font:inherit;font-weight:700;font-size:16px;line-height:1.15;color:#6b5d54;cursor:pointer;transition:background .15s,color .15s;-webkit-tap-highlight-color:transparent}'
     + '.bci-seg button small{display:block;font-size:11.5px;font-weight:600;opacity:.75;margin-top:2px}'
     + '.bci-seg button.on{background:#1f1a17;color:#fff;box-shadow:0 4px 12px rgba(31,26,23,.25)}'
+    + '.bci-seg button{position:relative}.bci-seg .bci-nw{position:absolute;top:-9px;right:6px;background:#2e7d4f;color:#fff;font-size:10px;font-weight:800;letter-spacing:.06em;padding:3px 8px;border-radius:999px;box-shadow:0 2px 6px rgba(46,125,79,.35);animation:bciPl 1.8s infinite}@keyframes bciPl{70%{box-shadow:0 0 0 7px rgba(46,125,79,0)}100%{box-shadow:0 0 0 0 rgba(46,125,79,0)}}'
     + '@media(max-width:600px){.bci-seg button{padding:10px 20px;font-size:15px}}'
     + '.bci-pane{animation:bciIn .18s ease-out}@keyframes bciIn{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion:reduce){.bci-pane{animation:none}}'
     + '#bc-new iframe{display:block;width:100%;border:0;min-height:900px}';
   document.head.appendChild(segCss);
   var seg = document.createElement('div'); seg.className = 'bci-seg';
-  seg.innerHTML = '<div role="tablist"><button type="button" role="tab" data-t="used" class="on">Like New<small>Up to 50% off retail</small></button><button type="button" role="tab" data-t="new">Brand New<small>Reserve before Dec 4</small></button></div>';
+  seg.innerHTML = '<div role="tablist"><button type="button" role="tab" data-t="used" class="on">Like New<small>Up to 50% off retail</small></button><button type="button" role="tab" data-t="new"><span class="bci-nw">JUST LANDED</span>Brand New<small>In stock now</small></button></div>';
   root.parentNode.insertBefore(seg, root);
   var nw = document.createElement('div'); nw.id = 'bc-new'; nw.style.display = 'none';
   root.parentNode.insertBefore(nw, root.nextSibling);
