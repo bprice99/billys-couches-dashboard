@@ -887,7 +887,7 @@ function parse(d){
     else if (color === '2' || color === '10') status = 'Bought';
     else if (at > new Date()) status = 'Upcoming';
     const name = t.replace(/\(.*?\)/g, '').replace(/^\s*showing\s*(for)?\s*/i, '').trim() || '—';
-    return { at, date: new Date(at.getFullYear(), at.getMonth(), at.getDate()), name, status, reason, phone: phone || '' };
+    return { at, date: new Date(at.getFullYear(), at.getMonth(), at.getDate()), name, status, reason, phone: phone || '', bn: /\(brand new\)/i.test(t) };
   }).filter(x => !isNaN(x.at));
 
   const loads = (d.loads || []).map(l => ({ ...l, arrived: toDate(l.date), units: l.units.map(u => ({ ...u, sold: toDate(u.soldDate) })) })).filter(l => l.arrived);
@@ -1555,7 +1555,7 @@ function renderShowings(){
   const sms = (x, body, label) => `<a class="btn sm txt" href="sms:+1${x.phone}?&body=${encodeURIComponent(body)}">${label}</a>`;
   const txtBtn = x => x.phone ? '<div class="txts">' + (x.status === 'Upcoming' ? sms(x, shIntro(x), 'Intro') : '') + (x.status === 'Upcoming' && SELF[selfKey(x.phone, x.at.getTime())] ? '' : sms(x, x.status === 'Bought' ? 'I wanted to check in. Is the couch a good fit?' : shText(x), x.status === 'Upcoming' ? 'Confirm' : 'Text')) + (x.status === 'Upcoming' ? sms(x, "Sounds good. Here's what you can expect on the floor: https://billyscouches.com/currentinventory", 'Inventory') + selfBtn(x) : '') + '</div>' : '<span class="empty" style="font-size:12px">No #</span>';
   const rows = list.concat(RAW.showings.filter(x => x.status === 'Upcoming' && !list.includes(x))).sort((a, b2) => b2.at - a.at);   // upcoming always listed, any range
-  $('shTbl').innerHTML = rows.length ? rows.map(x => `<div class="shr"><div class="shh"><b>${x.at.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})} &middot; ${x.at.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</b><span class="pill ${pc[x.status]}">${x.status === 'Showed' ? 'Showed, no buy' : x.status}</span></div><div style="font-size:14px;margin-top:2px">${esc(x.name)}${x.reason ? ` <span style="font-size:12.5px;color:var(--muted)">&middot; ${esc(x.reason)}</span>` : ''}</div>${txtBtn(x)}</div>`).join('')
+  $('shTbl').innerHTML = rows.length ? rows.map(x => `<div class="shr"><div class="shh"><b>${x.at.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})} &middot; ${x.at.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</b><span class="pill ${pc[x.status]}">${x.status === 'Showed' ? 'Showed, no buy' : x.status}</span></div><div style="font-size:14px;margin-top:2px">${esc(x.name)}${x.bn ? ' <span class="pill" style="background:#e3efe6;color:#1f5c38;font-size:11px">✨ Brand New</span>' : ''}${x.reason ? ` <span style="font-size:12.5px;color:var(--muted)">&middot; ${esc(x.reason)}</span>` : ''}</div>${txtBtn(x)}</div>`).join('')
     : `<p class="empty">${RAW.showingsError ? 'Could not read the calendar: ' + esc(RAW.showingsError) : 'No showings on the calendar in this range.'}</p>`;
 }
 
