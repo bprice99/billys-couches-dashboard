@@ -3221,7 +3221,9 @@ app.get('/api/pending/:ref/snapinv', async (req, res) => {
     const o = (await getPending()).find(x => x.ref === String(req.params.ref)); if (!o) return res.status(404).json({ error: 'Order not found' });
     const drops = await getDrops(), items = o.items || [], couches = Math.round(items.reduce((t, i) => t + (+i.price || 0), 0) * 100) / 100;
     const delivery = +o.delivery || 0, total = Math.round((couches + delivery) * 100) / 100;
-    const desc = items.map(i => { const d = drops.find(y => y.id === i.dropId) || {}, g = { A: 'Like-new', B: 'Excellent', C: 'Good' }[d.grade] || 'Like-new';
+    const desc = items.map(i => { const bp = BN_PRODUCTS.find(p => normT(bnTitle(p)) === normT(i.title) || normT(bnOttTitle(p)) === normT(i.title));
+      if (bp) return /ottoman/i.test(i.title) ? `Brand new, never used. Matching ottoman, ${bp.color}, 43 x 43 x 19 in` : `Brand new, never used. ${bp.name}, ${bp.color}. Corner wedge, 2 armless, left-arm and right-arm pieces. Throw pillows included`;
+      const d = drops.find(y => y.id === i.dropId) || {}, g = { A: 'Like-new', B: 'Excellent', C: 'Good' }[d.grade] || 'Like-new';
       return [g + ' condition, inspected and cleaned', ...(d.details || []).slice(0, 3).map(x => String(x).replace(/^[•\-\s]+/, '')), d.dimensions ? 'Size: ' + d.dimensions : ''].filter(Boolean).join('. '); }).join(' | ');
     let tax = null, rate = null, taxErr = '';
     try { const r = await fetch(SCHED_PROXY + '/calculate-tax', { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -3656,11 +3658,12 @@ app.post('/public/sched/:token', async (req, res) => {
     const holdDays = holdDaysFor(o, date), holdNew = Math.max(0, holdDays - (o.holdPaidDays || 0)), holdFee = holdNew * HOLD_RATE;
     const desc = [`Phone Number:`, fmtPhone(phone), `Address:`, isDel ? `${address}, ${city}, MO, ${zip}` : 'Pickup at warehouse', `Pick up or Delivery? :`, isDel ? 'Delivery' : 'Pick up', '',
       `Couch: ${couch}`, `Add-ons: ${allAdds.length ? allAdds.join(', ') : 'None'}`, room ? `Room: ${room}` : '', notes ? `Notes: ${notes}` : '',
+      ...bnPickList((o.couches || []).map(c => c.title)),
       extrasNew.length ? `Added when scheduling: ${extrasNew.map(a => a.label).join(', ')} (paid by card link)` : '',
       holdDays ? `Holding fee: ${holdDays} day${holdDays > 1 ? 's' : ''} past the free ${HOLD_FREE_DAYS} ($${holdDays * HOLD_RATE})${holdFee ? ' - paid by card link' : ''}` : '',
       ...(o.couches || []).filter(c => c && c.photo).map((c, i, all) => all.length > 1 ? `Photo ${i + 1}: ${c.photo}` : `Photo: ${c.photo}`)].filter(x => x !== '').join('\n');
     const row = [new Date().toLocaleDateString('en-US', { timeZone: 'America/Chicago' }), o.name, fmtPhone(phone), isDel ? address : '', isDel ? city : '', isDel ? zip : '', isDel ? 'Delivery' : 'Pickup', couch, allAdds.join(', '), `${date} ${winLabel(win)}`, o.from || 'Order app'];
-    const j = await sheetsBook({ eventId: prev.eventId || '', title: `${isDel ? 'Delivery' : 'Pick up'} for ${o.name}`, start: start.toISOString(), end: end.toISOString(),
+    const j = await sheetsBook({ eventId: prev.eventId || '', title: `${isDel ? 'Delivery' : 'Pick up'} for ${o.name}${bnPickList((o.couches || []).map(c => c.title)).length ? ' (Brand New)' : ''}`, start: start.toISOString(), end: end.toISOString(),
       location: isDel ? `${address}, ${city}, MO ${zip}` : '126 E Orleans St, Pacific, MO 63069', desc, photo: (o.couches[0] && o.couches[0].photo) || '', photoName: (couch || 'couch').replace(/[^\w -]/g, '').slice(0, 60) + '.jpg', row: JSON.stringify(row) });
     // Card link for anything they added now (couch + tax + 3% card fee), made by the order proxy like the team app does.
     let payUrl = '', due = 0;
@@ -3744,6 +3747,22 @@ const bnCount = (st, id) => (st.res || []).filter(r => r.item === id && (r.statu
 const bnPhoto = f => /^https?:/.test(f) ? f : '/public/bn/' + f;
 // How brand-new couches are named in the order app (newscan.html builds the same names to pre-pick them).
 const bnTitle = p => p.name + ' (Brand New, ' + p.color + ')', bnOttTitle = p => p.name.split(' ')[0] + ' Matching Ottoman (Brand New, ' + p.color + ')';
+// Brand-new pick list for the delivery / pickup calendar event: which storage unit, what the box tags say, and a piece checklist.
+// The plastic on every piece is tagged with the factory name (Harmont = our Hazel, Ryker = our Ozark).
+const BN_PICK = { harmont: { tag: 'HARMONT', unit: 37 }, ryker: { tag: 'RYKER', unit: 34 } };
+function bnPickList(titles){
+  const L = [], T = (titles || []).map(t => normT(t));
+  BN_PRODUCTS.forEach(p => { const k = BN_PICK[p.id]; if (!k) return;
+    const nm = p.name.split(' ')[0].toLowerCase(), mine = t => t.includes('brand new') && t.startsWith(nm);   // matches the order app and website order titles
+    const nSec = T.filter(t => mine(t) && !t.includes('ottoman')).length, nOtt = T.filter(t => mine(t) && t.includes('ottoman')).length; if (!nSec && !nOtt) return;
+    const short = nm.toUpperCase();
+    L.push('', `PICK LIST: ${short} (BRAND NEW) - Storage Unit ${k.unit}`, `Every piece's plastic tag says ${k.tag} (${k.tag} = ${short}). Check each tag before it goes on the truck.`);
+    if (nSec) L.push(`[ ] ${nSec} x WEDGE (corner)`, `[ ] ${nSec * 2} x ARMLESS CHAIR`, `[ ] ${nSec} x LSF CHAIR (left arm)`, `[ ] ${nSec} x RSF CHAIR (right arm)`, `[ ] Throw pillows (included)`);
+    L.push(nOtt ? `[ ] ${nOtt} x OTTOMAN (paid add-on)` : 'NO ottoman on this order. Leave it in the unit.');
+    L.push(`Total: ${nSec * 5 + nOtt} piece${nSec * 5 + nOtt === 1 ? '' : 's'}`);
+  });
+  return L;
+}
 app.get('/scan/new', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'newscan.html')));
 // Photo relay: a page opened from another site (e.g. Marketplace) fetches drop photos and posts them back to its opener.
 app.get('/public/relay', (req, res) => res.type('html').send(`<!doctype html><meta name=viewport content="width=device-width"><body style="font-family:sans-serif;padding:20px">Sending photos...<script>(async()=>{const ids=(new URLSearchParams(location.search).get('ids')||'').split(',').filter(x=>/^[a-f0-9]{8,40}$/.test(x));const out=[];for(const id of ids){const r=await fetch('/public/dphoto/'+id+'.jpg');if(r.ok)out.push({id,b:await r.blob()})}if(window.opener){window.opener.postMessage({bcRelay:out},'*');document.body.textContent='Sent '+out.length+' photos.';setTimeout(()=>window.close(),1500)}else document.body.textContent='Open this from the listing page.'})()<\/script>`));
