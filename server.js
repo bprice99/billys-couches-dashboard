@@ -2076,6 +2076,13 @@ app.get('/public/sale-photo/:t', async (req, res) => {
 // Photos uploaded in HQ are stored as bcd:dphoto:<id> and served publicly so emails and the website can show them.
 const DROP_STATUS = ['draft', 'emailed', 'live', 'held', 'sold', 'hidden'];
 const PUBLIC_BASE = (process.env.PUBLIC_BASE_URL || 'https://hq.billyscouches.com').trim().replace(/\/$/, '');
+// Small, fast copies of photos (?w=300) for pages that show thumbnails. Kept in memory, at most 400.
+const THUMBS = new Map();
+async function thumbOf(key, buf, w){
+  if (!sharp) return null; w = Math.max(120, Math.min(1200, Math.round(w)));
+  try { const t = await sharp(buf).rotate().resize({ width: w, withoutEnlargement: true }).jpeg({ quality: 78, mozjpeg: true }).toBuffer();
+    THUMBS.set(key, t); if (THUMBS.size > 400) THUMBS.delete(THUMBS.keys().next().value); return t; } catch (e) { return null; }
+}
 const dropPhotoUrl = ph => /^https?:/.test(ph) ? ph : `${PUBLIC_BASE}/public/dphoto/${ph}.jpg`;
 const getDrops = () => kget('bcd:drops', []);
 const setDrops = list => kset('bcd:drops', list);
@@ -2308,8 +2315,12 @@ function dropCors(res) { res.setHeader('Access-Control-Allow-Origin', '*'); }
 app.get('/public/dphoto/:id', async (req, res) => {
   try {
     const id = String(req.params.id).replace(/\.jpg$/, '').replace(/[^a-f0-9]/g, '');
+    const w = Number(req.query.w) || 0, tk = id + ':' + w;
+    if (w && THUMBS.has(tk)) { dropCors(res); return res.set('Cache-Control', 'public, max-age=604800, immutable').type('image/jpeg').send(THUMBS.get(tk)); }
     const m = String(await kget('bcd:dphoto:' + id, '')).match(/^data:(image\/\w+);base64,(.+)$/); if (!m) return res.sendStatus(404);
-    dropCors(res); res.set('Cache-Control', 'public, max-age=604800, immutable').type(m[1]).send(Buffer.from(m[2], 'base64'));
+    dropCors(res); res.set('Cache-Control', 'public, max-age=604800, immutable');
+    if (w) { const t = await thumbOf(tk, Buffer.from(m[2], 'base64'), w); if (t) return res.type('image/jpeg').send(t); }
+    res.type(m[1]).send(Buffer.from(m[2], 'base64'));
   } catch (e) { res.sendStatus(404); }
 });
 // ===================== AUTO "SOLD" INSTAGRAM STORY (one per couch) =====================
@@ -3737,8 +3748,11 @@ app.get('/scan/new', (req, res) => res.set('Cache-Control', 'no-cache').sendFile
 // Photo relay: a page opened from another site (e.g. Marketplace) fetches drop photos and posts them back to its opener.
 app.get('/public/relay', (req, res) => res.type('html').send(`<!doctype html><meta name=viewport content="width=device-width"><body style="font-family:sans-serif;padding:20px">Sending photos...<script>(async()=>{const ids=(new URLSearchParams(location.search).get('ids')||'').split(',').filter(x=>/^[a-f0-9]{8,40}$/.test(x));const out=[];for(const id of ids){const r=await fetch('/public/dphoto/'+id+'.jpg');if(r.ok)out.push({id,b:await r.blob()})}if(window.opener){window.opener.postMessage({bcRelay:out},'*');document.body.textContent='Sent '+out.length+' photos.';setTimeout(()=>window.close(),1500)}else document.body.textContent='Open this from the listing page.'})()<\/script>`));
 app.get('/brand-new', (req, res) => res.sendFile(path.join(__dirname, 'brandnew.html')));
-app.get('/public/bn/:f', (req, res) => { const f = req.params.f; if (!BN_PRODUCTS.some(p => p.photos.includes(f) || p.fitPhoto === f)) return res.sendStatus(404);
-  res.set('Cache-Control', 'public, max-age=86400').set('Access-Control-Allow-Origin', '*').sendFile((/^[hr]\d+$/.test(f) && fs.existsSync(path.join(__dirname, 'bn', 'x', f + '.jpg')) ? path.join(__dirname, 'bn', 'x', f + '.jpg') : path.join(__dirname, 'bn', f, 'image.png'))); });
+app.get('/public/bn/:f', async (req, res) => { const f = req.params.f; if (!BN_PRODUCTS.some(p => p.photos.includes(f) || p.fitPhoto === f)) return res.sendStatus(404);
+  const file = /^[hr]\d+$/.test(f) && fs.existsSync(path.join(__dirname, 'bn', 'x', f + '.jpg')) ? path.join(__dirname, 'bn', 'x', f + '.jpg') : path.join(__dirname, 'bn', f, 'image.png'), w = Number(req.query.w) || 0;
+  res.set('Cache-Control', 'public, max-age=86400').set('Access-Control-Allow-Origin', '*');
+  if (w) { const tk = 'bn:' + f + ':' + w, t = THUMBS.get(tk) || await thumbOf(tk, await fs.promises.readFile(file), w); if (t) return res.type('image/jpeg').send(t); }
+  res.sendFile(file); });
 app.get('/public/brand-new', async (req, res) => {
   dropCors(res);
   try { const st = await bnGet(), live = bnLive();
@@ -4712,13 +4726,19 @@ async function shfDays(s, onlyDate) {
   return out;
 }
 app.get('/showing', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'showing.html')));
+// Showing page data is cached for 15 seconds (cleared on every booking) so the page loads instantly.
+let SHF_CACHE = { at: 0, body: null };
 app.get('/public/showing', async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   try {
-    const s = await shfState(), days = await shfDays(s), drops = await getDrops().catch(() => []);
-    const couches = drops.filter(d => (d.status === 'live' || d.status === 'emailed') && (d.photos || []).length).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 40)
-      .map(d => ({ id: d.id, title: d.title, price: d.price, photo: dropPhotoUrl(d.photos[0]) }));
-    res.json({ ok: true, days: days.map(d => ({ date: d.date, label: d.label, closed: !!d.closed, slots: d.slots.map(x => ({ min: x.min, label: x.label })) })), couches, soon: SHF_SOON, sources: SHF_SRC });
+    if (SHF_CACHE.body && Date.now() - SHF_CACHE.at < 15e3) return res.json(SHF_CACHE.body);
+    const [s, drops, bnSt] = await Promise.all([shfState(), getDrops().catch(() => []), bnLive() ? bnGet().catch(() => ({ res: [] })) : null]), days = await shfDays(s);
+    const thumb = u => u + (u.includes('?') ? '&' : '?') + 'w=300';
+    const bn = bnSt ? BN_PRODUCTS.filter(p => bnCount(bnSt, p.id) < p.units).map(p => ({ id: 'bn-' + p.id, title: p.name.replace(' 5-Piece Sectional', '') + ' (Brand New, ' + p.color + ')', price: p.price, photo: thumb(PUBLIC_BASE + bnPhoto(p.photos[0])) })) : [];
+    const couches = bn.concat(drops.filter(d => (d.status === 'live' || d.status === 'emailed') && (d.photos || []).length).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 40)
+      .map(d => ({ id: d.id, title: d.title, price: d.price, photo: thumb(dropPhotoUrl(d.photos[0])) })));
+    const body = { ok: true, days: days.map(d => ({ date: d.date, label: d.label, closed: !!d.closed, slots: d.slots.map(x => ({ min: x.min, label: x.label })) })), couches, soon: SHF_SOON, sources: SHF_SRC };
+    SHF_CACHE = { at: Date.now(), body }; res.json(body);
   } catch (e) { console.log('Showing slots failed', e.message); res.status(500).json({ error: 'Could not load times. Text Billy at (314) 899-7503.' }); }
 });
 const shfHits = new Map();
@@ -4736,7 +4756,9 @@ app.post('/public/showing', async (req, res) => {
     if (day && day.closed) return res.status(409).json({ error: "We're closed that day. Please pick another day." });
     if (!slot) return res.status(409).json({ error: 'That time was just taken. Please pick another.' });
     const start = ctAt(date, min), end = new Date(start.getTime() + s.cfg.slot * 60e3), name = `${first} ${last}`;
-    const couch = (await getDrops().catch(() => [])).find(d => d.id === b.couch);
+    SHF_CACHE.at = 0;
+    const bnP = /^bn-/.test(b.couch || '') && BN_PRODUCTS.find(p => 'bn-' + p.id === b.couch);
+    const couch = bnP ? { title: bnP.name.replace(' 5-Piece Sectional', '') + ' (Brand New, ' + bnP.color + ')' } : (await getDrops().catch(() => [])).find(d => d.id === b.couch);
     const utm = {}; ['fbcamp', 'fbsource', 'utm_adset', 'utm_ad', 'utm_source', 'utm_campaign'].forEach(k => { if (b[k]) utm[k] = clean(b[k], 120); });
     const P = (k, v) => `<p><strong>${k}</strong></p><p>${shfEsc(v)}</p>`;
     const desc = P('Name:', name) + P('Phone Number:', fmtPhone(phone)) + P('How soon do you need a couch? :', soon) + (couch ? P('Coming to see:', couch.title) : '')
