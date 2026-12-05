@@ -187,7 +187,9 @@
   var HQ = 'https://hq.billyscouches.com', DELAY = 8000;
   var path = location.pathname.replace(/\/$/, '') || '/';
   if (window.top !== window || /firstdibs|showing|showroom|thank|confirm|cart|checkout|commerce|order|schedul|book|hiring|apply|agree|config/i.test(path)) return;
-  try { if (localStorage.getItem('bcFdDone') || Date.now() - (+localStorage.getItem('bcFdSkip') || 0) < 30 * 864e5 || sessionStorage.getItem('bcFdSeen')) return; } catch (e) {}
+  // Testing: add #fdtest to any page address to see the popup again (skips the signed-up / closed checks, shows after 1 second).
+  var FDTEST = /fdtest/.test(location.hash + location.search);
+  try { if (!FDTEST && (localStorage.getItem('bcFdDone') || Date.now() - (+localStorage.getItem('bcFdSkip') || 0) < 30 * 864e5 || sessionStorage.getItem('bcFdSeen'))) return; } catch (e) {}
   var t0 = Date.now(), d = new Date(), xmas = (d.getMonth() === 10 && d.getDate() >= 20) || d.getMonth() === 11;
   var R = '#b0524c', C = '#faf7f3', INK = '#2b1d16';
   var st = document.createElement('style');
@@ -257,5 +259,5 @@
         .catch(function(){ b.disabled = false; b.textContent = 'Sign Me Up'; err.textContent = 'Something went wrong. Try again.'; });
     });
   }
-  setTimeout(show, DELAY);
+  setTimeout(show, FDTEST ? 1000 : DELAY);
 })();
