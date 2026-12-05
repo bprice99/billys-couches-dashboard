@@ -63,6 +63,7 @@ body{font-family:Inter,-apple-system,Segoe UI,Arial,sans-serif;background:var(--
 .cl{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.cl::-webkit-scrollbar{display:none}
 .cc{flex:0 0 128px;background:#fff;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;text-align:left;padding:0;font:inherit;color:inherit}
 .cc img{width:100%;height:78px;object-fit:cover;display:block;background:#efe9e2}.cc div{padding:6px 8px;font-size:12px;font-weight:700;line-height:1.25}.cc small{display:block;color:var(--muted);font-weight:600;margin-top:2px}
+.bnp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.bnp button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:6px;font:inherit;cursor:pointer;text-align:center;color:inherit}.bnp button.on{border-color:var(--red);box-shadow:0 0 0 2px #fbf0ee inset}.bnp img,.bnp .both{display:block;width:100%;height:56px;object-fit:cover;border-radius:8px;background:#efe9e2}.bnp .both{display:flex;gap:2px;overflow:hidden}.bnp .both img{width:50%;height:56px;border-radius:0}.bnp b{display:block;font-size:13px;margin-top:5px}
 .cc.on{border-color:var(--red);box-shadow:0 0 0 2px #fbf0ee inset}
 </style></head>
 <body><div class="wrap">
@@ -75,8 +76,10 @@ body{font-family:Inter,-apple-system,Segoe UI,Arial,sans-serif;background:var(--
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const Q = new URLSearchParams(location.search), UTM = {};
-['fbcamp', 'fbsource', 'utm_adset', 'utm_ad', 'utm_source', 'utm_campaign'].forEach(k => { if (Q.get(k)) UTM[k] = Q.get(k); });
-let D = null, ST = { date: '', min: null, first: '', last: '', phone: '', soon: '', source: '', couch: Q.get('couch') || '' };
+['fbcamp', 'fbsource', 'utm_adset', 'utm_ad', 'utm_source', 'utm_campaign', 'src'].forEach(k => { if (Q.get(k)) UTM[k] = Q.get(k); });
+// ?src=new = the brand-new landing page: pick Hazel, Ozark or both first; the thanks page gets src=new (+ the ad click id) for Meta.
+const SRC = Q.get('src') || '', FBCLID = Q.get('fbclid') || '';
+let D = null, ST = { date: '', min: null, first: '', last: '', phone: '', soon: '', source: '', couch: Q.get('couch') || (SRC === 'new' ? 'bn-both' : '') };
 const steps = n => [1, 2, 3].forEach(i => $('s' + i).classList.toggle('on', i <= n));
 async function load(msg){
   try { const r = await fetch('/public/showing', { cache: 'no-store' }); D = await r.json(); if (!r.ok) throw new Error(D.error); }
@@ -88,9 +91,10 @@ function step1(msg){
   steps(1);
   const day = D.days.find(d => d.date === ST.date), dn = d => new Date(d + 'T12:00:00Z');
   $('app').innerHTML = `<div class="pad">
-    <div class="h">Come see the couches</div>
+    <div class="h">${SRC === 'new' ? 'Come sit on Hazel &amp; Ozark' : 'Come see the couches'}</div>
     <p class="p">Sit on them in person at our Pacific showroom. A showing takes about 20 minutes.</p>
     ${msg ? `<div class="note">${esc(msg)}</div>` : ''}
+    ${SRC === 'new' ? `<div class="lbl">Which one do you want to see?</div><div class="bnp">${D.couches.filter(c => /^bn-/.test(c.id)).concat([{ id: 'bn-both', title: 'Both' }]).map(c => `<button type="button" class="${ST.couch === c.id ? 'on' : ''}" onclick="ST.couch='${c.id}';step1()">${c.photo ? `<img src="${esc(c.photo)}" alt="">` : `<span class="both">${D.couches.filter(x => /^bn-/.test(x.id)).map(x => `<img src="${esc(x.photo)}" alt="">`).join('')}</span>`}<b>${esc(c.title.replace(/ \(Brand New.*$/, ''))}</b></button>`).join('')}</div>` : ''}
     <div class="lbl">Pick a day</div>
     <div class="days">${D.days.map(d => `<button class="day${d.date === ST.date ? ' on' : ''}${d.slots.length ? '' : ' full'}" ${d.slots.length ? `onclick="ST.date='${d.date}';ST.min=null;step1()"` : 'disabled'}>
       <small>${dn(d.date).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })}</small><b>${dn(d.date).getUTCDate()}</b>${d.slots.length ? '' : `<em>${d.closed ? 'Closed' : 'Full'}</em>`}</button>`).join('')}</div>
@@ -108,7 +112,7 @@ function step2(err){
     <div class="row2"><div class="f" style="flex:1"><label>First name</label><input id="f_first" autocomplete="given-name" value="${esc(ST.first)}"></div><div class="f" style="flex:1"><label>Last name</label><input id="f_last" autocomplete="family-name" value="${esc(ST.last)}"></div></div>
     <div class="f"><label>Cell number</label><input id="f_phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(314) 555-0123" value="${esc(ST.phone)}"></div>
     <div class="f"><label>How soon do you need a couch?</label>${pills('soon', D.soon)}</div>
-    ${D.couches.length ? `<div class="f"><label>Any couch you want to see? <span style="font-weight:500;color:var(--muted)">(optional)</span></label><div class="cl">${D.couches.map(c => `<button type="button" class="cc${ST.couch === c.id ? ' on' : ''}" data-id="${c.id}" onclick="pickCouch('${c.id}')"><img src="${esc(c.photo)}" alt="" loading="lazy"><div>${esc(c.title)}<small>$${Number(c.price || 0).toLocaleString()}</small></div></button>`).join('')}</div></div>` : ''}
+    ${D.couches.length && SRC !== 'new' ? `<div class="f"><label>Any couch you want to see? <span style="font-weight:500;color:var(--muted)">(optional)</span></label><div class="cl">${D.couches.map(c => `<button type="button" class="cc${ST.couch === c.id ? ' on' : ''}" data-id="${c.id}" onclick="pickCouch('${c.id}')"><img src="${esc(c.photo)}" alt="" loading="lazy"><div>${esc(c.title)}<small>$${Number(c.price || 0).toLocaleString()}</small></div></button>`).join('')}</div></div>` : ''}
     <div class="f"><label>How did you find us?</label><select id="f_source" onchange="ST.source=this.value"><option value="">Choose one</option>${D.sources.map(v => `<option${ST.source === v ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></div>
     <div class="err${err ? ' show' : ''}">${esc(err || '')}</div>
     <button class="btn" id="go" onclick="book()">Book my showing</button></div>`;
@@ -136,7 +140,7 @@ function done(j){
   // Booked: send everyone to billyscouches.com/showingthanks (ad conversion page). Only runs on success.
   // The full date goes along (2026-11-25 12:20 PM): "Wednesday, Nov 25" has no year and phones guess 2001.
   const tm = String(j.when || '').match(/\d{1,2}:\d{2}\s*[AP]M/i), when = tm && ST.date ? ST.date + ' ' + tm[0] : j.when;
-  const url = 'https://billyscouches.com/showingthanks?when=' + encodeURIComponent(when);
+  const url = 'https://billyscouches.com/showingthanks?when=' + encodeURIComponent(when) + (SRC ? '&src=' + encodeURIComponent(SRC) : '') + (FBCLID ? '&fbclid=' + encodeURIComponent(FBCLID) : '');
   if (parent !== window) {
     parent.postMessage({ bcShowing: when }, '*');   // backup: the Visit Showroom page also redirects when it hears this
     try { window.top.location.href = url; } catch (e) {}   // embedded in an iframe: move the whole page, not just the frame
