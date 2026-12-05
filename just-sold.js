@@ -211,6 +211,19 @@
     + '<input class="hp" name="bc_hp_fld" tabindex="-1" autocomplete="off"><div class="err"></div><button class="go" type="submit">Sign Me Up</button></form>'
     + '<div class="fine">Unsubscribe anytime. Adding a phone means you agree to get texts. Msg &amp; data rates may apply. Reply STOP to opt out.</div>'; }
   var box;
+  // Snow falling behind the popup (holiday season only; off for people who turn off motion).
+  function snow(host){
+    try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {}
+    var cv = document.createElement('canvas'); cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+    host.insertBefore(cv, host.firstChild); var cx = cv.getContext('2d'), W, H, F = [];
+    function size(){ W = cv.width = host.clientWidth; H = cv.height = host.clientHeight; }
+    size(); addEventListener('resize', size);
+    for (var i = 0; i < 70; i++) F.push({ x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 3, s: .4 + Math.random() * 1.1, d: Math.random() * 6.28 });
+    (function tick(){ if (!host.isConnected) return removeEventListener('resize', size);
+      cx.clearRect(0, 0, W, H); cx.fillStyle = 'rgba(255,255,255,.85)'; cx.beginPath();
+      F.forEach(function(f){ f.y += f.s; f.d += .01; f.x += Math.sin(f.d) * .4; if (f.y > H + 5) { f.y = -5; f.x = Math.random() * W; } cx.moveTo(f.x, f.y); cx.arc(f.x, f.y, f.r, 0, 6.28); });
+      cx.fill(); requestAnimationFrame(tick); })();
+  }
   function close(){ try { if (!localStorage.getItem('bcFdDone')) localStorage.setItem('bcFdSkip', Date.now()); } catch (e) {} box.classList.remove('on'); setTimeout(function(){ box.remove(); }, 300); document.removeEventListener('keydown', esc); }
   function esc(e){ if (e.key === 'Escape') close(); }
   function show(){
@@ -220,6 +233,7 @@
     box = document.createElement('div'); box.id = 'bcfd'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Get First Dibs');
     box.innerHTML = '<div class="b"><div class="in">' + step1() + '</div></div>'; document.body.appendChild(box);
     requestAnimationFrame(function(){ box.classList.add('on'); }); document.addEventListener('keydown', esc);
+    if (xmas) snow(box);
     var inn = box.querySelector('.in');
     box.addEventListener('click', function(e){
       if (e.target === box || e.target.closest('.x') || e.target.closest('.no')) return close();
