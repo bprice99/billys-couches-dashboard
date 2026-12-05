@@ -155,3 +155,27 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
+
+// "Come sit on any of these" (Visit page): put the brand-new sectionals first in the on-the-floor grid.
+// The grid is built from the Like New inventory page, which doesn't include brand new, so they're added here.
+(function(){
+  var tries = 0;
+  function add(){
+    var g = document.getElementById('bcLiveGrid');
+    if (!g || !g.querySelector('.bc-live-card')) { if (++tries < 40) setTimeout(add, 250); return; }
+    if (g.querySelector('[data-bn]')) return;
+    fetch('https://hq.billyscouches.com/public/brand-new').then(function(r){ return r.json(); }).then(function(d){
+      if (!d || !d.live) return;
+      var ps = (d.products || []).filter(function(p){ return p.left > 0; }); if (!ps.length) return;
+      var html = ps.map(function(p){
+        var name = p.name.replace(' 5-Piece Sectional', ''), img = 'https://hq.billyscouches.com' + p.photos[0] + '?w=600';
+        return '<a class="bc-live-card" data-bn="1" href="/currentinventory#new"><div class="bc-live-img" style="position:relative"><img loading="lazy" src="' + img + '" alt="' + name + ' brand-new sectional">'
+          + '<span style="position:absolute;top:8px;left:8px;background:#2e7d4f;color:#fff;font-size:11px;font-weight:800;letter-spacing:.05em;padding:4px 9px;border-radius:999px">BRAND NEW</span></div>'
+          + '<div class="bc-live-body"><p class="bc-live-t">' + name + ' 5-Piece Sectional (Brand New, ' + p.color + ')</p><div class="bc-live-p">$' + Number(p.price).toLocaleString('en-US') + '</div><span class="bc-live-cta">Book a time to sit on it →</span></div></a>';
+      }).join('');
+      g.insertAdjacentHTML('afterbegin', html);
+      for (var i = 0; i < ps.length && g.children.length > 12; i++) g.removeChild(g.lastElementChild);   // keep the grid's rows even
+    }).catch(function(){});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
+})();
