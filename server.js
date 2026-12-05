@@ -5000,7 +5000,7 @@ async function ssReplies(l, now) {
 async function ssSweep() {
   const l = await ssList(), code = await kget(SS_CODE, ''), now = Date.now(); if (!code || !l.length) return; let ch = await ssReplies(l, now).catch(() => false);
   for (const x of l) {   // no YES 2 hours before: tell Billy so he can call
-    if (x.confirmed || x.canceled || x.alerted || x.codeSent || now < x.start - 2 * 3600e3 || now > x.start) continue;
+    if (x.confirmed || x.canceled || x.alerted || x.codeSent || now < x.start - 2 * 3600e3 || now > x.start || now < (x.created || 0) + 30 * 60e3) continue;   // and at least 30 min after the switch
     x.alerted = now; ch = true;
     pushAll('⚠️ No YES on self-showing', `${x.name || 'A customer'} hasn't replied YES to their self-showing ${ssWhen(x.start)}${x.replied ? ` (they said: "${x.replied}")` : ''}. Give them a quick call: ${fmtPhone(x.phone)}`, '/?tab=showings', 'ss-noyes-' + x.token).catch(() => {});
   }
@@ -5028,13 +5028,30 @@ async function ssSweep() {
       if (j.found) { x.calAt = x.start; refreshGoogle().catch(() => {}); } }
     catch (e) { x.calTries = (x.calTries || 0) + 1; ch = true; }
   }
-  // 45 min after: check in (thanks + how to buy, or rebook if they couldn't make it). Skipped if they already bought.
-  const pend = l.some(x => x.codeSent && !x.followSent) ? await getPending().catch(() => []) : [];
-  for (const x of l) {
-    if (!x.codeSent || x.canceled || x.followSent || now < x.start + 45 * 60e3 || now > x.start + 6 * 3600e3) continue;
-    x.followSent = now; ch = true;
-    if (pend.some(o => String(o.phone || '').replace(/\D/g, '').slice(-10) === x.phone && (o.at || 0) > x.start - 3 * 3600e3 && !['released', 'replaced'].includes(o.status))) { x.followSent = 'bought'; continue; }
-    await sendText(x.phone, `Hey ${x.first || 'there'}, thanks for checking out the showroom! Find one you liked? Scan the QR on its price card or grab it here: https://billyscouches.com/currentinventory Couldn't make it? No problem, text me at (314) 899-7503 and we'll set up another time. - Billy`);
+  // 45 min after: thank them and send the order link with the couch they booked for ready. Skipped if they already bought
+  // (an order by their phone, or their showing marked green/sold on the calendar).
+  const due = l.filter(x => x.codeSent && !x.canceled && !x.followSent && now >= x.start + 45 * 60e3 && now <= x.start + 6 * 3600e3);
+  if (due.length) {
+    const [pend, sched, shf] = await Promise.all([getPending().catch(() => []), getSched().catch(() => ({})), shfState().catch(() => ({ book: {} }))]);
+    const ph = v => String(v || '').replace(/\D/g, '').slice(-10), allRows = (g.showings || []).filter(r => r[0]);
+    for (const x of due) {
+      x.followSent = now; ch = true;
+      const bought = pend.some(o => ph(o.phone) === x.phone && (o.at || 0) > x.start - 3 * 3600e3 && !['released', 'replaced'].includes(o.status))
+        || Object.values(sched || {}).some(o => o && ph(o.phone) === x.phone && (o.created || 0) > x.start - 3 * 3600e3)
+        || allRows.some(r => ph(r[3]) === x.phone && Math.abs(Date.parse(r[0]) - x.start) < 3 * 3600e3 && (['2', '10'].includes(String(r[2] || '')) || /sold|bought|purchas/i.test(r[1] || '')));
+      if (bought) { x.followSent = 'bought'; continue; }
+      const bk = Object.values(shf.book || {}).find(b => ph(b.phone) === x.phone && Math.abs((b.start || 0) - x.start) < 60e3);
+      let label = bk && bk.couch ? String(bk.couch).replace(/\s*\(.*$/, '') : '', pick = bk && bk.couch ? bk.couch : '';
+      if (/brand new/i.test(pick) || /hazel.*ozark|ozark.*hazel/i.test(pick)) {
+        const hits = BN_PRODUCTS.filter(p => new RegExp(p.name.split(' ')[0], 'i').test(pick));
+        if (hits.length === 1) { pick = bnTitle(hits[0]); label = hits[0].name.split(' ')[0] + ' sectional'; } else { pick = ''; label = 'Hazel or Ozark'; }
+      }
+      const first = x.first || 'there', hi = `Hey ${first}, thanks for coming out to the showroom!`;
+      const msg = label
+        ? `${hi} If the ${label} was the one, your order's ready here, just add your details (2 min): https://order.billyscouches.com/${pick ? '?couch=' + encodeURIComponent(pick) : ''} Delivery as soon as tomorrow. Questions? Just reply. - Billy`
+        : `${hi} Which couch caught your eye? Reply with the name and I'll send you a link with it ready to order. - Billy`;
+      await sendText(x.phone, msg);
+    }
   }
   if (ch) await kset(SS_KEY, l);
 }
