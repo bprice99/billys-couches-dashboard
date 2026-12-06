@@ -722,7 +722,7 @@ function renderCourse(){
     ${open ? `<div class="crb"><label class="f">Course name<input data-ce="${ci}" data-k="title" value="${esc(c.title)}"></label>
       <label class="f">Course link<input data-ce="${ci}" data-k="link" value="${esc(c.link || '')}" placeholder="YouTube, Loom, Vimeo, Drive…"></label>
       <div class="f">Thumbnail<div style="display:flex;gap:10px;align-items:center;margin-top:4px">${c.thumb ? `<img src="${esc(c.thumb)}" style="width:160px;aspect-ratio:16/9;object-fit:cover;border-radius:8px">` : '<small class="empty">None yet (uses the video\'s own thumbnail if it has one)</small>'}
-        <label class="btn sm" style="cursor:pointer">${c.thumb ? 'Change' : 'Upload'}<input type="file" accept="image/*" data-cthumb="${ci}" hidden></label>${c.thumb ? `<button class="btn sm" data-cthumbx="${ci}">Remove</button>` : ''}</div></div>
+        <label class="btn sm" style="cursor:pointer">${c.thumb ? 'Change' : 'Upload'}<input type="file" accept="image/*" data-cthumb="${ci}" style="display:none"></label>${c.thumb ? `<button class="btn sm" data-cthumbx="${ci}">Remove</button>` : ''}</div></div>
       <div style="display:flex;margin-top:12px"><span style="flex:1"></span><button class="btn sm x" data-cdel="${ci}">Delete course</button></div></div>` : ''}</div>`; }).join('')}`;
 }
 document.addEventListener('input', e => {
