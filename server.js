@@ -4254,16 +4254,23 @@ app.post('/public/worklog', async (req, res) => {
     const tm = v => { const m = String(v || '').match(/^(\d{1,2}):(\d{2})$/); return m ? (+m[1]) * 60 + (+m[2]) : null; };
     const a = tm(b.start), z = tm(b.end); if (a == null || z == null) return res.status(400).json({ error: 'Add your start and end time.' });
     const hours = Math.round(((z - a + (z <= a ? 1440 : 0)) / 60) * 100) / 100; if (hours > 16) return res.status(400).json({ error: 'That shift is over 16 hours. Check your start and end time.' });
+    // Shift checklist: every item checked, or a reason it wasn't.
+    let tasks = []; try { tasks = (await jbChecklist(date, name)).items; } catch (err) {}
+    const tin = b.tasks && typeof b.tasks === 'object' ? b.tasks : {};
+    tasks = tasks.map(t => { const v = tin[t.id] || {}; return { text: t.text, from: t.from || 'std', done: !!v.done, why: v.done ? '' : clean(v.why, 160) }; });
+    const open = tasks.filter(t => !t.done && t.why.length < 3); if (open.length) return res.status(400).json({ error: `Check off "${open[0].text}" or say why it didn't get done.` });
     const c = k => Math.max(0, Math.min(50, parseInt(b[k], 10) || 0));
     const e = { id: 'hq' + crypto.randomBytes(5).toString('hex'), at: new Date().toISOString(), name, date, start: b.start, end: b.end, hours,
       shows: c('shows'), sold: Math.min(c('sold'), c('shows') || c('sold')), deep: c('deep'), spot: c('spot'), pickups: c('pickups'), deliveries: c('deliveries'), tip: Math.max(0, Math.min(2000, Math.round((parseFloat(b.tip) || 0) * 100) / 100)) };
+    if (tasks.length) e.tasks = tasks;
     const list = (await kget(HQLOG_KEY, [])) || []; list.push(e); await kset(HQLOG_KEY, list.slice(-5000));
     // Their week so far (same math as Payroll: hours x rate + $20 per showing sold + $20 once deep cleans hit 4).
     const log = await workLog(false), W = weekBounds(0), rates = { ...DEFAULT_RATES, ...((await kget(KEYS.rates, {})) || {}) }, k = name.toLowerCase();
     const mineW = (log.entries || []).filter(x => x.date >= W.mon && x.date <= W.sun && String(x.name || '').trim().split(/\s+/)[0].toLowerCase().replace(/^gunarr$/, 'gunnarr') === k);
     const sum = f => mineW.reduce((t, x) => t + (x[f] || 0), 0), hrs = Math.round(sum('hours') * 100) / 100, deep = sum('deep'), sold = sum('sold');
     res.json({ ok: true, entry: e, week: { hours: hrs, showBonus: sold * 20, deep, deepToGo: Math.max(0, 4 - deep), cleanBonus: deep >= 4 ? 20 : 0, est: Math.round((hrs * (rates[k] || 0) + sold * 20 + (deep >= 4 ? 20 : 0)) * 100) / 100 } });
-    pushAll('Work log', `${name}: ${hours} hrs${e.sold ? ' · ' + e.sold + ' sold' : ''}`, '/', 'wl-' + e.id).catch(() => {});
+    const miss = tasks.filter(t => !t.done);
+    pushAll(miss.length ? '⚠️ Work log: ' + name + ' missed ' + miss.length : 'Work log', `${name}: ${hours} hrs${e.sold ? ' · ' + e.sold + ' sold' : ''}${tasks.length ? ` · checklist ${tasks.length - miss.length}/${tasks.length}` : ''}${miss.map(t => `\n✗ ${t.text}: "${t.why}"`).join('')}`, '/', 'wl-' + e.id).catch(() => {});
   } catch (err) { res.status(500).json({ error: 'Could not save. Try again.' }); }
 });
 // HQ: remove a mistaken shift from the HQ work log
@@ -4336,7 +4343,7 @@ const JB_TEAM = {
 };
 const JB_ROLES = { drive: 'Driver', help: 'Helper', host: 'Host', clean: 'Cleaner', truck: 'Truckload Help', warehouse: 'Warehouse', refill: 'Swap Out & Refill' };
 const JB_MANUAL = { clean: { label: 'CLEANINGS', icon: '🧽', role: 'clean' }, truck: { label: 'TRUCKLOAD', icon: '🚛', role: 'truck' }, warehouse: { label: 'WAREHOUSE WORK', icon: '🏭', role: 'warehouse' }, refill: { label: 'COUCH SWAP OUT & STORE REFILL', icon: '🔄', role: 'refill', sop: '/sop/refill' } };
-async function jbState() { const s = (await kget(JB_KEY, {})) || {}; s.team = s.team || {}; s.jobs = s.jobs || {}; s.boards = s.boards || {}; s.helpers = s.helpers || 1; return s; }
+async function jbState() { const s = (await kget(JB_KEY, {})) || {}; s.team = s.team || {}; s.jobs = s.jobs || {}; s.boards = s.boards || {}; s.helpers = s.helpers || 1; s.tasks = s.tasks || {}; return s; }
 const jbTeam = s => Object.keys(JB_TEAM).map(n => ({ name: n, ...JB_TEAM[n], ...(s.team[n] || {}) }));
 const jbMin = ms => { const p = ctParts(new Date(ms)); return +p.hour * 60 + +p.minute; };
 const jbTime = ms => { const m = jbMin(ms), h = Math.floor(m / 60), mm = m % 60; return (h % 12 || 12) + (mm ? ':' + String(mm).padStart(2, '0') : '') + (h < 12 ? 'am' : 'pm'); };
@@ -4435,7 +4442,12 @@ async function jbBuild(date) {
   });
   const assign = jobs.flatMap(j => j.people.filter(x => x.name && x.name !== 'Billy').map(x => ({ name: x.name, hours: Math.round(x.hours * 100) / 100, job: j.id })));
   const weekTeam = jbTeam(s).map(p => ({ name: p.name, full: p.full, target: p.target, can: p.can, off: !!p.off, logged: hours[p.name].logged, planned: hours[p.name].planned, tomorrow: Math.round((add[p.name] || 0) * 10) / 10 }));
-  return { ok: true, date, mon, text: L.join('\n'), jobs, assign, team: weekTeam, missing, helpers: s.helpers, posted: board.posted || null, manual: s.jobs[date] || [], tg: !!(TG() && jbChat(s)), tgToken: !!TG(), tgCode: TG() && !jbChat(s) ? await jbCode(s) : '' };
+  const lk = (process.env.TEAM_PAY_KEY || '').trim();
+  L.push(line, `✅ Your checklist + work log (check everything off before you leave): ${PUBLIC_BASE}/log${lk ? '?k=' + encodeURIComponent(lk) : ''}`);
+  // Checklists from the last 2 days: who missed what (and why).
+  const since = jbAdd(date, -2), checks = ((await kget(HQLOG_KEY, [])) || []).filter(e => e.tasks && e.tasks.length && e.date >= since && e.date < date)
+    .map(e => ({ name: e.name, date: e.date, done: e.tasks.filter(t => t.done).length, total: e.tasks.length, missed: e.tasks.filter(t => !t.done).map(t => ({ text: t.text, why: t.why || '' })) }));
+  return { ok: true, date, mon, text: L.join('\n'), jobs, assign, team: weekTeam, missing, helpers: s.helpers, tasks: s.tasks[date] || {}, checks, posted: board.posted || null, manual: s.jobs[date] || [], tg: !!(TG() && jbChat(s)), tgToken: !!TG(), tgCode: TG() && !jbChat(s) ? await jbCode(s) : '' };
 }
 
 const TG = () => (process.env.TG_BOT_TOKEN || '').trim();
@@ -4454,6 +4466,43 @@ async function jbPost(date) {
   return b;
 }
 const jbTomorrow = () => jbAdd(ctYmd(new Date()), 1);
+// ===================== SHIFT CHECKLISTS =====================
+// Every shift gets a checklist on the work log (/log): Billy's specific tasks for that person + the standard steps for their job
+// + a heads-up for any showing during their shift. They can't submit their hours until each item is checked or has a reason.
+const SHOW_NOTE = t => `🔑 Showing at ${t}. Stay out of the showroom while they shop. Only help if they ask.`;
+async function jbChecklist(date, name) {
+  const s = await jbState(), items = [], notes = [], jobs = [];
+  (((s.tasks[date] || {})[name]) || []).forEach(t => items.push({ id: t.id, text: t.text, from: 'billy' }));
+  let b = null; try { b = await jbBuild(date); } catch (e) {}
+  if (b) {
+    const mine = b.jobs.filter(j => j.people.some(p => p.name === name));
+    const g = await google(false).catch(() => ({})), shows = (g.showings || []).filter(r => r[0] && ctYmd(new Date(r[0])) === date && !/cancel|no.?show/i.test(r[1] || '')).map(r => Date.parse(r[0]));
+    const hosting = mine.some(j => j.kind === 'show');
+    for (const j of mine) {
+      const KL = { run: 'Delivery run', pick: 'Customer pickups', show: 'Showings', clean: 'Cleaning', truck: 'Truckload', warehouse: 'Warehouse work', refill: 'Couch swap out & store refill' };
+      jobs.push({ label: KL[j.kind] || j.kind, time: jbTime(j.start), role: (j.people.find(p => p.name === name) || {}).label || '' });
+      if (j.kind === 'refill') items.push({ id: 'std-' + j.id + '-sop', text: 'Do every step on the refill checklist', link: PUBLIC_BASE + '/sop/refill' });
+      if (j.manual && j.note) items.push({ id: 'std-' + j.id + '-note', text: j.note });
+      if (!hosting && j.kind !== 'run') shows.filter(t => t >= j.start - 15 * 60e3 && t <= j.end).forEach(t => { const n = SHOW_NOTE(jbTime(t)); if (!notes.includes(n)) notes.push(n); });
+    }
+  }
+  return { items, notes, jobs };
+}
+app.get('/public/worklog/tasks', async (req, res) => {
+  if (!logKeyOk(req.query.k)) return res.status(401).json({ error: 'bad link' });
+  try { const name = TEAM.find(n => n.toLowerCase() === String(req.query.name || '').toLowerCase()), date = /^\d{4}-\d{2}-\d{2}$/.test(req.query.date || '') ? req.query.date : ctYmd(new Date());
+    if (!name) return res.json({ ok: true, items: [], notes: [], jobs: [] }); res.json({ ok: true, ...(await jbChecklist(date, name)) }); }
+  catch (e) { res.json({ ok: true, items: [], notes: [], jobs: [] }); }
+});
+app.post('/api/jobboard/task', async (req, res) => {
+  try { const b = req.body || {}, date = jbDate(b.date), s = await jbState(), name = TEAM.find(n => n === b.name); if (!name) return res.status(400).json({ error: 'Pick a person' });
+    const day = s.tasks[date] = s.tasks[date] || {}, list = day[name] = day[name] || [];
+    if (b.remove) day[name] = list.filter(t => t.id !== b.remove);
+    else { const text = clean(b.text, 160); if (!text) return res.status(400).json({ error: 'Type the task' }); list.push({ id: 't' + Date.now().toString(36) + crypto.randomBytes(2).toString('hex'), text }); }
+    Object.keys(s.tasks).forEach(d => { if (d < jbAdd(ctYmd(new Date()), -30)) delete s.tasks[d]; });
+    await kset(JB_KEY, s); res.json(await jbBuild(date)); } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 const jbDate = q => /^\d{4}-\d{2}-\d{2}$/.test(q || '') ? q : jbTomorrow();
 
 app.get('/jobs', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, authed(req) ? 'jobs.html' : 'login.html')));
