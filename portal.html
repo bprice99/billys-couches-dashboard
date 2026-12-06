@@ -30,7 +30,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;display:none;z-index:99}
 .cov{display:flex;gap:16px;align-items:center}.ring{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center}.ring i{width:50px;height:50px;border-radius:50%;background:#fff;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:14px}
 .cgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}.cc{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;color:inherit;cursor:pointer}.cc:hover{border-color:var(--red)}.cc .im{height:78px;display:flex;align-items:flex-end;padding:10px;color:#fff;font-weight:800;font-size:14.5px;line-height:1.2}.cc .bd{padding:10px 12px 12px}.cc small{color:var(--muted);display:block;margin-bottom:2px}.cc .pc{display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-top:6px}.cc.lk{opacity:.55}
-.lwrap{display:grid;grid-template-columns:1fr 290px;gap:18px;margin-top:28px;align-items:start}.lmain{min-width:0}
+.lwrap{display:grid;grid-template-columns:1fr 290px;gap:18px;margin-top:28px;align-items:start}.lwrap.wide{max-width:1280px;grid-template-columns:1fr 300px}.lmain{min-width:0}
 .vid{position:relative;aspect-ratio:16/9;background:#111;border-radius:14px;overflow:hidden;margin-bottom:6px}.vid iframe,.vid video{position:absolute;inset:0;width:100%;height:100%;border:0}.vid.none{display:grid;place-items:center;background:#2a3540;color:#cfd6dc;font-weight:600}
 .lh{display:flex;align-items:center;gap:10px;margin:12px 0 10px}.lh h2{margin:0;font-size:21px;flex:1}.pill{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px}.pill.g{background:#dff2e5;color:#1f6b3d}
 .note{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;line-height:1.55;font-size:14.5px}.note a{color:var(--red)}
@@ -38,7 +38,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 .lnav{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:16px;flex-wrap:wrap}.lnav>:last-child{margin-left:auto}.btn.g{background:var(--green);border-color:var(--green);color:#fff}
 .side{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}.side .mt{font-size:11.5px;font-weight:800;letter-spacing:.08em;color:var(--muted);margin:14px 0 4px;text-transform:uppercase}
 .ls{display:flex;gap:9px;align-items:center;padding:7px 8px;border-radius:9px;font-size:13.5px;color:var(--text);text-decoration:none}.ls:hover{background:#f6f1ec}.ls.on{background:#fbf0ee;font-weight:700}.ck{width:20px;height:20px;border-radius:50%;border:2px solid #d8cfc6;flex:none;display:grid;place-items:center;font-size:11px;color:#fff}.ck.d{background:var(--green);border-color:var(--green)}
-@media(max-width:760px){.lwrap{grid-template-columns:1fr}.side{position:static;max-height:none}.cgrid{grid-template-columns:1fr 1fr}.cov{flex-wrap:wrap}.cov .btn{width:100%;text-align:center}}
+@media(max-width:760px){.lwrap,.lwrap.wide{grid-template-columns:1fr}.side{position:static;max-height:none}.cgrid{grid-template-columns:1fr 1fr}.cov{flex-wrap:wrap}.cov .btn{width:100%;text-align:center}}
 @media(max-width:640px){.kpis{grid-template-columns:1fr 1fr}.kpis .kpi:last-child{grid-column:1/-1}.three{grid-template-columns:1fr 1fr}}
 </style></head>
 <body>
@@ -116,27 +116,56 @@ document.addEventListener('change', async e => {
   const id = e.target.dataset && e.target.dataset.task; if (!id) return;
   try { const j = await api('/client/api/task', { id, done: e.target.checked }); ME = j.me; render(); if (e.target.checked) toast('Nice. Checked off ✅'); } catch (err) { if (err.message !== 'login') { e.target.checked = !e.target.checked; toast(err.message); } }
 });
-// ---------- My courses: tap a course to open it, tick it done; the bar shows how far through they are ----------
+// ---------- My courses: tap a course -> its own page with a big video, Mark complete & next, and the list of courses ----------
 let CO = null;
 const COLORS = ['#1f2a33', '#b0524c', '#6b5d55', '#2e7d4f', '#2f5d8a', '#8a5a00', '#5b4a7a', '#3d6b6b'];
-async function loadCourse(){ try { const j = await api('/client/api/course'); CO = j.course; } catch (e) { if (e.message === 'login') return; CO = null; } render(); }
+function embedUrl(u){ let m; u = String(u || '');
+  if ((m = u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/))) return 'https://www.youtube-nocookie.com/embed/' + m[1] + '?rel=0&modestbranding=1&playsinline=1';
+  if ((m = u.match(/loom\.com\/(?:share|embed)\/([a-f0-9]{16,})/))) return 'https://www.loom.com/embed/' + m[1] + '?hide_owner=true&hide_share=true&hide_title=true';
+  if ((m = u.match(/vimeo\.com\/(?:video\/)?(\d+)/))) return 'https://player.vimeo.com/video/' + m[1];
+  if ((m = u.match(/drive\.google\.com\/file\/d\/([\w-]+)/))) return 'https://drive.google.com/file/d/' + m[1] + '/preview';
+  return ''; }
+function thumbOf(c){ let m; if (c.thumb) return c.thumb; const u = c.link || '';
+  if ((m = u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/))) return 'https://i.ytimg.com/vi/' + m[1] + '/hqdefault.jpg';
+  if ((m = u.match(/loom\.com\/(?:share|embed)\/([a-f0-9]{16,})/))) return 'https://cdn.loom.com/sessions/thumbnails/' + m[1] + '-00001.jpg';
+  return ''; }
+async function loadCourse(){ try { const j = await api('/client/api/course'); CO = j.course; } catch (e) { if (e.message === 'login') return; CO = null; } route(); }
+const coPct = () => CO.courses.length ? Math.round(CO.courses.filter(c => CO.done[c.id]).length / CO.courses.length * 100) : 0;
 function courseCardHTML(){
   if (!CO || !CO.courses.length) return '';
-  const total = CO.courses.length, dn = CO.courses.filter(c => CO.done[c.id]).length, pc = Math.round(dn / total * 100);
+  const total = CO.courses.length, dn = CO.courses.filter(c => CO.done[c.id]).length, pc = coPct(), nx = CO.courses.find(c => !CO.done[c.id]);
   return `<div class="card"><h2>My courses</h2>
-    <div class="cov"><div class="ring" style="background:conic-gradient(var(--red) 0 ${pc}%,#eee7df 0)"><i>${pc}%</i></div><div style="flex:1;min-width:0"><b>You're ${pc}% through the courses</b>
-      <div class="empty" style="margin:2px 0 8px">${dn} of ${total} done</div><div class="bar"><i style="width:${pc}%"></i></div></div></div>
-    <div class="cgrid">${CO.courses.map((c, i) => { const d = !!CO.done[c.id];
-      return `<div class="cc"><a ${c.link ? `href="${esc(c.link)}" target="_blank" rel="noopener"` : 'data-soon="1"'} class="im" style="background:${COLORS[i % COLORS.length]};display:flex;text-decoration:none">${esc(c.title)}</a>
-        <div class="bd"><div class="pc"><span${d ? ' style="color:var(--green)"' : ''}>${d ? '✓ Done' : c.link ? 'Tap to open' : 'Coming soon'}</span></div>
-        <button class="btn${d ? '' : ' g'}" data-cdone="${c.id}" style="width:100%;margin-top:8px">${d ? 'Mark not done' : '✓ Mark done'}</button></div></div>`; }).join('')}</div></div>`;
+    <div class="cov"><div class="ring" style="background:conic-gradient(var(--red) 0 ${pc}%,#eee7df 0)"><i>${pc}%</i></div><div style="flex:1;min-width:0"><b>${dn} of ${total} courses done</b>
+      <div class="empty" style="margin:2px 0 8px">${nx ? 'Next up: <b style="color:var(--text)">' + esc(nx.title) + '</b>' : 'You finished every course 🎉'}</div><div class="bar"><i style="width:${pc}%"></i></div></div>
+      ${nx ? `<a class="btn p" href="#c/${nx.id}">${dn ? 'Continue' : 'Start'} &#9654;</a>` : ''}</div>
+    <div class="cgrid">${CO.courses.map((c, i) => { const d = !!CO.done[c.id], th = thumbOf(c);
+      return `<a class="cc" href="#c/${c.id}"><div class="im" style="background:${COLORS[i % COLORS.length]}${th ? ` url('${esc(th)}') center/cover` : ''};height:auto;aspect-ratio:16/9">${th ? '' : esc(c.title)}</div>
+        <div class="bd"><b style="font-size:14px">${esc(c.title)}</b><div class="pc"><span${d ? ' style="color:var(--green)"' : ''}>${d ? '✓ Complete' : 'Not started'}</span><span>${d ? '100%' : '0%'}</span></div></div></a>`; }).join('')}</div></div>`;
 }
+function courseView(id){
+  const i = CO.courses.findIndex(c => c.id === id); if (i < 0) { location.hash = ''; return; }
+  const c = CO.courses[i], prev = CO.courses[i - 1], next = CO.courses[i + 1], done = !!CO.done[id], src = embedUrl(c.link), pc = coPct();
+  const video = src ? `<div class="vid"><iframe src="${esc(src)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="${esc(c.title)}"></iframe></div>`
+    : c.link ? `<a class="btn p" href="${esc(c.link)}" target="_blank" rel="noopener" style="margin-bottom:12px">Open the course &#8599;</a>` : '<div class="vid none"><span>🎬 Video coming soon</span></div>';
+  $('app').innerHTML = `<header><div class="wrap" style="max-width:1280px"><h1>${esc(c.title)}<small>Course ${i + 1} of ${CO.courses.length} &middot; ${pc}% of courses done</small></h1><a class="btn" href="#" style="background:transparent;color:#fff;border-color:#4a5866">&larr; My page</a></div></header>
+  <div class="wrap lwrap wide"><div class="lmain">${video}
+    <div class="lh"><h2>${esc(c.title)}</h2>${done ? '<span class="pill g">✓ Completed</span>' : ''}</div>
+    <div class="lnav">${prev ? `<a class="btn" href="#c/${prev.id}">&lsaquo; Previous</a>` : '<span></span>'}
+      ${done ? `<button class="btn" data-cundone="${id}">Mark not done</button>${next ? `<a class="btn p" href="#c/${next.id}">Next course &rsaquo;</a>` : `<a class="btn p" href="#">Back to my page</a>`}`
+        : `<button class="btn g" data-cdone="${id}">✓ Mark complete${next ? ' &amp; next &rsaquo;' : ''}</button>`}</div></div>
+    <div class="side"><b>My courses</b><div class="bar" style="margin:8px 0 4px"><i style="width:${pc}%"></i></div><small class="empty">${CO.courses.filter(x => CO.done[x.id]).length} of ${CO.courses.length} &middot; ${pc}%</small><div style="height:8px"></div>
+      ${CO.courses.map(x => `<a class="ls${x.id === id ? ' on' : ''}" href="#c/${x.id}"><span class="ck${CO.done[x.id] ? ' d' : ''}">${CO.done[x.id] ? '✓' : ''}</span>${esc(x.title)}</a>`).join('')}</div></div>`;
+  window.scrollTo(0, 0);
+}
+function route(){ const h = location.hash; if (!ME) return; if (CO && /^#c\//.test(h)) return courseView(h.slice(3)); render(); }
+addEventListener('hashchange', route);
 document.addEventListener('click', async e => {
-  if (e.target.closest('[data-soon]')) { e.preventDefault(); toast('Coming soon'); return; }
-  const b = e.target.closest('[data-cdone]'); if (!b) return;
-  const id = b.dataset.cdone, done = !CO.done[id]; b.disabled = true;
-  try { const j = await api('/client/api/lesson', { id, done }); CO.done = j.done; render(); if (done) toast('Nice work ✅'); }
-  catch (err) { b.disabled = false; if (err.message !== 'login') toast(err.message); }
+  const b = e.target.closest('[data-cdone],[data-cundone]'); if (!b) return;
+  const id = b.dataset.cdone || b.dataset.cundone, done = !!b.dataset.cdone; b.disabled = true;
+  try { const j = await api('/client/api/lesson', { id, done }); CO.done = j.done;
+    if (done) { const i = CO.courses.findIndex(c => c.id === id), nx = CO.courses[i + 1]; if (nx) location.hash = '#c/' + nx.id; else { toast(coPct() === 100 ? 'All courses complete 🎉' : 'Course complete ✅'); location.hash = ''; } }
+    else route();
+  } catch (err) { b.disabled = false; if (err.message !== 'login') toast(err.message); }
 });
 
 load();
