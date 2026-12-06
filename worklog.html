@@ -34,12 +34,6 @@ h1{font-size:26px;margin:0 0 4px}.sub{font-size:14px;color:var(--mut);margin:0 0
 .ok{text-align:center;padding-top:40px}.ok .c{width:80px;height:80px;border-radius:50%;background:#eef6f0;color:var(--g);font-size:42px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
 .sum{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 16px;text-align:left;margin:18px 0 14px;font-size:15px}.sum div{display:flex;justify-content:space-between;padding:6px 0}
 .back{background:none;border:0;color:var(--mut);font:inherit;font-size:14px;padding:0;margin-bottom:10px;cursor:pointer}
-.ck{display:flex;gap:11px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #f0e8e2;cursor:pointer}.ck:last-child{border:0}
-.ck .bx{width:26px;height:26px;border:2px solid #cbbdb3;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:16px}
-.ck.on .bx{background:var(--g);border-color:var(--g)}.ck .tx{font-size:15.5px;font-weight:600;line-height:1.3}.ck .tx a{color:var(--red);font-size:13px;display:block;margin-top:2px}
-.ck .star{color:var(--red)}.why{width:100%;margin-top:7px;border:1.5px solid #d9cdc4;border-radius:10px;padding:9px 11px;font:inherit;font-size:14px}
-.why.need{border-color:var(--red)}.pin{background:#fbf0ee;border:1.5px solid var(--red);border-radius:14px;padding:11px 13px;font-size:14px;font-weight:600;margin-bottom:11px;line-height:1.35}
-.jb{font-size:13px;color:var(--mut);margin:-8px 0 12px;font-weight:600}
 </style></head><body><div class="wrap" id="app"></div>
 <script>
 (function(){
@@ -47,41 +41,24 @@ h1{font-size:26px;margin:0 0 4px}.sub{font-size:14px;color:var(--mut);margin:0 0
   var K = new URLSearchParams(location.search).get('k') || '';
   var esc = function(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var money = function(n){ return '$' + (Math.round(n * 100) / 100).toLocaleString(undefined, { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
-  var S = { tk: null, ck: {}, team: [], today: '', name: '', date: '', start: '', end: '', c: { shows: 0, sold: 0, deep: 0, spot: 0, pickups: 0, deliveries: 0 }, tip: '' };
+  var S = { team: [], today: '', name: '', date: '', start: '', end: '', c: { shows: 0, sold: 0, deep: 0, spot: 0, pickups: 0, deliveries: 0 }, tip: '' };
   try { S.name = localStorage.getItem('bcWlName') || ''; } catch (e) {}
   var nice = function(d){ return new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); };
   var head = function(right){ return '<div class="top"><img src="/logo.png" alt="Billy\'s Couches"><span>' + right + '</span></div>'; };
   function hours(){ if (!S.start || !S.end) return null; var a = S.start.split(':'), b = S.end.split(':'), m = (+b[0] * 60 + +b[1]) - (+a[0] * 60 + +a[1]); if (m <= 0) m += 1440; return Math.round(m / 60 * 100) / 100; }
 
   function step1(){
-    app.innerHTML = head(nice(S.today)) + '<h1>Your shift</h1><p class="sub">Check off your list and log your hours before you leave.</p>' +
+    app.innerHTML = head(nice(S.today)) + '<h1>Work log</h1><p class="sub">Takes 30 seconds. Fill it out before you leave.</p>' +
       '<div class="names">' + S.team.map(function(n){ return '<button class="n' + (n === S.name ? ' on' : '') + '" data-n="' + esc(n) + '">' + esc(n) + '</button>'; }).join('') + '</div>' +
       '<div class="card" style="margin-top:14px"><div class="lab">Date of your shift</div><input class="date" type="date" id="d" value="' + S.date + '" max="' + S.today + '"></div>' +
       '<button class="btn" id="next"' + (S.name ? '' : ' disabled') + '>Next &rarr;</button>';
     app.querySelectorAll('[data-n]').forEach(function(b){ b.onclick = function(){ S.name = b.getAttribute('data-n'); try { localStorage.setItem('bcWlName', S.name); } catch (e) {} step1(); }; });
     $('d').onchange = function(){ S.date = this.value || S.today; };
-    $('next').onclick = function(){ if (S.name) { S.ck = {}; loadTasks(); } };
+    $('next').onclick = function(){ if (S.name) step2(); };
   }
   function row(k, label, note){ return '<div class="row"><span>' + label + (note ? '<small>' + note + '</small>' : '') + '</span><div class="st"><button type="button" data-m="' + k + '">&minus;</button><i id="v-' + k + '">' + S.c[k] + '</i><button type="button" data-p="' + k + '">+</button></div></div>'; }
-  function loadTasks(){
-    app.innerHTML = head(esc(S.name)) + '<p class="sub">Loading your checklist...</p>';
-    fetch('/public/worklog/tasks?k=' + encodeURIComponent(K) + '&name=' + encodeURIComponent(S.name) + '&date=' + S.date).then(function(r){ return r.json(); })
-      .then(function(j){ S.tk = j && j.items ? j : { items: [], notes: [], jobs: [] }; step2(); })
-      .catch(function(){ S.tk = { items: [], notes: [], jobs: [] }; step2(); });
-  }
-  function ckHTML(){
-    var t = S.tk || { items: [], notes: [], jobs: [] };
-    var out = (t.jobs.length ? '<p class="jb">' + t.jobs.map(function(j){ return esc(j.label) + ' &middot; ' + esc(j.time); }).join(' &nbsp;|&nbsp; ') + '</p>' : '') +
-      t.notes.map(function(n){ return '<div class="pin">' + esc(n) + '</div>'; }).join('');
-    if (t.items.length) out += '<div class="card"><div class="lab">Your checklist</div>' + t.items.map(function(it){ var c = S.ck[it.id] || {};
-      return '<div class="ck' + (c.done ? ' on' : '') + '" data-ck="' + esc(it.id) + '"><div class="bx">' + (c.done ? '&#10003;' : '') + '</div><div class="tx" style="flex:1">' + (it.from === 'billy' ? '<span class="star">&#9733;</span> ' : '') + esc(it.text) +
-        (it.link ? '<a href="' + esc(it.link) + '" target="_blank" rel="noopener">Open the checklist &rarr;</a>' : '') +
-        (c.done ? '' : '<input class="why" data-why="' + esc(it.id) + '" placeholder="Not done? Say why" value="' + esc(c.why || '') + '">') + '</div></div>'; }).join('') + '</div>';
-    return out;
-  }
-  function left(){ return ((S.tk || {}).items || []).filter(function(it){ var c = S.ck[it.id] || {}; return !c.done && !((c.why || '').trim().length >= 3); }).length; }
   function step2(){
-    app.innerHTML = head(esc(S.name) + ' &middot; ' + nice(S.date)) + '<button class="back" id="bk">&larr; Change name or date</button>' + ckHTML() +
+    app.innerHTML = head(esc(S.name) + ' &middot; ' + nice(S.date)) + '<button class="back" id="bk">&larr; Change name or date</button>' +
       '<div class="card"><div class="lab">Your hours</div><div class="tm"><label><small>Start</small><input type="time" id="s" value="' + S.start + '"></label><label><small>End</small><input type="time" id="e" value="' + S.end + '"></label></div><div class="hrs" id="h"></div></div>' +
       '<div class="card"><div class="lab">What you did (leave 0 if none)</div>' + row('shows', 'Showings') + row('sold', 'Showings that bought', '$20 bonus each') + row('deep', 'Deep cleans', '4+ this week = $20 bonus') + row('spot', 'Spot cleans') + row('pickups', 'Pickups') + row('deliveries', 'Deliveries') + '</div>' +
       '<div class="card"><div class="row"><span>Tips you got<small>Tracked only, not added to pay</small></span><div class="money">$<input id="tip" inputmode="decimal" placeholder="0" value="' + esc(S.tip) + '"></div></div></div>' +
@@ -95,19 +72,13 @@ h1{font-size:26px;margin:0 0 4px}.sub{font-size:14px;color:var(--mut);margin:0 0
       if (k === 'sold' && S.c.sold > S.c.shows) S.c.shows = S.c.sold; if (k === 'shows' && S.c.sold > S.c.shows) S.c.sold = S.c.shows;
       ['shows', 'sold'].concat([k]).forEach(function(x){ $('v-' + x).textContent = S.c[x]; }); }; });
     $('go').onclick = submit;
-    var goTx = function(){ var n = left(); $('go').textContent = n ? 'Submit (' + n + ' left on your checklist)' : 'Submit'; }; goTx();
-    app.querySelectorAll('[data-ck]').forEach(function(el){ el.onclick = function(ev){ if (ev.target.tagName === 'INPUT' || ev.target.tagName === 'A') return;
-      var id = el.getAttribute('data-ck'), c = S.ck[id] = S.ck[id] || {}; c.done = !c.done; var y = window.scrollY; step2(); window.scrollTo(0, y); }; });
-    app.querySelectorAll('[data-why]').forEach(function(el){ el.oninput = function(){ var id = el.getAttribute('data-why'); (S.ck[id] = S.ck[id] || {}).why = el.value; el.classList.remove('need'); goTx(); }; });
   }
   function submit(){
     var err = $('err'), go = $('go'); err.textContent = '';
     if (!S.start || !S.end) return err.textContent = 'Add your start and end time.';
     if (hours() > 16) return err.textContent = 'Check your start and end time.';
-    if (left()) { app.querySelectorAll('[data-why]').forEach(function(el){ var c = S.ck[el.getAttribute('data-why')] || {}; if (!((c.why || '').trim().length >= 3)) el.classList.add('need'); });
-      return err.textContent = 'Check off everything on your checklist, or say why it didn\'t get done.'; }
     go.disabled = true; go.textContent = 'Saving...';
-    var body = { k: K, name: S.name, date: S.date, start: S.start, end: S.end, tip: S.tip, tasks: S.ck }; Object.keys(S.c).forEach(function(k){ body[k] = S.c[k]; });
+    var body = { k: K, name: S.name, date: S.date, start: S.start, end: S.end, tip: S.tip }; Object.keys(S.c).forEach(function(k){ body[k] = S.c[k]; });
     fetch('/public/worklog', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.error || 'Could not save.'); return j; }); })
       .then(function(j){ done(j.week); })
@@ -118,7 +89,7 @@ h1{font-size:26px;margin:0 0 4px}.sub{font-size:14px;color:var(--mut);margin:0 0
       (w ? '<div class="sum"><div><span>This week so far</span><b>' + w.hours + ' hrs</b></div><div><span>Showing bonuses</span><b>' + money(w.showBonus) + '</b></div><div><span>Deep cleans</span><b>' + (w.deepToGo ? w.deep + ' of 4 for bonus' : w.deep + ' &middot; +$20 bonus') + '</b></div>' +
         '<div style="border-top:1px solid #eee;margin-top:4px;padding-top:10px"><span>Est. pay this week</span><b style="color:var(--g)">' + money(w.est) + '</b></div></div>' : '') +
       '<button class="btn ghost" id="again">Log another shift</button></div>';
-    $('again').onclick = function(){ S.start = S.end = S.tip = ''; S.ck = {}; S.tk = null; Object.keys(S.c).forEach(function(k){ S.c[k] = 0; }); S.date = S.today; step1(); };
+    $('again').onclick = function(){ S.start = S.end = S.tip = ''; Object.keys(S.c).forEach(function(k){ S.c[k] = 0; }); S.date = S.today; step1(); };
   }
   fetch('/public/worklog/team?k=' + encodeURIComponent(K)).then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.error); return j; }); })
     .then(function(j){ S.team = j.team; S.today = S.date = j.today; if (S.team.indexOf(S.name) < 0) S.name = ''; step1(); })
