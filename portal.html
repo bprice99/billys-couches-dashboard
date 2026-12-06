@@ -78,8 +78,6 @@ function render(){
       <div class="kpi"><small>Revenue this month</small><b>${money(mt.revenue)}</b><div class="bar"><i style="width:${pct(mt.revenue, num(g.revenue))}%"></i></div><i>Goal ${g.revenue ? money(g.revenue) : '-'}</i></div>
       <div class="kpi"><small>Profit this month</small><b>${money(mt.profit)}</b><div class="bar"><i style="width:${Math.min(100, Math.round(pc * 100))}%;background:var(--green)"></i></div><i>Goal ${esc(g.profit || '-')} &middot; program ${Math.round(pc * 100)}% done</i></div>
     </div>
-    ${courseCardHTML()}
-
     <div class="card"><h2>${thisWeek ? 'This week logged ✅' : 'Log this week'}<span class="sp"></span><small class="empty" style="font-weight:400">week of ${fmtD(m.week)}</small></h2>
       <form id="cf"><div class="three"><label class="f">Couches flipped<input name="flips" inputmode="numeric" value="${thisWeek ? thisWeek.flips : ''}" placeholder="0"></label><label class="f">Revenue ($)<input name="revenue" inputmode="numeric" value="${thisWeek ? thisWeek.revenue : ''}" placeholder="0"></label>
         <label class="f">Profit ($)<input name="profit" inputmode="numeric" value="${thisWeek ? thisWeek.profit : ''}" placeholder="0"></label><label class="f">Leads / messages<input name="leads" inputmode="numeric" value="${thisWeek ? thisWeek.leads || '' : ''}" placeholder="0"></label></div>
@@ -90,6 +88,8 @@ function render(){
       ${months.map(mo => `<div class="lbl">MONTH ${mo}</div>${oneTime.filter(t => (+t.month || 1) === mo).map(task).join('')}`).join('') || ''}
       ${rec.length ? `<div class="lbl">EVERY WEEK <span style="font-weight:400">(resets Monday)</span></div>${rec.map(task).join('')}` : ''}
       ${m.tasks.length ? '' : '<p class="empty">Billy will add your tasks after your next call.</p>'}</div>
+
+    ${courseCardHTML()}
 
     <div class="card"><h2>My progress</h2>${m.checkins.length ? `<div class="chartwrap"><canvas id="pc"></canvas></div>
       <table style="margin-top:10px"><tr><th>Week of</th><th class="n">Flips</th><th class="n">Revenue</th><th class="n">Profit</th></tr>${m.checkins.slice().reverse().slice(0, 12).map(x => `<tr><td>${fmtD(x.week)}</td><td class="n">${x.flips}</td><td class="n">${money(x.revenue)}</td><td class="n">${money(x.profit)}</td></tr>`).join('')}</table>`
@@ -116,69 +116,27 @@ document.addEventListener('change', async e => {
   const id = e.target.dataset && e.target.dataset.task; if (!id) return;
   try { const j = await api('/client/api/task', { id, done: e.target.checked }); ME = j.me; render(); if (e.target.checked) toast('Nice. Checked off ✅'); } catch (err) { if (err.message !== 'login') { e.target.checked = !e.target.checked; toast(err.message); } }
 });
-// ---------- My course (like Skool: pick a course, watch, Mark complete → next lesson) ----------
+// ---------- My courses: tap a course to open it, tick it done; the bar shows how far through they are ----------
 let CO = null;
 const COLORS = ['#1f2a33', '#b0524c', '#6b5d55', '#2e7d4f', '#2f5d8a', '#8a5a00', '#5b4a7a', '#3d6b6b'];
-const allLessons = c => c.modules.flatMap(m => m.lessons);
-const coursePct = c => { const L = allLessons(c); return L.length ? Math.round(L.filter(l => CO.done[l.id]).length / L.length * 100) : 0; };
-function findLesson(id){ for (const c of CO.courses) for (const m of c.modules) for (const l of m.lessons) if (l.id === id) return { c, m, l }; return null; }
-function nextUp(){ const open = CO.courses.filter(c => !c.locked); const last = CO.last && findLesson(CO.last);
-  if (last && !last.c.locked) { const L = allLessons(last.c), i = L.findIndex(x => x.id === last.l.id); const n = L.slice(i).find(x => !CO.done[x.id]); if (n) return n; }
-  for (const c of open) { const n = allLessons(c).find(x => !CO.done[x.id]); if (n) return n; } return null; }
-function embedUrl(u){ let m; u = String(u || '');
-  if ((m = u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/))) return 'https://www.youtube-nocookie.com/embed/' + m[1] + '?rel=0&modestbranding=1&playsinline=1';
-  if ((m = u.match(/loom\.com\/(?:share|embed)\/([a-f0-9]{16,})/))) return 'https://www.loom.com/embed/' + m[1];
-  if ((m = u.match(/vimeo\.com\/(?:video\/)?(\d+)/))) return 'https://player.vimeo.com/video/' + m[1];
-  if ((m = u.match(/drive\.google\.com\/file\/d\/([\w-]+)/))) return 'https://drive.google.com/file/d/' + m[1] + '/preview';
-  return ''; }
-async function loadCourse(){ try { const j = await api('/client/api/course'); CO = j.course; } catch (e) { if (e.message === 'login') return; CO = null; } route(); }
+async function loadCourse(){ try { const j = await api('/client/api/course'); CO = j.course; } catch (e) { if (e.message === 'login') return; CO = null; } render(); }
 function courseCardHTML(){
-  if (!CO) return '';
-  const L = CO.courses.filter(c => !c.locked).flatMap(allLessons), total = CO.courses.flatMap(allLessons).length;
-  if (!total) return '';
-  const dn = CO.courses.flatMap(allLessons).filter(l => CO.done[l.id]).length, pc = Math.round(dn / total * 100), nx = nextUp(), nf = nx && findLesson(nx.id);
-  return `<div class="card"><h2>My course</h2>
-    <div class="cov"><div class="ring" style="background:conic-gradient(var(--red) 0 ${pc}%,#eee7df 0)"><i>${pc}%</i></div><div style="flex:1;min-width:0"><b>${dn} of ${total} lessons done</b>
-      <div class="empty" style="margin:2px 0 8px">${nx ? 'Next up: <b style="color:var(--text)">' + esc(nx.title) + '</b> in ' + esc(nf.c.title) : (L.length ? 'You finished everything that\'s unlocked 🎉' : '')}</div><div class="bar"><i style="width:${pc}%"></i></div></div>
-      ${nx ? `<a class="btn p" href="#l/${nx.id}">${dn ? 'Continue' : 'Start'} &#9654;</a>` : ''}</div>
-    <div class="cgrid">${CO.courses.map((c, i) => { const n = allLessons(c).length, p = coursePct(c), d = allLessons(c).filter(l => CO.done[l.id]).length, first = allLessons(c).find(l => !CO.done[l.id]) || allLessons(c)[0];
-      return `<a class="cc${c.locked ? ' lk' : ''}" ${c.locked ? `data-locked="${c.unlock}"` : first ? `href="#l/${first.id}"` : ''}><div class="im" style="background:${COLORS[i % COLORS.length]}">${c.locked ? '🔒 ' : ''}${esc(c.title)}</div>
-        <div class="bd"><small>${c.locked ? 'Unlocks in month ' + c.unlock : n + ' lesson' + (n === 1 ? '' : 's')}</small><div class="bar"><i style="width:${p}%${p === 100 ? ';background:var(--green)' : ''}"></i></div>
-        <div class="pc"><span${p === 100 ? ' style="color:var(--green)"' : ''}>${c.locked ? 'Locked' : p === 100 ? '✓ Complete' : d ? d + ' of ' + n : 'Not started'}</span><span>${c.locked ? '' : p + '%'}</span></div></div></a>`; }).join('')}</div></div>`;
+  if (!CO || !CO.courses.length) return '';
+  const total = CO.courses.length, dn = CO.courses.filter(c => CO.done[c.id]).length, pc = Math.round(dn / total * 100);
+  return `<div class="card"><h2>My courses</h2>
+    <div class="cov"><div class="ring" style="background:conic-gradient(var(--red) 0 ${pc}%,#eee7df 0)"><i>${pc}%</i></div><div style="flex:1;min-width:0"><b>You're ${pc}% through the courses</b>
+      <div class="empty" style="margin:2px 0 8px">${dn} of ${total} done</div><div class="bar"><i style="width:${pc}%"></i></div></div></div>
+    <div class="cgrid">${CO.courses.map((c, i) => { const d = !!CO.done[c.id];
+      return `<div class="cc"><a ${c.link ? `href="${esc(c.link)}" target="_blank" rel="noopener"` : 'data-soon="1"'} class="im" style="background:${COLORS[i % COLORS.length]};display:flex;text-decoration:none">${esc(c.title)}</a>
+        <div class="bd"><div class="pc"><span${d ? ' style="color:var(--green)"' : ''}>${d ? '✓ Done' : c.link ? 'Tap to open' : 'Coming soon'}</span></div>
+        <button class="btn${d ? '' : ' g'}" data-cdone="${c.id}" style="width:100%;margin-top:8px">${d ? 'Mark not done' : '✓ Mark done'}</button></div></div>`; }).join('')}</div></div>`;
 }
-function lessonView(id){
-  const f = findLesson(id); if (!f || f.c.locked) { location.hash = ''; return; }
-  const { c, l } = f, L = allLessons(c), i = L.findIndex(x => x.id === id), prev = L[i - 1], next = L[i + 1], done = !!CO.done[id], p = coursePct(c), dn = L.filter(x => CO.done[x.id]).length;
-  const src = embedUrl(l.video), mp4 = /\.(mp4|mov|webm|m4v)(\?|$)/i.test(l.video || '');
-  const video = src ? `<div class="vid"><iframe src="${esc(src)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="${esc(l.title)}"></iframe></div>`
-    : mp4 ? `<div class="vid"><video src="${esc(l.video)}" controls playsinline></video></div>`
-    : l.video ? `<a class="btn p" href="${esc(l.video)}" target="_blank" rel="noopener" style="margin-bottom:12px">Watch this lesson &#8599;</a>`
-    : (l.notes ? '' : '<div class="vid none"><span>🎬 Video coming soon</span></div>');
-  const side = `<div class="side"><b>${esc(c.title)}</b><div class="bar" style="margin:8px 0 4px"><i style="width:${p}%"></i></div><small class="empty">${dn} of ${L.length} &middot; ${p}%</small>
-    ${c.modules.map(m => `${m.title ? `<div class="mt">${esc(m.title)}</div>` : '<div style="height:8px"></div>'}${m.lessons.map(x => `<a class="ls${x.id === id ? ' on' : ''}" href="#l/${x.id}"><span class="ck${CO.done[x.id] ? ' d' : ''}">${CO.done[x.id] ? '✓' : ''}</span>${esc(x.title)}</a>`).join('')}`).join('')}</div>`;
-  $('app').innerHTML = `<header><div class="wrap"><h1>${esc(c.title)}<small>Lesson ${i + 1} of ${L.length} &middot; ${p}% done</small></h1><a class="btn" href="#" style="background:transparent;color:#fff;border-color:#4a5866">&larr; My page</a></div></header>
-  <div class="wrap lwrap"><div class="lmain">${video}
-    <div class="lh"><h2>${esc(l.title)}</h2>${done ? '<span class="pill g">✓ Completed</span>' : ''}</div>
-    ${l.notes ? `<div class="note">${esc(l.notes).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\n/g, '<br>')}</div>` : ''}
-    ${(l.res || []).length ? `<div class="res">${l.res.map(r => `<a href="${esc(r.u)}" target="_blank" rel="noopener">📄 ${esc(r.t || 'Resource')}</a>`).join('')}</div>` : ''}
-    <div class="lnav">${prev ? `<a class="btn" href="#l/${prev.id}">&lsaquo; Previous</a>` : '<span></span>'}
-      ${done ? `<button class="btn" data-undone="${id}">Mark not done</button>${next ? `<a class="btn p" href="#l/${next.id}">Next lesson &rsaquo;</a>` : `<a class="btn p" href="#">Back to my page</a>`}`
-        : `<button class="btn g" data-done="${id}">✓ Mark complete${next ? ' &amp; next &rsaquo;' : ''}</button>`}</div>
-  </div>${side}</div>`;
-  window.scrollTo(0, 0);
-  if (CO.last !== id) { CO.last = id; api('/client/api/lesson', { id }).catch(() => {}); }
-}
-function route(){ const h = location.hash; if (!ME) return; if (CO && /^#l\//.test(h)) return lessonView(h.slice(3)); render(); }
-addEventListener('hashchange', route);
 document.addEventListener('click', async e => {
-  const lk = e.target.closest('[data-locked]'); if (lk) { e.preventDefault(); toast('Unlocks in month ' + lk.dataset.locked + ' of your program'); return; }
-  const b = e.target.closest('[data-done],[data-undone]'); if (!b) return;
-  const id = b.dataset.done || b.dataset.undone, done = !!b.dataset.done; b.disabled = true;
-  try { const j = await api('/client/api/lesson', { id, done }); CO.done = j.done; CO.last = j.last;
-    if (done) { const f = findLesson(id), L = allLessons(f.c), i = L.findIndex(x => x.id === id);
-      if (L[i + 1]) location.hash = '#l/' + L[i + 1].id; else { toast(coursePct(f.c) === 100 ? 'Course complete 🎉' : 'Lesson complete ✅'); location.hash = ''; } }
-    else route();
-  } catch (err) { b.disabled = false; if (err.message !== 'login') toast(err.message); }
+  if (e.target.closest('[data-soon]')) { e.preventDefault(); toast('Coming soon'); return; }
+  const b = e.target.closest('[data-cdone]'); if (!b) return;
+  const id = b.dataset.cdone, done = !CO.done[id]; b.disabled = true;
+  try { const j = await api('/client/api/lesson', { id, done }); CO.done = j.done; render(); if (done) toast('Nice work ✅'); }
+  catch (err) { b.disabled = false; if (err.message !== 'login') toast(err.message); }
 });
 
 load();
