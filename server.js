@@ -4030,22 +4030,14 @@ L|Profile Visits Campaign: Pour Fuel on Your Ads
 C|PROFIT MAXXING 🚀|
 L|How to make more per customer`;
 function seedCourse(){
-  const out = []; let c = null, m = null;
-  COURSE_SEED.split('\n').forEach(line => { const [k, a, b] = line.split('|');
-    if (k === 'C') { c = { id: cid(), title: a, desc: b || '', unlock: 1, hidden: false, modules: [] }; m = null; out.push(c); }
-    else if (k === 'M') { m = { id: cid(), title: a || '', lessons: [] }; c.modules.push(m); }
-    else if (k === 'L') { if (!m) { m = { id: cid(), title: '', lessons: [] }; c.modules.push(m); } m.lessons.push({ id: cid(), title: a, video: '', notes: '', res: [] }); } });
-  return out;
+  return COURSE_SEED.split('\n').filter(l => l.startsWith('C|')).map(l => ({ id: cid(), title: l.split('|')[1], link: '' }));
 }
 async function getCourse(){ let c = await kget(COACH.course, null); if (!c || !Array.isArray(c.courses)) { c = { courses: seedCourse(), at: Date.now() }; await kset(COACH.course, c); } return c; }
 const courseUrl = u => { u = String(u || '').trim(); return /^https?:\/\/[^\s<>"']+$/i.test(u) ? u.slice(0, 500) : ''; };
 const okId = v => /^[a-z0-9]{4,24}$/i.test(String(v || '')) ? String(v) : cid();
+// Each course is just a name + one link. Clients open the link and tick it done; progress = courses done / total.
 function cleanCourses(list){
-  return (Array.isArray(list) ? list : []).slice(0, 60).map(c => ({ id: okId(c.id), title: clean(c.title, 100) || 'Untitled course', desc: clean(c.desc, 400),
-    unlock: Math.max(1, Math.min(12, parseInt(c.unlock, 10) || 1)), hidden: !!c.hidden,
-    modules: (Array.isArray(c.modules) ? c.modules : []).slice(0, 40).map(m => ({ id: okId(m.id), title: clean(m.title, 100),
-      lessons: (Array.isArray(m.lessons) ? m.lessons : []).slice(0, 80).map(l => ({ id: okId(l.id), title: clean(l.title, 140) || 'Untitled lesson', video: courseUrl(l.video), notes: clean(l.notes, 4000),
-        res: (Array.isArray(l.res) ? l.res : []).slice(0, 10).map(r => ({ t: clean(r.t, 80), u: courseUrl(r.u) })).filter(r => r.u) })) })) }));
+  return (Array.isArray(list) ? list : []).slice(0, 60).map(c => ({ id: okId(c.id), title: clean(c.title, 100) || 'Untitled course', link: courseUrl(c.link) }));
 }
 app.get('/api/coach/course', async (req, res) => {
   try { const [course, progress] = await Promise.all([getCourse(), kget(COACH.progress, {})]); res.set('Cache-Control', 'no-store').json({ ok: true, course, progress: progress || {} }); }
@@ -4056,12 +4048,10 @@ app.post('/api/coach/course/save', async (req, res) => {
     await kset(COACH.course, { courses, at: Date.now() }); res.json({ ok: true }); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
-// What a client sees: courses that unlock by program month (month 1 = from day one), their own checkmarks, and where they left off.
+// What a client sees: every course (name + link) and their own checkmarks.
 function courseFor(c, course, prog){
-  const st = Date.parse(c.program?.start), mo = st ? Math.floor((Date.now() - st) / (30.44 * 864e5)) + 1 : 99, p = prog[c.id] || {};
-  return { month: mo, done: p.done || {}, last: p.last || '',
-    courses: course.courses.filter(x => !x.hidden).map(x => { const locked = x.unlock > 1 && mo < x.unlock;
-      return { id: x.id, title: x.title, desc: x.desc, unlock: x.unlock, locked, modules: x.modules.map(m => ({ title: m.title, lessons: m.lessons.map(l => locked ? { id: l.id, title: l.title } : { id: l.id, title: l.title, video: l.video, notes: l.notes, res: l.res }) })) }; }) };
+  const p = prog[c.id] || {};
+  return { done: p.done || {}, courses: course.courses.map(x => ({ id: x.id, title: x.title, link: x.link || '' })) };
 }
 app.get('/client/api/course', async (req, res) => {
   try { const c = await portalClient(req); if (!c) return res.status(401).json({ error: 'login' });
@@ -4071,7 +4061,7 @@ app.get('/client/api/course', async (req, res) => {
 app.post('/client/api/lesson', async (req, res) => {
   try { const c = await portalClient(req); if (!c) return res.status(401).json({ error: 'login' });
     const id = String((req.body || {}).id || ''), course = await getCourse(), view = courseFor(c, course, {});
-    const ok = view.courses.some(x => !x.locked && x.modules.some(m => m.lessons.some(l => l.id === id))); if (!ok) return res.status(404).json({ error: 'Lesson not found' });
+    if (!view.courses.some(x => x.id === id)) return res.status(404).json({ error: 'Course not found' });
     const prog = (await kget(COACH.progress, {})) || {}, p = prog[c.id] = prog[c.id] || { done: {}, last: '' };
     if (req.body.done === true) p.done[id] = Date.now(); else if (req.body.done === false) delete p.done[id];
     p.last = id; p.at = Date.now(); await kset(COACH.progress, prog);
