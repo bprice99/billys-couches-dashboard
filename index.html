@@ -1214,14 +1214,16 @@ async function renderShowForm(){
   if (!$('scShow')) return; await shfLoad(); if (!SHF) { $('shfOff').innerHTML = '<p class="empty">Could not load.</p>'; return; }
   $('scShow').innerHTML = `<table><tr><th>Day</th><th>Open</th><th>Showing hours</th></tr>${[1, 2, 3, 4, 5, 6, 0].map(dw => { const h = SHF.hours[dw];
     return `<tr><td><b>${DOWS[dw]}</b></td><td><input type="checkbox" data-shon="${dw}" ${h ? 'checked' : ''}></td><td><input data-shh="${dw}" value="${h ? shfLbl(h) : ''}" placeholder="9am-9pm" style="width:100%;min-width:150px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;font:inherit" ${h ? '' : 'disabled'}></td></tr>`; }).join('')}</table>`;
-  const items = SHF.closed.map(d => ({ date: d, txt: 'Closed' })).concat(SHF.special.filter(s => !SHF.closed.includes(s.date)).map(s => ({ date: s.date, txt: s.range + ' only' }))).sort((a, b) => a.date.localeCompare(b.date));
-  $('shfOff').innerHTML = (items.map(i => `<div style="display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:8px;font-size:14px"><span><b>${esc(shfDate(i.date))}</b> <span style="color:var(--muted)">· ${esc(i.txt)}</span></span><button class="xs" data-shfx="${i.date}" title="Remove">&times;</button></div>`).join('') || '<p class="empty" style="margin:0 0 8px">No days off or special hours coming up.</p>')
+  const items = SHF.closed.map(d => ({ date: d, txt: 'Closed' })).concat(SHF.special.filter(s => !SHF.closed.includes(s.date)).map(s => ({ date: s.date, txt: s.range + ' only' })))
+    .concat((SHF.quick || []).map(d => ({ date: d, txt: 'Last-minute: bookable up to 1 hour out', q: 1 }))).sort((a, b) => a.date.localeCompare(b.date));
+  $('shfOff').innerHTML = (items.map(i => `<div style="display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:8px;font-size:14px"><span><b>${esc(shfDate(i.date))}</b> <span style="color:var(--muted)">· ${esc(i.txt)}</span></span><button class="xs" ${i.q ? 'data-shfq' : 'data-shfx'}="${i.date}" title="Remove">&times;</button></div>`).join('') || '<p class="empty" style="margin:0 0 8px">No days off or special hours coming up.</p>')
     + `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:6px">
       <input type="date" id="shfD" min="${new Date().toLocaleDateString('en-CA')}" style="padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit">
-      <select id="shfK" style="padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit"><option value="closed">Closed</option><option value="hours">Special hours</option></select>
+      <select id="shfK" style="padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit"><option value="closed">Closed</option><option value="hours">Special hours</option><option value="quick">Last-minute (1 hr notice)</option></select>
       <input id="shfH" placeholder="3pm-6pm" hidden style="padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit">
       <button class="btn sm p" id="shfAdd">+ Add</button></div>`;
 }
+async function shfSaveQuick(quick){ try { await post('/api/showform/cfg', { quick: quick.join(', ') }); toast('Saved'); renderShowForm(); } catch (err) { toast(err.message); } }
 async function shfSaveOff(closed, special){
   try { await post('/api/showform/cfg', { closed: closed.join(', '), special: special.map(s => s.date + ' ' + s.range).join(', ') }); toast('Saved'); renderShowForm(); } catch (err) { toast(err.message); } }
 // Upcoming showings: today + tomorrow, one-tap confirmation text. "Texted" is remembered in the store (shTexted).
@@ -1253,7 +1255,9 @@ document.addEventListener('click', e => { const t = e.target;
   if (t.closest('[data-scall]')) { SCALL = true; renderSched(); return; }
   if (t.closest('[data-gotab]')) { e.preventDefault(); const n = document.querySelector('.nav[data-tab=' + t.closest('[data-gotab]').dataset.gotab + ']'); if (n) n.click(); return; }
   const x = t.closest('[data-shfx]'); if (x && SHF) { const d = x.dataset.shfx; shfSaveOff(SHF.closed.filter(c => c !== d), SHF.special.filter(s => s.date !== d)); return; }
+  const xq = t.closest('[data-shfq]'); if (xq && SHF) { shfSaveQuick(SHF.quick.filter(c => c !== xq.dataset.shfq)); return; }
   if (t.id === 'shfAdd' && SHF) { const d = $('shfD').value; if (!d) return toast('Pick a date');
+    if ($('shfK').value === 'quick') return shfSaveQuick([...(SHF.quick || []).filter(c => c !== d), d]);
     if ($('shfK').value === 'closed') return shfSaveOff([...SHF.closed.filter(c => c !== d), d], SHF.special.filter(s => s.date !== d));
     const h = shfParse($('shfH').value); if (!h) return toast('Type hours like 3pm-6pm');
     return shfSaveOff(SHF.closed.filter(c => c !== d), [...SHF.special.filter(s => s.date !== d), { date: d, range: shfLbl(h) }]); }
