@@ -4831,7 +4831,7 @@ function demoData() {
 // assigned the day before on the job board / work log. Each booking becomes a "Showing for <name>" event on the
 // Billy's Couches calendar in the same format Jotform used, so the job board, no-show texts and warm leads keep working.
 const SHF_KEY = 'bcd:showForm';
-const SHF_DEFAULT = { hosts: ['Finley', 'Collin', 'Gunnarr', 'Luke', 'Zach'], billyAway: [], closed: [], special: {}, slot: 20, notice: 7, days: 3,
+const SHF_DEFAULT = { hosts: ['Finley', 'Collin', 'Gunnarr', 'Luke', 'Zach'], billyAway: [], closed: [], special: {}, quick: [], slot: 20, notice: 7, days: 3,
   hours: { 0: [840, 1260], 1: [540, 1260], 2: [540, 1260], 3: [540, 1260], 4: [540, 1260], 5: [540, 1260], 6: [540, 1260] } };
 // Days the store is closed no matter what HQ's showing settings say (holidays). More closed dates can be added in HQ.
 const SHF_HOLIDAYS = ['2026-11-26'];   // Thanksgiving
@@ -4846,17 +4846,20 @@ const shfEsc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<
 const shfRange = (lo, hi) => shfHm(lo).replace(':00', '').replace(' ', '').toLowerCase() + '-' + shfHm(hi).replace(':00', '').replace(' ', '').toLowerCase();
 async function shfDays(s, onlyDate) {
   const cfg = s.cfg, g = await google(false).catch(() => ({})), today = ctYmd(new Date()), now = Date.now();
-  const shows = (g.showings || []).filter(r => !/cancel/i.test(r[1] || '')).map(r => Date.parse(r[0]));
-  Object.values(s.book).forEach(b => { if (!shows.some(t => Math.abs(t - b.start) < 60e3)) shows.push(b.start); });   // booked here but not on the calendar copy yet
+  const rows = (g.showings || []).filter(r => r[0]), shows = rows.filter(r => !/cancel/i.test(r[1] || '')).map(r => Date.parse(r[0]));
+  // Booked here but not on the calendar copy yet (only for ~15 min). Once it's on the calendar, the calendar decides:
+  // a showing marked canceled there frees its slot again.
+  Object.values(s.book).forEach(b => { if (now - (b.created || 0) < 15 * 60e3 && !rows.some(r => Math.abs(Date.parse(r[0]) - b.start) < 60e3)) shows.push(b.start); });
   const out = [];
   for (let i = 0; i < Math.min(cfg.days, 4); i++) {   // bookable today + the next 3 days, never further out
     const date = jbAdd(today, i); if (onlyDate && date !== onlyDate) continue;
     const dow = new Date(date + 'T12:00:00Z').getUTCDay(), hrs = (cfg.special || {})[date] || cfg.hours[dow], day = { date, label: shfDay(date), slots: [] };
     out.push(day);
     if (!hrs || shfClosed(cfg, date)) { day.closed = true; continue; }
+    const notice = (cfg.quick || []).includes(date) ? 1 : cfg.notice;   // last-minute days: bookable up to 1 hour out
     for (let m = hrs[0]; m + cfg.slot <= hrs[1]; m += cfg.slot) {
       const a = ctAt(date, m).getTime(), b = a + cfg.slot * 60e3;
-      if (a - now < cfg.notice * 3600e3 || shows.some(t => t >= a && t < b)) continue;
+      if (a - now < notice * 3600e3 || shows.some(t => t >= a && t < b)) continue;
       day.slots.push({ min: m, label: shfHm(m) });
     }
   }
@@ -4918,7 +4921,7 @@ app.get('/api/showform', async (req, res) => {
     const shows = (g.showings || []).filter(r => !/cancel/i.test(r[1] || '')).map(r => ctYmd(new Date(r[0])));
     const next7 = []; for (let i = 0; i < 7; i++) { const d = jbAdd(today, i), h = sp[d] || c.hours[new Date(d + 'T12:00:00Z').getUTCDay()];
       next7.push({ date: d, label: shfDay(d), hours: shfClosed(c, d) || !h ? 'Closed' : shfRange(h[0], h[1]), special: !!sp[d] || shfClosed(c, d), booked: shows.filter(x => x === d).length }); }
-    res.json({ ok: true, hours: c.hours, closed: c.closed.filter(d => d >= today).sort(), special: Object.keys(sp).filter(d => d >= today).sort().map(d => ({ date: d, range: shfRange(sp[d][0], sp[d][1]) })), next7 }); }
+    res.json({ ok: true, hours: c.hours, closed: c.closed.filter(d => d >= today).sort(), special: Object.keys(sp).filter(d => d >= today).sort().map(d => ({ date: d, range: shfRange(sp[d][0], sp[d][1]) })), quick: (c.quick || []).filter(d => d >= today).sort(), next7 }); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
 // Special hours, typed like "2026-11-24 3:40pm-5:20pm, 2026-11-25 10am-12:40pm".
@@ -4926,11 +4929,12 @@ const shfMin = (h, m, ap) => (Number(h) % 12 + (/p/i.test(ap) ? 12 : 0)) * 60 + 
 app.post('/api/showform/cfg', async (req, res) => {
   try { const b = req.body || {}, s = await shfState(), c = s.cfg, today = ctYmd(new Date());
     if (b.closed !== undefined) c.closed = String(b.closed || '').split(/[\s,]+/).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)).slice(0, 60);
+    if (b.quick !== undefined) c.quick = String(b.quick || '').split(/[\s,]+/).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x) && x >= today).slice(0, 60);
     if (b.special !== undefined) { const sp = {}, re = /(\d{4}-\d{2}-\d{2})\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s*-\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)/gi; let m;
       while ((m = re.exec(String(b.special)))) { const lo = shfMin(m[2], m[3], m[4]), hi = shfMin(m[5], m[6], m[7]); if (hi > lo && m[1] >= today) sp[m[1]] = [lo, hi]; }
       if (String(b.special).trim() && !Object.keys(sp).length) return res.status(400).json({ error: 'Type it like 2026-11-24 3:40pm-5:20pm' });
       c.special = sp; }
-    s.cfg = c; await kset(SHF_KEY, s); res.json({ ok: true }); }
+    s.cfg = c; await kset(SHF_KEY, s); SHF_CACHE.at = 0; res.json({ ok: true }); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
 // Daily log of showing availability (kept ~13 months) so past weeks can be compared later: hours open, slots offered,
