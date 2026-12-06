@@ -12,7 +12,7 @@ header{background:var(--dark);color:#fff;padding:22px 0 26px;margin-bottom:-12px
 header.tabbed{padding-bottom:0;margin-bottom:0}header .tabs{position:relative;display:flex;gap:22px;margin-top:18px;overflow-x:auto;padding-bottom:0;scrollbar-width:none;-webkit-overflow-scrolling:touch}header .tabs::-webkit-scrollbar{display:none}header .tabs a{padding:10px 2px 12px;border-bottom:3px solid transparent;font-weight:700;font-size:14.5px;color:#9fabb5;text-decoration:none;white-space:nowrap;transition:color .15s,border-color .15s}header .tabs a:hover{color:#fff}header .tabs a.on{color:#fff;border-bottom-color:#e0726a}
 .wrap.wide{max-width:1140px}
 .adf{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0 10px}.adf .chip{border:1.5px solid #d9cdc4;background:#fff;border-radius:20px;padding:6px 12px;font-weight:700;font-size:13px;cursor:pointer}.adf .chip.on{background:#2b1d16;color:#fff;border-color:#2b1d16}
-.agrid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}.ad{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}.ad .m{position:relative;background:#111;aspect-ratio:1/1}.ad .m img,.ad .m video{width:100%;height:100%;object-fit:contain;display:block}.ad .m i{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.7);color:#fff;font-style:normal;font-size:11.5px;font-weight:700;padding:4px 8px;border-radius:20px;z-index:1}.ad .m em{position:absolute;right:10px;top:10px;background:var(--green);color:#fff;font-style:normal;font-size:11.5px;font-weight:800;padding:4px 8px;border-radius:20px;z-index:1}.ad .b{padding:11px 13px}.ad .b p{font-size:13px;color:#4b3f38;margin:6px 0 8px;line-height:1.4;white-space:pre-line;max-height:7em;overflow:hidden}.ad .b small{color:var(--muted);font-size:12px;font-weight:600;display:block}.ad .b a{display:inline-block;margin-top:8px;font-size:12.5px;font-weight:800;color:var(--red);text-decoration:none}
+.agrid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}.ad{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}.ad .m{position:relative;background:#111;aspect-ratio:1/1}.ad .m img,.ad .m video{width:100%;height:100%;object-fit:contain;display:block}.ad .m i{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.7);color:#fff;font-style:normal;font-size:11.5px;font-weight:700;padding:4px 8px;border-radius:20px;z-index:1}.ad .m em{position:absolute;right:10px;top:10px;background:var(--green);color:#fff;font-style:normal;font-size:11.5px;font-weight:800;padding:4px 8px;border-radius:20px;z-index:1}.ad .b{padding:11px 13px}.ad .b p{font-size:13px;color:#4b3f38;margin:6px 0 8px;line-height:1.4;white-space:pre-line;max-height:7em;overflow:hidden}.ad .b small{color:var(--muted);font-size:12px;font-weight:600;display:block}.ad .b a{display:inline-block;margin-top:8px;font-size:12.5px;font-weight:800;color:var(--red);text-decoration:none}.ad .m .play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:58px;height:58px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;padding-left:4px;box-sizing:border-box}.adbar{margin:14px 0}.adbar label{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px}.adbar select{flex:1;max-width:360px;font:inherit;font-size:15px;font-weight:600;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}
 @media(max-width:760px){.agrid{grid-template-columns:1fr}}
 header h1{margin:0;font-size:22px;flex:1}header small{display:block;opacity:.7;font-size:13px;font-weight:400;margin-top:2px}header a{color:#e8e2dc;font-size:13px}
 .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-top:16px}.card h2{font-size:16px;margin:0 0 12px;display:flex;align-items:center;gap:8px}.card h2 .sp{flex:1}
@@ -180,26 +180,32 @@ document.addEventListener('click', async e => {
 });
 
 // ---------- Ad Inspiration: the same competitor ads Billy tracks in HQ, read-only ----------
-let ADS = null, AF = { brand: '', live: true, fmt: '', n: 24 };
+// Only the grid re-draws when you pick a brand (fast), videos load only when tapped.
+let ADS = null, AF = { brand: '', n: 24 };
 async function loadAds(){ ADS = { loading: true }; try { ADS = await api('/client/api/ads'); } catch (e) { ADS = { error: e.message === 'login' ? '' : 'Could not load ads right now.' }; } if (TAB === 'ads') render(); }
+function adList(){ const live = ADS.ads.filter(a => a.active), base = live.length ? live : ADS.ads;
+  return base.filter(a => !AF.brand || a.brand === AF.brand).sort((a, b) => (b.days || 0) - (a.days || 0)); }
+function adCard(a){ const fmtD2 = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return `<div class="ad"><div class="m"${a.video ? ` data-play="${esc(a.video)}" style="cursor:pointer"` : ''}><i>${a.video ? '&#9654; VIDEO' : 'IMAGE'}</i>${a.days >= 30 ? `<em>🔥 ${a.days} days</em>` : ''}
+    ${a.image ? `<img src="${esc(a.image)}" loading="lazy" decoding="async" alt="">` : ''}${a.video ? '<span class="play">&#9654;</span>' : ''}</div>
+    <div class="b"><b>${esc(a.brand)}</b>${a.body ? `<p>${esc(a.body)}</p>` : ''}<small>${a.active ? (a.start ? 'Running since ' + fmtD2(a.start) : 'Running now') : 'Ran ' + (a.days || '?') + ' days'}</small>
+    <a href="https://www.facebook.com/ads/library/?id=${encodeURIComponent(a.id)}" target="_blank" rel="noopener">See the ad &#8599;</a></div></div>`; }
+function adGridHTML(){ const L = adList(), shown = L.slice(0, AF.n);
+  return shown.length ? `<div class="agrid">${shown.map(adCard).join('')}</div>${L.length > shown.length ? `<div style="text-align:center;margin-top:16px"><button class="btn" data-admore="1">Show more (${L.length - shown.length} left)</button></div>` : ''}` : '<div class="card"><p class="empty">No ads running for this brand right now.</p></div>'; }
 function adsHTML(){
   if (!ADS || ADS.loading) return '<div class="card"><p class="empty">Loading ads…</p></div>';
   if (ADS.error != null && !ADS.ads) return `<div class="card"><p class="empty">${esc(ADS.error)}</p></div>`;
-  const fmtD2 = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  let L = ADS.ads.filter(a => (!AF.brand || a.brand === AF.brand) && (!AF.live || a.active) && (!AF.fmt || (AF.fmt === 'video' ? a.format === 'VIDEO' : a.format !== 'VIDEO')));
-  L.sort((a, b) => (b.days || 0) - (a.days || 0));
-  const shown = L.slice(0, AF.n), ch = (k, v, t) => `<span class="chip${AF[k] === v ? ' on' : ''}" data-af="${k}" data-v="${esc(String(v))}">${esc(t)}</span>`;
-  return `<p class="empty" style="margin:18px 0 0;color:var(--text)"><b>Steal what's working.</b> <span style="color:var(--muted)">Live Facebook &amp; Instagram ads from the top couch sellers, updated every week. The longer an ad has run, the more money it's making them.</span></p>
-  <div class="adf">${ch('brand', '', 'All brands')}${ADS.brands.map(b => ch('brand', b, b)).join('')}</div>
-  <div class="adf" style="margin-top:0">${ch('live', true, 'Running now')}${ch('live', false, 'All time')}<span style="width:10px"></span>${ch('fmt', '', 'Video + image')}${ch('fmt', 'video', 'Video')}${ch('fmt', 'image', 'Image')}<span class="empty" style="margin-left:auto;align-self:center">${L.length} ads</span></div>
-  ${shown.length ? `<div class="agrid">${shown.map(a => `<div class="ad"><div class="m"><i>${a.format === 'VIDEO' ? '&#9654; VIDEO' : 'IMAGE'}</i>${a.days >= 30 ? `<em>🔥 ${a.days} days</em>` : ''}
-    ${a.video ? `<video src="${esc(a.video)}" ${a.image ? `poster="${esc(a.image)}"` : ''} controls preload="none" playsinline></video>` : a.image ? `<img src="${esc(a.image)}" loading="lazy" alt="">` : ''}</div>
-    <div class="b"><b>${esc(a.brand)}</b>${a.body ? `<p>${esc(a.body)}</p>` : ''}<small>${a.active ? (a.start ? 'Running since ' + fmtD2(a.start) : 'Running now') : 'Ran ' + (a.days || '?') + ' days'}${(a.platforms || []).length ? ' &middot; ' + esc(a.platforms.map(p => p[0] + p.slice(1).toLowerCase()).join(', ')) : ''}</small>
-    <a href="https://www.facebook.com/ads/library/?id=${encodeURIComponent(a.id)}" target="_blank" rel="noopener">See the ad &#8599;</a></div></div>`).join('')}</div>${L.length > shown.length ? `<div style="text-align:center;margin-top:16px"><button class="btn" data-admore="1">Show more (${L.length - shown.length} left)</button></div>` : ''}` : '<div class="card"><p class="empty">No ads match. Try All time.</p></div>'}`;
+  const live = ADS.ads.filter(a => a.active), base = live.length ? live : ADS.ads, cnt = b => base.filter(a => a.brand === b).length;
+  const brands = ADS.brands.filter(cnt).sort((a, b) => cnt(b) - cnt(a));
+  return `<p class="empty" style="margin:18px 0 0;color:var(--text)"><b>Steal what's working.</b> <span style="color:var(--muted)">Ads running right now from the top couch sellers, updated every week. The longer an ad has run, the more money it's making them.</span></p>
+  <div class="adbar"><label>Brand<select id="adBrand"><option value="">All brands (${base.length})</option>${brands.map(b => `<option value="${esc(b)}"${AF.brand === b ? ' selected' : ''}>${esc(b)} (${cnt(b)})</option>`).join('')}</select></label></div>
+  <div id="adGrid">${adGridHTML()}</div>`;
 }
+document.addEventListener('change', e => { if (e.target.id !== 'adBrand') return; AF.brand = e.target.value; AF.n = 24; $('adGrid').innerHTML = adGridHTML(); });
 document.addEventListener('click', e => {
-  if (e.target.closest('[data-admore]')) { const y = scrollY; AF.n += 24; render(); scrollTo(0, y); return; }
-  const c = e.target.closest('[data-af]'); if (!c) return; const k = c.dataset.af, v = c.dataset.v; AF[k] = k === 'live' ? v === 'true' : v; AF.n = 24; const y = scrollY; render(); scrollTo(0, y);
+  if (e.target.closest('[data-admore]')) { AF.n += 24; $('adGrid').innerHTML = adGridHTML(); return; }
+  const m = e.target.closest('[data-play]'); if (m) { const img = m.querySelector('img'), src = m.dataset.play || ''; m.removeAttribute('data-play'); m.style.cursor = '';
+    m.innerHTML = `<video src="${esc(src)}" ${img ? `poster="${esc(img.src)}"` : ''} controls autoplay playsinline></video>`; }
 });
 // Tabs switch in place: no hash jump, the tab bar keeps its scroll spot, page goes to the top.
 document.addEventListener('click', e => {
