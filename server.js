@@ -389,7 +389,13 @@ app.get('/api/data', async (req, res) => {
     const photos = await kget('bcd:photos', {}).catch(() => ({}));
     const goals = await getGoals().catch(() => ({}));
     const extra = {}; await Promise.all(STORE_KEYS.map(async k => { extra[k] = await kget('bcd:store:' + k, null).catch(() => null); }));
-    res.json({ ...g, purchases, expenses, loads, openhouses, photos, goals, store: extra, history: HISTORY, storage: CFG.REDIS_URL ? 'redis' : 'file' });
+    // Showings tracker tags (Hot/Warm/Cold): add the booking form's "How soon" answer to each showing it booked.
+    let showings = g.showings;
+    try { const bk = Object.values((await shfState()).book || {});
+      if (bk.length && Array.isArray(showings)) showings = showings.map(r => { const t = new Date(r[0]).getTime(), ph = String(r[3] || '').replace(/\D/g, '').slice(-10);
+        const m = bk.find(b => b.soon && Math.abs(b.start - t) < 36e5 && ((ph && b.phone === ph) || String(r[1] || '').includes(b.name)));
+        return m ? [r[0], r[1], r[2], r[3], m.soon] : r; }); } catch {}
+    res.json({ ...g, showings, purchases, expenses, loads, openhouses, photos, goals, store: extra, history: HISTORY, storage: CFG.REDIS_URL ? 'redis' : 'file' });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
