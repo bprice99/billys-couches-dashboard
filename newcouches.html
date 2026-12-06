@@ -101,7 +101,7 @@ var img = function(f, w){ return '/public/bn/' + f + '?w=' + w; };
 document.getElementById('cards').innerHTML = C.map(function(c){
   return '<div class="card"><div class="ph" id="ph-' + c.id + '" style="background-image:url(' + img(c.photos[0], 900) + ')"></div><div class="thumbs">' + c.photos.map(function(f, i){ return '<button class="' + (i ? '' : 'on') + '" data-c="' + c.id + '" data-f="' + f + '" aria-label="Photo ' + (i + 1) + '" style="background-image:url(' + img(f, 300) + ')"></button>'; }).join('') + '</div>'
     + '<div class="bd"><h3>The ' + c.name + '</h3><div class="who">' + c.who + '</div><ul>' + c.f.map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul>'
-    + '<div class="pr">$' + c.price.toLocaleString('en-US') + '<small>pillows included</small></div><div class="ott">Matching ottoman +$' + c.ott + ' · ' + c.size + '</div>'
+    + '<div class="pr">$' + c.price.toLocaleString('en-US') + '<small>pillows included</small></div><div class="ott">Matching ottoman +$' + c.ott + ' · ' + c.size + '</div><div class="ott" style="color:#1f5c38;font-weight:700;margin-top:-8px">💳 Or pay over time with Affirm, Klarna or Snap</div>'
     + '<a class="btn" href="#book" data-pick="bn-' + c.id + '">Come sit on the ' + c.name + '</a></div></div>';
 }).join('');
 document.addEventListener('click', function(e){ var t = e.target.closest('[data-f]'); if (!t) return;
