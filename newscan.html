@@ -65,6 +65,7 @@ function list(){
   $('bar').innerHTML = '';
   $('app').innerHTML = `<div class="pad"><div class="eye">✨ BRAND NEW · IN THE BOX</div>
     <h1>Which one are you sitting on?</h1><div class="sub">Tap it to see the price and details, then take one home.</div>
+    <div class="stock" style="background:#fff8ec;border-color:#e8c98a"><span style="font-size:20px">🛋️</span><div><b>You're sitting on our display model.</b><br><span style="color:var(--mut)">Yours comes brand new from our back stock, factory-sealed in the box and never sat on.</span></div></div>
     ${D.products.map(p => `<a class="pick" href="#${slug(p)}"><div class="ph" style="background-image:url('${esc(p.photos[0])}')"><span class="badge">${esc(p.color.toUpperCase())}</span></div>
       <div class="row"><div><b class="n">${esc(short(p))}</b><div class="sub" style="font-size:13px">${esc(perks[p.id] || p.tagline)}</div></div>
       <div class="pr"><b>${money(p.now)}</b><span class="go">See details →</span></div></div></a>`).join('')}
