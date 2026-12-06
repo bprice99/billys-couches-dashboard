@@ -708,57 +708,29 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.da
 // ---------- Course (what clients see under "My course" on their page) ----------
 let CRS = null, CRS_OPEN = {}, crsT = null;
 async function loadCourseAdmin(){ try { const r = await fetch('/api/coach/course', { cache: 'no-store' }); CRS = await r.json(); } catch (e) { CRS = { course: { courses: [] }, progress: {} }; } if (TAB === 'course' || (TAB === 'clients' && !CUR)) render(); }
-const crsLessons = c => c.modules.flatMap(m => m.lessons);
-function clientCoursePct(id){ if (!CRS) return null; const L = CRS.course.courses.filter(c => !c.hidden).flatMap(crsLessons), d = (CRS.progress[id] || {}).done || {}; return L.length ? Math.round(L.filter(l => d[l.id]).length / L.length * 100) : null; }
+function clientCoursePct(id){ if (!CRS) return null; const cs = CRS.course.courses, d = (CRS.progress[id] || {}).done || {}; return cs.length ? Math.round(cs.filter(c => d[c.id]).length / cs.length * 100) : null; }
 function crsSave(){ $('crsSt') && ($('crsSt').textContent = 'Saving…'); clearTimeout(crsT); crsT = setTimeout(async () => { try { await post('/api/coach/course/save', { courses: CRS.course.courses }); $('crsSt') && ($('crsSt').textContent = 'Saved'); } catch (e) { $('crsSt') && ($('crsSt').textContent = 'Not saved'); toast(e.message); } }, 700); }
 function renderCourse(){
   if (!CRS) { $('view').innerHTML = '<p class="empty">Loading…</p>'; return loadCourseAdmin(); }
-  const cs = CRS.course.courses, all = cs.flatMap(crsLessons), noVid = all.filter(l => !l.video).length;
-  const act = D.clients.filter(c => c.active !== false && c.pin);
-  const mv = (k, i, n) => `<button class="btn sm" data-cmv="${k}" data-i="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''}>&uarr;</button><button class="btn sm" data-cmv="${k}" data-i="${i}" data-d="1" ${i === n - 1 ? 'disabled' : ''}>&darr;</button>`;
-  $('view').innerHTML = `<div class="top"><h1>Course</h1><span class="save" id="crsSt">Saved</span><a class="btn" href="/client" target="_blank">Open client page &#8599;</a><button class="btn p" data-cadd="course">+ Course</button></div>
-  <div class="kpis"><div class="kpi"><small>Courses</small><b>${cs.length}</b></div><div class="kpi"><small>Lessons</small><b>${all.length}</b></div><div class="kpi"><small>Lessons missing a video</small><b>${noVid}</b><i>paste a YouTube (unlisted) link</i></div>
-    ${act.map(c => `<div class="kpi"><small>${esc(c.name)}</small><b>${clientCoursePct(c.id) ?? 0}%</b><i>course done</i></div>`).join('')}</div>
-  <p class="empty" style="margin:-4px 0 14px;font-size:13px">Clients see this under <b>My course</b> on their page. Upload each video to YouTube as <b>Unlisted</b>, then paste the link. Loom, Vimeo and Google Drive links work too. Changes save on their own.</p>
-  ${cs.map((c, ci) => { const L = crsLessons(c), open = CRS_OPEN[c.id], miss = L.filter(l => !l.video).length;
-    return `<div class="card crs"><div class="crh" data-copen="${c.id}"><b>${open ? '&#9662;' : '&#9656;'} ${esc(c.title)}</b><small class="empty">${L.length} lesson${L.length === 1 ? '' : 's'}${miss ? ' &middot; ' + miss + ' need a video' : ' &middot; all videos in'}${c.unlock > 1 ? ' &middot; 🔒 month ' + c.unlock : ''}${c.hidden ? ' &middot; hidden' : ''}</small><span style="flex:1"></span>${mv('c', ci, cs.length)}</div>
-    ${open ? `<div class="crb"><div class="grid2" style="grid-template-columns:2fr 1fr 1fr;gap:10px;align-items:end"><label class="f">Course name<input data-ce="c" data-ci="${ci}" data-k="title" value="${esc(c.title)}"></label>
-        <label class="f">Opens<select data-ce="c" data-ci="${ci}" data-k="unlock">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}" ${+c.unlock === n ? 'selected' : ''}>${n === 1 ? 'Right away' : 'Month ' + n}</option>`).join('')}</select></label>
-        <label class="f" style="display:flex;gap:6px;align-items:center;margin-bottom:18px"><input type="checkbox" class="chk" data-ce="c" data-ci="${ci}" data-k="hidden" ${c.hidden ? 'checked' : ''} style="width:20px;margin:0"> Hide from clients</label></div>
-      <label class="f">Short description<input data-ce="c" data-ci="${ci}" data-k="desc" value="${esc(c.desc)}"></label>
-      ${c.modules.map((m, mi) => `<div class="cmod"><div style="display:flex;gap:8px;align-items:center"><input class="mt" data-ce="m" data-ci="${ci}" data-mi="${mi}" data-k="title" value="${esc(m.title)}" placeholder="Section name (optional)">${mv('m:' + ci, mi, c.modules.length)}<button class="btn sm x" data-cdel="m" data-ci="${ci}" data-mi="${mi}">Delete section</button></div>
-        ${m.lessons.map((l, li) => `<div class="cles"><div style="display:flex;gap:8px;align-items:center"><span class="vd">${l.video ? '🎥' : '⚪'}</span><input data-ce="l" data-ci="${ci}" data-mi="${mi}" data-li="${li}" data-k="title" value="${esc(l.title)}" style="font-weight:600">${mv('l:' + ci + ':' + mi, li, m.lessons.length)}<button class="btn sm x" data-cdel="l" data-ci="${ci}" data-mi="${mi}" data-li="${li}">&times;</button></div>
-          <input data-ce="l" data-ci="${ci}" data-mi="${mi}" data-li="${li}" data-k="video" value="${esc(l.video)}" placeholder="Video link (YouTube unlisted, Loom, Vimeo, Drive)">
-          <textarea data-ce="l" data-ci="${ci}" data-mi="${mi}" data-li="${li}" data-k="notes" rows="2" placeholder="Notes under the video (optional)">${esc(l.notes)}</textarea>
-          <textarea data-ce="l" data-ci="${ci}" data-mi="${mi}" data-li="${li}" data-k="res" rows="1" placeholder="Resources, one per line: Name | https://link">${esc((l.res || []).map(r => (r.t ? r.t + ' | ' : '') + r.u).join('\n'))}</textarea></div>`).join('')}
-        <button class="btn sm" data-cadd="l" data-ci="${ci}" data-mi="${mi}">+ Lesson</button></div>`).join('')}
-      <div style="display:flex;gap:8px;margin-top:12px"><button class="btn sm" data-cadd="m" data-ci="${ci}">+ Section</button><span style="flex:1"></span><button class="btn sm x" data-cdel="c" data-ci="${ci}">Delete course</button></div></div>` : ''}</div>`; }).join('')}`;
+  const cs = CRS.course.courses, act = D.clients.filter(c => c.active !== false && c.pin);
+  $('view').innerHTML = `<div class="top"><h1>Courses</h1><span class="save" id="crsSt">Saved</span><a class="btn" href="/client" target="_blank">Open client page &#8599;</a><button class="btn p" data-cadd="course">+ Course</button></div>
+  ${act.length ? `<div class="kpis">${act.map(c => `<div class="kpi"><small>${esc(c.name)}</small><b>${clientCoursePct(c.id) ?? 0}%</b><i>of courses done</i></div>`).join('')}</div>` : ''}
+  <div class="card">${cs.map((c, ci) => `<div style="display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap">
+      <input data-ce="${ci}" data-k="title" value="${esc(c.title)}" placeholder="Course name" style="flex:1 1 200px;font-weight:700">
+      <input data-ce="${ci}" data-k="link" value="${esc(c.link || '')}" placeholder="Link to the course" style="flex:2 1 260px">
+      <button class="btn sm" data-cmv="${ci}" data-d="-1" ${ci === 0 ? 'disabled' : ''}>&uarr;</button><button class="btn sm" data-cmv="${ci}" data-d="1" ${ci === cs.length - 1 ? 'disabled' : ''}>&darr;</button>
+      <button class="btn sm x" data-cdel="${ci}">&times;</button></div>`).join('') || '<p class="empty">No courses yet.</p>'}</div>`;
 }
 document.addEventListener('input', e => {
-  const t = e.target; if (TAB !== 'course' || !t.dataset || !t.dataset.ce || !CRS) return;
-  const c = CRS.course.courses[+t.dataset.ci], o = t.dataset.ce === 'c' ? c : t.dataset.ce === 'm' ? c.modules[+t.dataset.mi] : c.modules[+t.dataset.mi].lessons[+t.dataset.li], k = t.dataset.k;
-  if (k === 'hidden') o.hidden = t.checked; else if (k === 'unlock') o.unlock = +t.value;
-  else if (k === 'res') o.res = t.value.split('\n').map(x => { const p = x.split('|'), u = p.pop().trim(); return { t: p.join('|').trim(), u }; }).filter(r => /^https?:\/\//.test(r.u));
-  else o[k] = t.value;
-  if (k === 'video') { const v = t.parentNode.querySelector('.vd'); if (v) v.textContent = t.value.trim() ? '🎥' : '⚪'; }
-  crsSave();
-  if (k === 'unlock' || k === 'hidden') renderCourse();
+  const t = e.target; if (TAB !== 'course' || !t.dataset || t.dataset.ce == null || !CRS) return;
+  CRS.course.courses[+t.dataset.ce][t.dataset.k] = t.value; crsSave();
 });
 document.addEventListener('click', e => {
-  if (TAB !== 'course' || !CRS) return; const t = e.target.closest('[data-copen],[data-cadd],[data-cdel],[data-cmv]'); if (!t) return;
-  if (t.dataset.cmv && e.target.closest('[data-copen]') && !e.target.closest('[data-cmv]')) return;
-  const cs = CRS.course.courses, nid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  if (t.dataset.cmv) { e.stopPropagation(); const [k, a, b] = t.dataset.cmv.split(':'), arr = k === 'c' ? cs : k === 'm' ? cs[+a].modules : cs[+a].modules[+b].lessons, i = +t.dataset.i, j = i + +t.dataset.d;
-    if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; crsSave(); return renderCourse(); }
-  if (t.dataset.copen) { CRS_OPEN[t.dataset.copen] = !CRS_OPEN[t.dataset.copen]; return renderCourse(); }
-  if (t.dataset.cadd === 'course') { const c = { id: nid(), title: 'New course', desc: '', unlock: 1, hidden: false, modules: [{ id: nid(), title: '', lessons: [{ id: nid(), title: 'Lesson 1', video: '', notes: '', res: [] }] }] }; cs.push(c); CRS_OPEN[c.id] = true; crsSave(); renderCourse(); return setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 50); }
-  if (t.dataset.cadd === 'm') { cs[+t.dataset.ci].modules.push({ id: nid(), title: 'New section', lessons: [] }); crsSave(); return renderCourse(); }
-  if (t.dataset.cadd === 'l') { cs[+t.dataset.ci].modules[+t.dataset.mi].lessons.push({ id: nid(), title: 'New lesson', video: '', notes: '', res: [] }); crsSave(); return renderCourse(); }
-  if (t.dataset.cdel) { const ci = +t.dataset.ci, mi = +t.dataset.mi, li = +t.dataset.li;
-    const what = t.dataset.cdel === 'c' ? 'the whole course "' + cs[ci].title + '"' : t.dataset.cdel === 'm' ? 'this section and its lessons' : 'the lesson "' + cs[ci].modules[mi].lessons[li].title + '"';
-    if (!confirm('Delete ' + what + '? Clients lose their checkmarks for it.')) return;
-    if (t.dataset.cdel === 'c') cs.splice(ci, 1); else if (t.dataset.cdel === 'm') cs[ci].modules.splice(mi, 1); else cs[ci].modules[mi].lessons.splice(li, 1);
-    crsSave(); return renderCourse(); }
+  if (TAB !== 'course' || !CRS) return; const t = e.target.closest('[data-cadd],[data-cdel],[data-cmv]'); if (!t) return;
+  const cs = CRS.course.courses;
+  if (t.dataset.cmv != null) { const i = +t.dataset.cmv, j = i + +t.dataset.d; if (j < 0 || j >= cs.length) return; [cs[i], cs[j]] = [cs[j], cs[i]]; crsSave(); return renderCourse(); }
+  if (t.dataset.cadd === 'course') { cs.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: 'New course', link: '' }); crsSave(); return renderCourse(); }
+  if (t.dataset.cdel != null) { const ci = +t.dataset.cdel; if (!confirm('Delete the course "' + cs[ci].title + '"? Clients lose their checkmark for it.')) return; cs.splice(ci, 1); crsSave(); return renderCourse(); }
 });
 
 const q = new URLSearchParams(location.search); TAB = ['home', 'clients', 'youtube', 'pipeline', 'reels', 'course'].includes(q.get('tab')) ? q.get('tab') : 'home'; CUR = q.get('id');
