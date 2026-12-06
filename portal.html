@@ -9,6 +9,11 @@
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:15px}
 .wrap{max-width:860px;margin:0 auto;padding:0 16px 60px}
 header{background:var(--dark);color:#fff;padding:22px 0 26px;margin-bottom:-12px}header .wrap{padding-bottom:0;display:flex;align-items:center;gap:12px}
+header.tabbed{padding-bottom:0;margin-bottom:0}header .tabs{display:flex;gap:4px;margin-top:16px;overflow-x:auto;padding-bottom:0}header .tabs a{padding:10px 14px;border-radius:10px 10px 0 0;font-weight:700;font-size:14px;color:#c9d1d7;text-decoration:none;white-space:nowrap}header .tabs a.on{background:var(--bg);color:var(--text)}
+.wrap.wide{max-width:1140px}
+.adf{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0 10px}.adf .chip{border:1.5px solid #d9cdc4;background:#fff;border-radius:20px;padding:6px 12px;font-weight:700;font-size:13px;cursor:pointer}.adf .chip.on{background:#2b1d16;color:#fff;border-color:#2b1d16}
+.agrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.ad{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}.ad .m{position:relative;background:#111;aspect-ratio:1/1}.ad .m img,.ad .m video{width:100%;height:100%;object-fit:contain;display:block}.ad .m i{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.7);color:#fff;font-style:normal;font-size:11.5px;font-weight:700;padding:4px 8px;border-radius:20px;z-index:1}.ad .m em{position:absolute;right:10px;top:10px;background:var(--green);color:#fff;font-style:normal;font-size:11.5px;font-weight:800;padding:4px 8px;border-radius:20px;z-index:1}.ad .b{padding:11px 13px}.ad .b p{font-size:13px;color:#4b3f38;margin:6px 0 8px;line-height:1.4;white-space:pre-line;max-height:7em;overflow:hidden}.ad .b small{color:var(--muted);font-size:12px;font-weight:600;display:block}.ad .b a{display:inline-block;margin-top:8px;font-size:12.5px;font-weight:800;color:var(--red);text-decoration:none}
+@media(max-width:760px){.agrid{grid-template-columns:1fr}}
 header h1{margin:0;font-size:22px;flex:1}header small{display:block;opacity:.7;font-size:13px;font-weight:400;margin-top:2px}header a{color:#e8e2dc;font-size:13px}
 .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-top:16px}.card h2{font-size:16px;margin:0 0 12px;display:flex;align-items:center;gap:8px}.card h2 .sp{flex:1}
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px;position:relative}
@@ -63,7 +68,14 @@ function showLogin(){
 async function load(){ try { const j = await api('/client/api/me'); ME = j.me; render(); loadCourse(); } catch (e) { if (e.message !== 'login') showLogin(); } }
 
 function monthTotals(mk){ const t = { flips: 0, revenue: 0, profit: 0 }; ME.checkins.filter(x => x.week.slice(0, 7) === mk).forEach(x => { t.flips += x.flips; t.revenue += x.revenue; t.profit += x.profit; }); return t; }
+function callsHTML(m){ return `<div class="card"><h2>My calls</h2>${m.calls.length ? m.calls.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).map(c => `<div class="call"><b>${esc(c.title)}</b><small>${fmtD(c.date)}</small>${c.link ? `<p><a href="${esc(c.link)}" target="_blank" rel="noopener" style="color:var(--red);font-weight:600">Watch the recording &rarr;</a></p>` : ''}</div>`).join('') : '<p class="empty">No calls yet.</p>'}</div>`; }
+// Tabs: home (stats, log your week, tasks, progress), Courses, Call recordings, Ad Inspiration.
+const TABS = [['', 'My dashboard'], ['courses', '🎓 Courses'], ['calls', '🎥 Call recordings'], ['ads', '💡 Ad Inspiration']];
+let TAB = '';
+function tabsHTML(){ return `<div class="wrap tabs${TAB === 'ads' ? ' wide' : ''}">${TABS.map(([k, t]) => `<a href="#${k}" class="${TAB === k ? 'on' : ''}">${t}</a>`).join('')}</div>`; }
 function render(){
+  TAB = ['courses', 'calls', 'ads'].includes(location.hash.slice(1)) ? location.hash.slice(1) : '';
+  if (TAB === 'ads' && !ADS) loadAds();
   const m = ME, mk = new Date().toLocaleDateString('en-CA').slice(0, 7), mt = monthTotals(mk), g = m.goals || {}, s = m.start || {};
   const st = Date.parse(m.program.start), en = Date.parse(m.program.end), pc = st && en && en > st ? Math.max(0, Math.min(1, (Date.now() - st) / (en - st))) : 0;
   const weekNo = st ? Math.max(1, Math.ceil((Date.now() - st) / (7 * 864e5))) : null;
@@ -71,8 +83,8 @@ function render(){
   const thisWeek = m.checkins.find(x => x.week === m.week);
   const task = t => `<div class="row"><input type="checkbox" class="chk" data-task="${t.id}" ${t.done ? 'checked' : ''}><span class="${t.done ? 'done' : ''}">${esc(t.text)}</span></div>`;
   const pct = (a, b) => b ? Math.min(100, Math.round(a / b * 100)) : 0;
-  $('app').innerHTML = `<header><div class="wrap"><h1>Hey ${esc(m.name.split(' ')[0])} 👋<small>${esc(m.program.length || '')} program${weekNo ? ' &middot; week ' + weekNo : ''}${m.business ? ' &middot; ' + esc(m.business) : ''}</small></h1>${m.calendly ? `<a class="btn p" href="${esc(m.calendly)}" target="_blank" rel="noopener" style="color:#fff">Book a call</a>` : ''}</div></header>
-  <div class="wrap">
+  $('app').innerHTML = `<header class="tabbed"><div class="wrap${TAB === 'ads' ? ' wide' : ''}"><h1>Hey ${esc(m.name.split(' ')[0])} 👋<small>${esc(m.program.length || '')} program${weekNo ? ' &middot; week ' + weekNo : ''}${m.business ? ' &middot; ' + esc(m.business) : ''}</small></h1>${m.calendly ? `<a class="btn p" href="${esc(m.calendly)}" target="_blank" rel="noopener" style="color:#fff">Book a call</a>` : ''}</div>${tabsHTML()}</header>
+  <div class="wrap${TAB === 'ads' ? ' wide' : ''}">${TAB === 'courses' ? (courseCardHTML() || '<div class="card"><p class="empty">Courses are on the way.</p></div>') : TAB === 'calls' ? callsHTML(m) : TAB === 'ads' ? adsHTML() : `
     <div class="kpis">
       <div class="kpi"><small>Flips this month</small><b>${mt.flips}${g.flips ? ' <i>/ ' + esc(g.flips) + '</i>' : ''}</b><div class="bar"><i style="width:${pct(mt.flips, num(g.flips))}%"></i></div><i>Started at ${esc(s.flips || '?')}/month</i></div>
       <div class="kpi"><small>Revenue this month</small><b>${money(mt.revenue)}</b><div class="bar"><i style="width:${pct(mt.revenue, num(g.revenue))}%"></i></div><i>Goal ${g.revenue ? money(g.revenue) : '-'}</i></div>
@@ -89,18 +101,16 @@ function render(){
       ${rec.length ? `<div class="lbl">EVERY WEEK <span style="font-weight:400">(resets Monday)</span></div>${rec.map(task).join('')}` : ''}
       ${m.tasks.length ? '' : '<p class="empty">Billy will add your tasks after your next call.</p>'}</div>
 
-    ${courseCardHTML()}
-
     <div class="card"><h2>My progress</h2>${m.checkins.length ? `<div class="chartwrap"><canvas id="pc"></canvas></div>
       <table style="margin-top:10px"><tr><th>Week of</th><th class="n">Flips</th><th class="n">Revenue</th><th class="n">Profit</th></tr>${m.checkins.slice().reverse().slice(0, 12).map(x => `<tr><td>${fmtD(x.week)}</td><td class="n">${x.flips}</td><td class="n">${money(x.revenue)}</td><td class="n">${money(x.profit)}</td></tr>`).join('')}</table>`
       : '<p class="empty">Log your first week above and your progress chart starts here.</p>'}
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;font-size:14px"><div><div class="lbl" style="margin-top:0">WHERE YOU STARTED</div>${s.flips != null && s.flips !== '' ? esc(s.flips) + ' flips/month' : ''}${s.profit ? '<br>' + money(s.profit) + ' profit/month' : ''}${s.bottleneck ? '<br>Bottleneck: ' + esc(s.bottleneck) : ''}</div>
         <div><div class="lbl" style="margin-top:0">YOUR GOALS</div>${g.flips ? esc(g.flips) + ' flips/month' : ''}${g.revenue ? '<br>' + money(g.revenue) + ' revenue/month' : ''}${g.profit ? '<br>' + esc(g.profit) + ' profit' : ''}${g.other ? '<br>' + esc(g.other) : ''}</div></div></div>
 
-    <div class="card"><h2>My calls</h2>${m.calls.length ? m.calls.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).map(c => `<div class="call"><b>${esc(c.title)}</b><small>${fmtD(c.date)}</small>${c.link ? `<p><a href="${esc(c.link)}" target="_blank" rel="noopener" style="color:var(--red);font-weight:600">Watch the recording &rarr;</a></p>` : ''}</div>`).join('') : '<p class="empty">No calls yet.</p>'}</div>
+`}
     <p class="empty" style="text-align:center;margin-top:24px">Questions? Text Billy at <a href="sms:3148997503" style="color:var(--red)">(314) 899-7503</a> &middot; <a href="/client/api/logout" style="color:var(--muted)">Log out</a></p>
   </div>`;
-  if (m.checkins.length && window.Chart) {
+  if (m.checkins.length && window.Chart && $('pc')) {
     const wk = m.checkins.slice(-12), gw = num(g.flips) ? +(num(g.flips) / 4.33).toFixed(1) : null;
     if (chart) chart.destroy();
     chart = new Chart($('pc'), { data: { labels: wk.map(x => fmtD(x.week)), datasets: [
@@ -109,7 +119,7 @@ function render(){
       ...(gw ? [{ type: 'line', label: 'Weekly flip goal', data: wk.map(() => gw), borderColor: '#2e7d4f', borderDash: [6, 4], pointRadius: 0, yAxisID: 'y' }] : [])] },
       options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true }, y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, ticks: { callback: v => '$' + v / 1000 + 'k' } } } } });
   }
-  $('cf').onsubmit = async e => { e.preventDefault(); const f = e.target.elements;
+  if ($('cf')) $('cf').onsubmit = async e => { e.preventDefault(); const f = e.target.elements;
     try { const j = await api('/client/api/checkin', { week: ME.week, flips: f.flips.value, revenue: f.revenue.value, profit: f.profit.value, leads: f.leads.value, win: f.win.value, stuck: f.stuck.value }); ME = j.me; render(); toast('Week saved 💪'); } catch (err) { if (err.message !== 'login') toast(err.message); } };
 }
 document.addEventListener('change', async e => {
@@ -147,11 +157,11 @@ function courseView(id){
   const c = CO.courses[i], prev = CO.courses[i - 1], next = CO.courses[i + 1], done = !!CO.done[id], src = embedUrl(c.link), pc = coPct();
   const video = src ? `<div class="vid"><iframe src="${esc(src)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="${esc(c.title)}"></iframe></div>`
     : c.link ? `<a class="btn p" href="${esc(c.link)}" target="_blank" rel="noopener" style="margin-bottom:12px">Open the course &#8599;</a>` : '<div class="vid none"><span>🎬 Video coming soon</span></div>';
-  $('app').innerHTML = `<header><div class="wrap" style="max-width:1280px"><h1>${esc(c.title)}<small>Course ${i + 1} of ${CO.courses.length} &middot; ${pc}% of courses done</small></h1><a class="btn" href="#" style="background:transparent;color:#fff;border-color:#4a5866">&larr; My page</a></div></header>
+  $('app').innerHTML = `<header><div class="wrap" style="max-width:1280px"><h1>${esc(c.title)}<small>Course ${i + 1} of ${CO.courses.length} &middot; ${pc}% of courses done</small></h1><a class="btn" href="#courses" style="background:transparent;color:#fff;border-color:#4a5866">&larr; All courses</a></div></header>
   <div class="wrap lwrap wide"><div class="lmain">${video}
     <div class="lh"><h2>${esc(c.title)}</h2>${done ? '<span class="pill g">✓ Completed</span>' : ''}</div>
     <div class="lnav">${prev ? `<a class="btn" href="#c/${prev.id}">&lsaquo; Previous</a>` : '<span></span>'}
-      ${done ? `<button class="btn" data-cundone="${id}">Mark not done</button>${next ? `<a class="btn p" href="#c/${next.id}">Next course &rsaquo;</a>` : `<a class="btn p" href="#">Back to my page</a>`}`
+      ${done ? `<button class="btn" data-cundone="${id}">Mark not done</button>${next ? `<a class="btn p" href="#c/${next.id}">Next course &rsaquo;</a>` : `<a class="btn p" href="#courses">Back to courses</a>`}`
         : `<button class="btn g" data-cdone="${id}">✓ Mark complete${next ? ' &amp; next &rsaquo;' : ''}</button>`}</div></div>
     <div class="side"><b>My courses</b><div class="bar" style="margin:8px 0 4px"><i style="width:${pc}%"></i></div><small class="empty">${CO.courses.filter(x => CO.done[x.id]).length} of ${CO.courses.length} &middot; ${pc}%</small><div style="height:8px"></div>
       ${CO.courses.map(x => `<a class="ls${x.id === id ? ' on' : ''}" href="#c/${x.id}"><span class="ck${CO.done[x.id] ? ' d' : ''}">${CO.done[x.id] ? '✓' : ''}</span>${esc(x.title)}</a>`).join('')}</div></div>`;
@@ -163,10 +173,30 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-cdone],[data-cundone]'); if (!b) return;
   const id = b.dataset.cdone || b.dataset.cundone, done = !!b.dataset.cdone; b.disabled = true;
   try { const j = await api('/client/api/lesson', { id, done }); CO.done = j.done;
-    if (done) { const i = CO.courses.findIndex(c => c.id === id), nx = CO.courses[i + 1]; if (nx) location.hash = '#c/' + nx.id; else { toast(coPct() === 100 ? 'All courses complete 🎉' : 'Course complete ✅'); location.hash = ''; } }
+    if (done) { const i = CO.courses.findIndex(c => c.id === id), nx = CO.courses[i + 1]; if (nx) location.hash = '#c/' + nx.id; else { toast(coPct() === 100 ? 'All courses complete 🎉' : 'Course complete ✅'); location.hash = '#courses'; } }
     else route();
   } catch (err) { b.disabled = false; if (err.message !== 'login') toast(err.message); }
 });
+
+// ---------- Ad Inspiration: the same competitor ads Billy tracks in HQ, read-only ----------
+let ADS = null, AF = { brand: '', live: true, fmt: '' };
+async function loadAds(){ ADS = { loading: true }; try { ADS = await api('/client/api/ads'); } catch (e) { ADS = { error: e.message === 'login' ? '' : 'Could not load ads right now.' }; } if (TAB === 'ads') render(); }
+function adsHTML(){
+  if (!ADS || ADS.loading) return '<div class="card"><p class="empty">Loading ads…</p></div>';
+  if (ADS.error != null && !ADS.ads) return `<div class="card"><p class="empty">${esc(ADS.error)}</p></div>`;
+  const fmtD2 = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  let L = ADS.ads.filter(a => (!AF.brand || a.brand === AF.brand) && (!AF.live || a.active) && (!AF.fmt || (AF.fmt === 'video' ? a.format === 'VIDEO' : a.format !== 'VIDEO')));
+  L.sort((a, b) => (b.days || 0) - (a.days || 0));
+  const shown = L.slice(0, 120), ch = (k, v, t) => `<span class="chip${AF[k] === v ? ' on' : ''}" data-af="${k}" data-v="${esc(String(v))}">${esc(t)}</span>`;
+  return `<p class="empty" style="margin:18px 0 0;color:var(--text)"><b>Steal what's working.</b> <span style="color:var(--muted)">Live Facebook &amp; Instagram ads from the top couch sellers, updated every week. The longer an ad has run, the more money it's making them.</span></p>
+  <div class="adf">${ch('brand', '', 'All brands')}${ADS.brands.map(b => ch('brand', b, b)).join('')}</div>
+  <div class="adf" style="margin-top:0">${ch('live', true, 'Running now')}${ch('live', false, 'All time')}<span style="width:10px"></span>${ch('fmt', '', 'Video + image')}${ch('fmt', 'video', 'Video')}${ch('fmt', 'image', 'Image')}<span class="empty" style="margin-left:auto;align-self:center">${L.length} ads</span></div>
+  ${shown.length ? `<div class="agrid">${shown.map(a => `<div class="ad"><div class="m"><i>${a.format === 'VIDEO' ? '&#9654; VIDEO' : 'IMAGE'}</i>${a.days >= 30 ? `<em>🔥 ${a.days} days</em>` : ''}
+    ${a.video ? `<video src="${esc(a.video)}" ${a.image ? `poster="${esc(a.image)}"` : ''} controls preload="none" playsinline></video>` : a.image ? `<img src="${esc(a.image)}" loading="lazy" alt="">` : ''}</div>
+    <div class="b"><b>${esc(a.brand)}</b>${a.body ? `<p>${esc(a.body)}</p>` : ''}<small>${a.active ? (a.start ? 'Running since ' + fmtD2(a.start) : 'Running now') : 'Ran ' + (a.days || '?') + ' days'}${(a.platforms || []).length ? ' &middot; ' + esc(a.platforms.map(p => p[0] + p.slice(1).toLowerCase()).join(', ')) : ''}</small>
+    <a href="https://www.facebook.com/ads/library/?id=${encodeURIComponent(a.id)}" target="_blank" rel="noopener">See the ad &#8599;</a></div></div>`).join('')}</div>` : '<div class="card"><p class="empty">No ads match. Try All time.</p></div>'}`;
+}
+document.addEventListener('click', e => { const c = e.target.closest('[data-af]'); if (!c) return; const k = c.dataset.af, v = c.dataset.v; AF[k] = k === 'live' ? v === 'true' : v; render(); });
 
 load();
 </script>
