@@ -1074,6 +1074,15 @@ app.get('/api/ads', async (req, res) => {
     res.json({ ok: true, brands: BRANDS.map(b => b.name), mine: BRANDS.filter(b => b.mine).map(b => b.name), ads, lastRun: s.lastRun, lastError: s.lastError, running: adsRunning, hasToken: !!ADS.TOKEN });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
+// Coaching clients' "Ad Inspiration" tab: the same ads, read-only, with Billy's own brand labeled by name.
+app.get('/client/api/ads', async (req, res) => {
+  try { const c = await portalClient(req); if (!c) return res.status(401).json({ error: 'login' });
+    const s = await adsLoad(), now = Date.now(), nm = b => (BRANDS.find(x => x.name === b) || {}).mine ? "Billy's Couches" : b;
+    const ads = Object.values(s.ads).filter(a => a.image || a.video).map(a => { const endAt = a.active ? now : (a.end || a.lastSeen || now);
+      return { id: a.id, brand: nm(a.brand), active: !!a.active, start: a.start, days: a.start ? Math.max(1, Math.round((endAt - a.start) / 864e5)) : null, format: a.format, body: String(a.body || '').slice(0, 600), video: a.video || '', image: a.image || '', platforms: a.platforms || [] }; });
+    res.set('Cache-Control', 'no-store').json({ ok: true, brands: [...new Set(BRANDS.map(b => nm(b.name)))], ads });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
 app.post('/api/ads/refresh', (req, res) => {
   if (!ADS.TOKEN) return res.status(400).json({ error: 'Add APIFY_TOKEN in Railway first.' });
   if (adsRunning) return res.json({ ok: true, running: true });
