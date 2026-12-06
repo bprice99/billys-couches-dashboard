@@ -721,15 +721,26 @@ function renderCourse(){
     return `<div class="card crs"><div class="crh" data-copen="${c.id}"><b>${open ? '&#9662;' : '&#9656;'} ${esc(c.title)}</b><small class="empty">${c.link ? '🎥 link added' : 'needs a link'}</small><span style="flex:1"></span>${mv(ci, cs.length)}</div>
     ${open ? `<div class="crb"><label class="f">Course name<input data-ce="${ci}" data-k="title" value="${esc(c.title)}"></label>
       <label class="f">Course link<input data-ce="${ci}" data-k="link" value="${esc(c.link || '')}" placeholder="YouTube, Loom, Vimeo, Drive…"></label>
+      <div class="f">Thumbnail<div style="display:flex;gap:10px;align-items:center;margin-top:4px">${c.thumb ? `<img src="${esc(c.thumb)}" style="width:160px;aspect-ratio:16/9;object-fit:cover;border-radius:8px">` : '<small class="empty">None yet (uses the video\'s own thumbnail if it has one)</small>'}
+        <label class="btn sm" style="cursor:pointer">${c.thumb ? 'Change' : 'Upload'}<input type="file" accept="image/*" data-cthumb="${ci}" hidden></label>${c.thumb ? `<button class="btn sm" data-cthumbx="${ci}">Remove</button>` : ''}</div></div>
       <div style="display:flex;margin-top:12px"><span style="flex:1"></span><button class="btn sm x" data-cdel="${ci}">Delete course</button></div></div>` : ''}</div>`; }).join('')}`;
 }
 document.addEventListener('input', e => {
   const t = e.target; if (TAB !== 'course' || !t.dataset || t.dataset.ce == null || !CRS) return;
   CRS.course.courses[+t.dataset.ce][t.dataset.k] = t.value; crsSave();
 });
+// Thumbnail upload: shrink to 960px wide JPEG in the browser, saved with the course.
+document.addEventListener('change', e => {
+  const t = e.target; if (TAB !== 'course' || !CRS || t.dataset.cthumb == null || !t.files[0]) return;
+  const img = new Image(), url = URL.createObjectURL(t.files[0]);
+  img.onload = () => { const w = Math.min(960, img.width), h = Math.round(img.height * w / img.width), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    cv.getContext('2d').drawImage(img, 0, 0, w, h); URL.revokeObjectURL(url); CRS.course.courses[+t.dataset.cthumb].thumb = cv.toDataURL('image/jpeg', 0.82); crsSave(); renderCourse(); };
+  img.onerror = () => toast('That image did not load'); img.src = url;
+});
 document.addEventListener('click', e => {
-  if (TAB !== 'course' || !CRS) return; const t = e.target.closest('[data-copen],[data-cadd],[data-cdel],[data-cmv]'); if (!t) return;
+  if (TAB !== 'course' || !CRS) return; const t = e.target.closest('[data-copen],[data-cadd],[data-cdel],[data-cmv],[data-cthumbx]'); if (!t) return;
   if (t.dataset.copen && e.target.closest('[data-cmv]')) return;
+  if (e.target.closest('[data-cthumbx]')) { CRS.course.courses[+e.target.closest('[data-cthumbx]').dataset.cthumbx].thumb = ''; crsSave(); return renderCourse(); }
   const cs = CRS.course.courses;
   if (t.dataset.copen) { CRS_OPEN[t.dataset.copen] = !CRS_OPEN[t.dataset.copen]; return renderCourse(); }
   if (t.dataset.cmv != null) { e.stopPropagation(); const i = +t.dataset.cmv, j = i + +t.dataset.d; if (j < 0 || j >= cs.length) return; [cs[i], cs[j]] = [cs[j], cs[i]]; crsSave(); return renderCourse(); }
