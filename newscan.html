@@ -63,9 +63,9 @@ const total = p => p.now + (OTT[p.id] ? p.ottoman : 0) + (HOW === 'delivery' ? D
 
 function list(){
   $('bar').innerHTML = '';
-  $('app').innerHTML = `<div class="pad"><div class="eye">✨ BRAND NEW · IN THE BOX</div>
+  $('app').innerHTML = `<div class="pad"><div class="eye">✨ BRAND NEW · STILL IN THE PLASTIC</div>
     <h1>Which one are you sitting on?</h1><div class="sub">Tap it to see the price and details, then take one home.</div>
-    <div class="stock" style="background:#fff8ec;border-color:#e8c98a"><span style="font-size:20px">🛋️</span><div><b>You're sitting on our display model.</b><br><span style="color:var(--mut)">Yours comes brand new from our back stock, factory-sealed in the box and never sat on.</span></div></div>
+    <div class="stock" style="background:#fff8ec;border-color:#e8c98a"><span style="font-size:20px">🛋️</span><div><b>You're sitting on our display model.</b><br><span style="color:var(--mut)">Yours comes brand new from our back stock, still wrapped in the factory plastic and never sat on.</span></div></div>
     ${D.products.map(p => `<a class="pick" href="#${slug(p)}"><div class="ph" style="background-image:url('${esc(p.photos[0])}')"><span class="badge">${esc(p.color.toUpperCase())}</span></div>
       <div class="row"><div><b class="n">${esc(short(p))}</b><div class="sub" style="font-size:13px">${esc(perks[p.id] || p.tagline)}</div></div>
       <div class="pr"><b>${money(p.now)}</b><span class="go">See details →</span></div></div></a>`).join('')}
@@ -75,22 +75,22 @@ function list(){
 function detail(p){
   const other = D.products.find(x => x.id !== p.id);
   const stock = !D.live ? `<div class="stock"><span class="dot"></span><div><b>Arrives Dec 4.</b><br><span style="color:var(--mut)">Reserve yours now and pick it up or get it delivered once it lands.</span></div></div>`
-    : p.left ? `<div class="stock"><span class="dot"></span><div><b>${p.left} in stock, boxed &amp; ready.</b><br><span style="color:var(--mut)">Get it delivered and set up, or take it home boxed.</span></div></div>`
+    : p.left ? `<div class="stock"><span class="dot"></span><div><b>${p.left} in stock, wrapped &amp; ready.</b><br><span style="color:var(--mut)">Get it delivered and set up, or take it home still wrapped.</span></div></div>`
     : `<div class="stock out"><span class="dot"></span><div><b>Sold out right now.</b><br><span style="color:var(--mut)">Text Billy to get on the list for the next shipment.</span></div></div>`;
   $('app').innerHTML = `<div class="gal"><div class="strip" id="strip">${p.photos.map(u => `<img src="${esc(u)}" alt="${esc(p.name)}" loading="lazy">`).join('')}</div>
-      <span class="badge">✨ BRAND NEW · IN THE BOX</span><div class="dots" id="dots">${p.photos.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div></div>
+      <span class="badge">✨ BRAND NEW · STILL IN THE PLASTIC</span><div class="dots" id="dots">${p.photos.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div></div>
     <div class="pad">
       <button class="back" onclick="location.hash=''">← BACK TO BOTH COUCHES</button>
       <h1>${esc(p.name)}</h1><div class="sub">${esc(p.brand)} · ${esc(p.color)} · pillows included</div>
       <div class="price"><b>${money(p.now)}</b>${!D.live && p.launch < p.price ? `<s>${money(p.price)}</s>` : ''}</div>
       ${!D.live && p.launch < p.price ? `<span class="tag">Launch price · save ${money(p.price - p.launch)}</span>` : ''}
       ${stock}
-      <div class="stock" style="background:#fff8ec;border-color:#e8c98a"><span style="font-size:20px">🛋️</span><div><b>This one on the floor is our display model.</b><br><span style="color:var(--mut)">Yours comes brand new from our back stock, factory-sealed in the box and never sat on.</span></div></div>
+      <div class="stock" style="background:#fff8ec;border-color:#e8c98a"><span style="font-size:20px">🛋️</span><div><b>This one on the floor is our display model.</b><br><span style="color:var(--mut)">Yours comes brand new from our back stock, still wrapped in the factory plastic and never sat on.</span></div></div>
       <div class="chips"><span>${esc(spec(p, 'Overall size').replace(/^About /, ''))}</span><span>${esc(spec(p, 'Depth'))} deep seats</span><span>Fully modular</span><span>Throw pillows included</span></div>
       ${!D.live || p.left ? `<div class="card"><h3>BUILD YOURS</h3>
         ${p.ottoman ? `<div class="opt"><span>Matching ottoman <span style="color:var(--mut)">43" × 43"</span></span><span style="display:flex;gap:10px;align-items:center"><b>+${money(p.ottoman)}</b><button class="tog${OTT[p.id] ? ' on' : ''}" aria-label="Add the matching ottoman" onclick="OTT['${p.id}']=!OTT['${p.id}'];detail(cur())"></button></span></div>` : ''}
         <div class="opt" style="display:block"><span>How do you want it?</span>
-          <div class="seg"><button class="${HOW === 'delivery' ? 'on' : ''}" onclick="HOW='delivery';detail(cur())">White-glove delivery<small>${money(D.deliveryFee)}</small></button><button class="${HOW === 'pickup' ? 'on' : ''}" onclick="HOW='pickup';detail(cur())">Pick up boxed<small>Free</small></button></div></div></div>` : ''}
+          <div class="seg"><button class="${HOW === 'delivery' ? 'on' : ''}" onclick="HOW='delivery';detail(cur())">White-glove delivery<small>${money(D.deliveryFee)}</small></button><button class="${HOW === 'pickup' ? 'on' : ''}" onclick="HOW='pickup';detail(cur())">Pick up wrapped<small>Free</small></button></div></div></div>` : ''}
       <a class="card fit" href="${esc(D.fitUrl)}" style="display:flex"><div class="ic">📏</div><div><b>Will it fit your room?</b><small>Put in your wall size and see the layout</small></div><span class="go">→</span></a>
       <div class="card"><h3>WHY PEOPLE PICK IT</h3><div style="font-size:14px;line-height:1.5">${esc(p.blurb)}</div></div>
       <div class="card"><h3>DETAILS</h3>${p.specs.filter(s => !/^Ottoman$/.test(s[0])).map(s => `<div class="spec"><span>${esc(s[0])}</span><b>${esc(s[1])}</b></div>`).join('')}</div>
