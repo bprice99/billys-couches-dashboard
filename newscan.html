@@ -84,6 +84,7 @@ function detail(p){
       <div class="price"><b>${money(p.now)}</b>${!D.live && p.launch < p.price ? `<s>${money(p.price)}</s>` : ''}</div>
       ${!D.live && p.launch < p.price ? `<span class="tag">Launch price · save ${money(p.price - p.launch)}</span>` : ''}
       ${stock}
+      <div class="stock" style="background:#fff8ec;border-color:#e8c98a"><span style="font-size:20px">🛋️</span><div><b>This one on the floor is our display model.</b><br><span style="color:var(--mut)">Yours comes brand new from our back stock, factory-sealed in the box and never sat on.</span></div></div>
       <div class="chips"><span>${esc(spec(p, 'Overall size').replace(/^About /, ''))}</span><span>${esc(spec(p, 'Depth'))} deep seats</span><span>Fully modular</span><span>Throw pillows included</span></div>
       ${!D.live || p.left ? `<div class="card"><h3>BUILD YOURS</h3>
         ${p.ottoman ? `<div class="opt"><span>Matching ottoman <span style="color:var(--mut)">43" × 43"</span></span><span style="display:flex;gap:10px;align-items:center"><b>+${money(p.ottoman)}</b><button class="tog${OTT[p.id] ? ' on' : ''}" aria-label="Add the matching ottoman" onclick="OTT['${p.id}']=!OTT['${p.id}'];detail(cur())"></button></span></div>` : ''}
