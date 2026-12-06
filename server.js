@@ -29,6 +29,7 @@ app.use(compression());
 // HQ is private: keep every page out of Google (except the public new-sectionals page).
 app.use((req, res, next) => { if (!/^\/new-sectionals/.test(req.path)) res.set('X-Robots-Tag', 'noindex, nofollow'); next(); });
 app.use('/api/photo', express.json({ limit: '4mb' }));
+app.use('/api/coach/course/save', express.json({ limit: '4mb' }));   // course thumbnails
 app.use('/api/justsold/pick', express.json({ limit: '4mb' }));
 app.use('/api/drops/photo', express.json({ limit: '6mb' }));
 app.use('/api/drops/read-dims', express.json({ limit: '6mb' }));
@@ -4037,21 +4038,22 @@ const courseUrl = u => { u = String(u || '').trim(); return /^https?:\/\/[^\s<>"
 const okId = v => /^[a-z0-9]{4,24}$/i.test(String(v || '')) ? String(v) : cid();
 // Each course is just a name + one link. Clients open the link and tick it done; progress = courses done / total.
 function cleanCourses(list){
-  return (Array.isArray(list) ? list : []).slice(0, 60).map(c => ({ id: okId(c.id), title: clean(c.title, 100) || 'Untitled course', link: courseUrl(c.link) }));
+  return (Array.isArray(list) ? list : []).slice(0, 60).map(c => ({ id: okId(c.id), title: clean(c.title, 100) || 'Untitled course', link: courseUrl(c.link),
+    thumb: /^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(String(c.thumb || '')) && String(c.thumb).length < 500000 ? String(c.thumb) : courseUrl(c.thumb) }));
 }
 app.get('/api/coach/course', async (req, res) => {
   try { const [course, progress] = await Promise.all([getCourse(), kget(COACH.progress, {})]); res.set('Cache-Control', 'no-store').json({ ok: true, course, progress: progress || {} }); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
 app.post('/api/coach/course/save', async (req, res) => {
-  try { const courses = cleanCourses(req.body.courses); if (JSON.stringify(courses).length > 600000) return res.status(400).json({ error: 'Too big' });
+  try { const courses = cleanCourses(req.body.courses); if (JSON.stringify(courses).length > 3000000) return res.status(400).json({ error: 'Too big' });
     await kset(COACH.course, { courses, at: Date.now() }); res.json({ ok: true }); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
 // What a client sees: every course (name + link) and their own checkmarks.
 function courseFor(c, course, prog){
   const p = prog[c.id] || {};
-  return { done: p.done || {}, courses: course.courses.map(x => ({ id: x.id, title: x.title, link: x.link || '' })) };
+  return { done: p.done || {}, courses: course.courses.map(x => ({ id: x.id, title: x.title, link: x.link || '', thumb: x.thumb || '' })) };
 }
 app.get('/client/api/course', async (req, res) => {
   try { const c = await portalClient(req); if (!c) return res.status(401).json({ error: 'login' });
