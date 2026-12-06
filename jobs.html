@@ -56,6 +56,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 4px;b
 </div>
   <p class="lbl" style="margin-top:20px">Who's on each job (tap to swap)</p>
   <div class="card" id="jobs"></div>
+  <p class="lbl">Tasks for each person ★</p>
+  <div class="card" id="tasks"></div>
+  <div id="checks"></div>
   <p class="lbl">Add a job</p>
   <div class="card">
     <div class="row"><select id="jk"><option value="clean">Cleaning</option><option value="truck">Truckload</option><option value="warehouse">Warehouse work</option><option value="refill">Couch swap out &amp; store refill</option></select>
@@ -99,6 +102,18 @@ function render(b){B=b;$('txt').textContent=b.text;$('helpers').value=b.helpers;
  document.querySelectorAll('[data-tgt]').forEach(i=>i.onchange=async()=>render(await api('/api/jobboard/settings',{name:i.dataset.tgt,target:i.value})));
  document.querySelectorAll('[data-off]').forEach(i=>i.onclick=async()=>{const t=b.team.find(x=>x.name===i.dataset.off);render(await api('/api/jobboard/settings',{name:t.name,off:!t.off}))});
  document.querySelectorAll('[data-can]').forEach(i=>i.onclick=async()=>{const t=b.team.find(x=>x.name===i.dataset.can),r=i.dataset.r,can=t.can.includes(r)?t.can.filter(x=>x!==r):[...t.can,r];render(await api('/api/jobboard/settings',{name:t.name,can}))});
+ const TEAMN=b.team.map(t=>t.name),on=[...new Set([...b.assign.map(a=>a.name),...Object.keys(b.tasks||{}).filter(n=>(b.tasks[n]||[]).length)])].filter(n=>TEAMN.includes(n));
+ const jobOf=n=>b.jobs.filter(j=>j.people.some(p=>p.name===n)).map(j=>(KIND[j.kind]||j.kind).replace(/^\S+ /,'')+' '+fmt(j.start)).join(', ');
+ $('tasks').innerHTML=(on.length?on.map(n=>`<div class="jobh">${esc(n)} <span class="small" style="font-weight:600">${esc(jobOf(n))}</span></div>`+((b.tasks||{})[n]||[]).map(t=>`<div class="row" style="margin:3px 0"><span>★ ${esc(t.text)}</span><span class="x" data-trm="${esc(n)}|${t.id}">remove</span></div>`).join('')+
+  `<div class="row"><input data-tin="${esc(n)}" placeholder="+ Add a task for ${esc(n)} (e.g. bring in the gray Ashby)" style="flex:1"><button class="btn sec" style="padding:7px 12px" data-tadd="${esc(n)}">Add</button></div>`).join(''):'<p class="small">No one is on the board for this day yet.</p>')+
+  `<div class="row" style="margin-top:10px;border-top:1px solid #eee;padding-top:10px"><select id="tpn">${TEAMN.filter(n=>!on.includes(n)).map(n=>`<option>${esc(n)}</option>`).join('')}</select><input id="tpt" placeholder="Task for someone not on the board" style="flex:1"><button class="btn sec" style="padding:7px 12px" id="tpa">Add</button></div>`+
+  `<p class="small">Shows up on their work log as a ★ item. They can't submit hours until it's checked or they say why. Refill jobs get the refill checklist, and anyone working during a showing gets a "stay out of the showroom" heads-up.</p>`;
+ const addT=async(n,inp)=>{if(!inp.value.trim())return;render(await api('/api/jobboard/task',{name:n,text:inp.value}))};
+ document.querySelectorAll('[data-tadd]').forEach(x=>x.onclick=()=>addT(x.dataset.tadd,document.querySelector(`[data-tin="${x.dataset.tadd}"]`)));
+ document.querySelectorAll('[data-tin]').forEach(x=>x.onkeydown=e=>{if(e.key==='Enter')addT(x.dataset.tin,x)});
+ document.querySelectorAll('[data-trm]').forEach(x=>x.onclick=async()=>{const [n,id]=x.dataset.trm.split('|');render(await api('/api/jobboard/task',{name:n,remove:id}))});
+ if($('tpa'))$('tpa').onclick=()=>$('tpn').value&&addT($('tpn').value,$('tpt'));
+ $('checks').innerHTML=(b.checks||[]).length?`<p class="lbl">Checklists · last 2 days</p><div class="card">`+b.checks.map(c=>`<div class="row" style="display:block;margin:6px 0"><b>${esc(c.name)}</b> <span class="small">${c.date.slice(5).replace('-','/')} · ${c.done}/${c.total} done</span>${c.missed.map(m=>`<div class="small" style="color:#8f2b23">✗ ${esc(m.text)} — "${esc(m.why)}"</div>`).join('')}</div>`).join('')+'</div>':'';
  $('miss').innerHTML=b.missing.length?`<div class="warn">⚠️ No hours logged yet: ${b.missing.map(m=>esc(m.name)+' ('+m.date.slice(5).replace('-','/')+')').join(', ')}. Until they log, the board counts their planned hours.</div>`:'';
 }
 // Copy that works every time (also inside HQ's frame): a hidden textbox + copy runs right on the tap, the clipboard API is the backup.
