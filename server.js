@@ -464,6 +464,7 @@ async function getLoads() {
 // B-Stock manifests abbreviate a lot (SEC, SECTNL, 6PC), so match those too.
 const PAID = /sectional|sofa|sleeper|loveseat|love seat|couch|sect\b|\bsec\b|sectnl|\bmod\b|modular|\b\d+\s?pc\b/i;
 function allocate(load) {
+  if (load.fixedCost) return load;   // brand-new load: each unit's cost comes from the invoice, never re-split
   const paid = load.units.filter(u => PAID.test(u.name));
   const each = paid.length ? Math.round(load.landed / paid.length * 100) / 100 : 0;
   load.units.forEach(u => { u.cost = PAID.test(u.name) ? each : 0; });
@@ -3189,6 +3190,12 @@ async function finalizeOrder(o, via) {
     sold.push({ it, d });
   });
   await setDrops(list); dropsAt = now; recentCache.at = 0;
+  // Brand-new units in the Sales Tracker (BN-H1.. Hazel, BN-O1.. Ozark, BN-HO/BN-OO ottomans): next unsold one gets marked sold.
+  const bnOtt = (o.items || []).map(it => ({ it, p: BN_PRODUCTS.find(p => normT(bnOttTitle(p)) === normT(it.title)) })).filter(x => x.p);
+  const bnUnits = bnSold.map(({ p, it }) => ({ it, prefix: p.id === 'harmont' ? 'BN-H' : 'BN-O' })).concat(bnOtt.map(({ p, it }) => ({ it, prefix: p.id === 'harmont' ? 'BN-HO' : 'BN-OO' })));
+  for (let k = 0; k < bnUnits.length; k++) { const { it, prefix } = bnUnits[k], extras = !sold.length && k === 0;
+    const r = await bnUnitSold(prefix, o.ref + '-' + prefix + k, { price: it.price, customer: o.customer, delivery: extras ? o.delivery : 0, upsells: extras ? o.addons : [] }).catch(e => e.message);
+    if (!['ok', 'already'].includes(r)) unlinked.push(it.title + ' (' + r + ')'); }
   if (bnSold.length) { const st = await bnGet(); bnSold.forEach(({ p, it }, k) => { st.res = (st.res || []).concat({ id: o.ref + '-' + k, item: p.id, name: o.customer || '', phone: o.phone || '', price: it.price, ott: (o.items || []).some(x => normT(x.title) === normT(bnOttTitle(p))), at: now, status: 'done', via }); }); await kset(BN_KEY, st); }
   for (let i = 0; i < sold.length; i++) {
     const { it, d } = sold[i];
@@ -3813,6 +3820,28 @@ app.get('/public/bn/:id-ott', async (req, res, next) => { const c = BN_OTT[req.p
     res.type('image/jpeg').send(buf);
   } catch (e) { res.sendFile(src); } });
 // How brand-new couches are named in the order app (newscan.html builds the same names to pre-pick them).
+// Brand-new truckload in the Sales Tracker (Behold INV194602, 12/3/2026): one unit per sectional set and per ottoman.
+// Each unit's landed cost = its invoice cost x ($11,973.52 total / $10,192 subtotal), so the 6% foam surcharge and
+// $1,170 freight are spread by value. Hazel set = $934 of pieces, Ozark set = $1,250, ottomans $160 / $204.
+const BN_LOAD_ID = 'bn-behold-inv194602';
+async function ensureBnLoad() {
+  const loads = await getLoads(); if (loads.some(l => l.id === BN_LOAD_ID)) return;
+  const m = 11973.52 / 10192, c = n => Math.round(n * m * 100) / 100, units = [];
+  const add = (pre, name, comp, cost) => { for (let i = 1; i <= 4; i++) units.push({ uid: pre + i, name, comp, cost: c(cost), status: 'in', soldPrice: 0, soldDate: '' }); };
+  add('BN-H', 'Hazel 5-Piece Sectional (Brand New, Camel)', 2386, 934); add('BN-O', 'Ozark 5-Piece Sectional (Brand New, Stone)', 2786, 1250);
+  add('BN-HO', 'Hazel Matching Ottoman (Brand New, Camel)', 286, 160); add('BN-OO', 'Ozark Matching Ottoman (Brand New, Stone)', 336, 204);
+  loads.push({ id: BN_LOAD_ID, loadId: 'INV194602', origin: 'Behold (Brand New)', date: '2026-12-03', landed: 11973.52, fixedCost: true,
+    notes: 'Brand-new Hazel (Behold Harmont) + Ozark (Behold Ryker), 4 sets + 4 ottomans each. SO203442, Net 30, due 1/2/2027.', units });
+  await kset(KEYS.loads, loads); console.log('Brand-new load added to the Sales Tracker');
+}
+async function bnUnitSold(prefix, ref, s) {
+  const loads = await getLoads(), l = loads.find(x => x.id === BN_LOAD_ID); if (!l) return 'no brand-new load';
+  if (l.units.some(u => u.bnRef === ref)) return 'already';
+  const u = l.units.find(u => new RegExp('^' + prefix + '\\d+$').test(u.uid) && u.status === 'in'); if (!u) return 'none left in the Sales Tracker';
+  u.bnRef = ref; await kset(KEYS.loads, loads);
+  return markUnitSold({ kind: 'load', id: l.id, uid: u.uid }, s);
+}
+setTimeout(() => ensureBnLoad().catch(e => console.log('Brand-new load setup failed', e.message)), 15000);
 const bnTitle = p => p.name + ' (Brand New, ' + p.color + ')', bnOttTitle = p => p.name.split(' ')[0] + ' Matching Ottoman (Brand New, ' + p.color + ')';
 // Brand-new pick list for the delivery / pickup calendar event: which storage unit, what the box tags say, and a piece checklist.
 // The plastic on every piece is tagged with the factory name (Harmont = our Hazel, Ryker = our Ozark).
