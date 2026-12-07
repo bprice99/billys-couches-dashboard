@@ -1,154 +1,70 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>Job Board · Billy's HQ</title><link rel="icon" href="/favicon.png">
+<title>Daily Plan · Billy's HQ</title><link rel="icon" href="/favicon.png">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#efe9e2;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#2b1d16}
+*{box-sizing:border-box}html,body{overflow-x:hidden;max-width:100%}
+body{margin:0;background:#efe9e2;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#2b1d16}
 header{background:#111;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px}header a{color:#e8b44a;text-decoration:none;font-size:14px}header h1{font-size:17px;margin:0;flex:1}
-.w{max-width:1050px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.w>div{min-width:0}
-html,body{overflow-x:hidden;max-width:100%}.card{overflow-x:auto}   /* no sideways scrolling on phones: wide tables scroll inside their card */
-.lbl{font-size:12px;font-weight:800;color:#8f2b23;letter-spacing:1px;text-transform:uppercase;margin:4px 0 8px}
-.card{background:#fff;border-radius:12px;padding:14px;border:1px solid #e6dccf;margin-bottom:14px}
-.tg{background:#eaf6dc;border-radius:12px;padding:14px;font-size:14px;line-height:1.5;white-space:pre-wrap}
-.btn{border:0;border-radius:10px;padding:12px;font-weight:700;font-size:15px;cursor:pointer}.ok{background:#1f6b3d;color:#fff;width:100%}.sec{background:#fff;border:1.5px solid #2b1d16}
-.row{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}.row b{min-width:110px;font-size:14px}
-select,input{font:inherit;font-size:14px;padding:6px 8px;border:1px solid #ccc;border-radius:8px;background:#fff}
-table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 4px;border-bottom:1px solid #eee;text-align:left;vertical-align:middle}th{font-size:11px;color:#8a8078;text-transform:uppercase}
-.bar{height:8px;background:#eee;border-radius:9px;overflow:hidden;width:80px}.bar i{display:block;height:100%;background:#e8b44a}.bar.low i{background:#c0392b}
-.small{font-size:12.5px;color:#5d524b}.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:2px 7px;background:#f3ece2;margin:1px}
-.tag.on{background:#2b1d16;color:#fff;cursor:pointer}.tag.offt{cursor:pointer}.warn{background:#fff4e0;border:1px solid #e8b44a;border-radius:10px;padding:10px;font-size:13px;margin-bottom:12px}
-.posted{background:#e3f1e8;color:#1f6b3d;border-radius:10px;padding:10px;font-weight:700;font-size:14px;margin-top:10px}
-.jobh{font-weight:800;font-size:13px;margin:12px 0 4px}.x{color:#8f2b23;cursor:pointer;font-size:12px;margin-left:6px}
-.av{max-width:1050px;margin:0 auto;padding:0 16px 24px}.emb .av{padding:0 0 24px;max-width:none}
-.avh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.avh b{font-size:16px}
-.avnav button{border:1px solid #d8cdc0;background:#fff;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer}
-.avwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #eee5db;border-radius:12px}
-.avg{display:grid;grid-template-columns:78px repeat(7,minmax(92px,1fr));min-width:722px;font-size:12.5px;background:#fff}
-.avg>div{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.avg .nm{position:sticky;left:0;z-index:2;background:#fff;box-shadow:1px 0 0 #eee5db}.avg .hd:first-child{position:sticky;left:0;z-index:3}
-.avg>div[data-d]{cursor:pointer}.avg>div.selc{background:#fbf6ef}
-.avg>div{border-top:1px solid #eee5db;border-left:1px solid #eee5db;padding:6px;min-height:52px;min-width:0}
-.avg .hd{background:#faf7f3;font-weight:700;text-align:center;min-height:auto;border-top:0;cursor:pointer;padding:9px 4px;font-size:13.5px}.avg .hd small{display:block;color:#8a7d73;font-weight:500}.avg .hd.sel{background:#2b1d16;color:#fff}.avg .hd.sel small{color:#d9cfc6}
-.avg .nm{font-weight:700;border-left:0;display:flex;flex-direction:column;justify-content:center;font-size:12.5px}.avg .nm small{font-weight:600;font-size:10.5px}
-.ev{display:block;background:#2e7d4f;color:#fff;border-radius:6px;padding:3px 6px;font-size:12px;font-weight:600;margin-bottom:4px;line-height:1.3;white-space:normal;word-break:break-word}.ev.all{background:#1f5c37}.ev.cal{background:#d9453b}
-.avg .nr{grid-column:span 7;display:flex;align-items:center;color:#8a5a00;font-weight:700;background:#fffaf0}
-.lg{display:flex;gap:14px;font-size:12px;color:#5d524b;margin-top:8px;flex-wrap:wrap}.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-.tl h4{margin:16px 0 8px;font-size:15px}.trow{display:grid;grid-template-columns:78px 1fr;align-items:center;gap:8px;margin-bottom:8px;font-size:13.5px;font-weight:700}
-.tbar{position:relative;height:30px;background:#ece6df;border-radius:7px;overflow:hidden}.tbar span{position:absolute;top:0;bottom:0;background:#4caf6e;color:#fff;font-size:11.5px;font-weight:700;display:flex;align-items:center;padding:0 6px;white-space:nowrap;overflow:hidden}.tbar span.cal{background:#d9453b}.tbar.na{background:#f6f3ef}.tbar.nr{background:repeating-linear-gradient(45deg,#fff1dc 0 6px,#fbe6c4 6px 12px)}
-.axis{display:grid;grid-template-columns:78px 1fr;gap:8px;font-size:11.5px;color:#8a7d73}.axis div:last-child{display:flex;justify-content:space-between}
-.avp td{font-size:13px}.avp input{width:130px}.avp .lnk{font-size:12px;color:#5d524b;word-break:break-all}
-@media(max-width:780px){.w{grid-template-columns:minmax(0,1fr)}}
-.emb{background:transparent}.emb header{background:none;color:inherit;padding:0 0 10px}.emb header a,.emb header h1{visibility:hidden}.emb .w{padding:0;max-width:none}
-.chip{display:inline-block;border:1.5px solid #d9cdc4;border-radius:20px;padding:7px 13px;font-weight:700;font-size:13.5px;cursor:pointer;background:#fff;user-select:none}.chip.on{background:#2b1d16;color:#fff;border-color:#2b1d16}
+.emb header{display:none}
+.w{max-width:1000px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.w>div{min-width:0}
+@media(max-width:760px){.w{grid-template-columns:1fr;padding:12px}}
+.card{background:#fff;border-radius:14px;padding:16px;border:1px solid #e6dccf;margin-bottom:14px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:6px}.top h2{font-size:19px;margin:0;flex:1}
+.top input{font:inherit;font-size:14px;padding:7px 9px;border:1px solid #d8cdc0;border-radius:9px;background:#fff}
+.lbl{font-size:11.5px;font-weight:800;color:#8f2b23;letter-spacing:.08em;text-transform:uppercase;margin:14px 0 8px}
+.need{background:#faf6f1;border-radius:12px;padding:10px 12px;font-size:14.5px;line-height:1.75}.need small{color:#7a6f66}
+.p{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #f0e9e1;font-size:14.5px}.p b{width:70px;flex:none}
+.bar{flex:1;height:18px;background:#f1ece6;border-radius:6px;position:relative;overflow:hidden;min-width:60px}.bar i{position:absolute;top:0;bottom:0;background:#2e7d4f;border-radius:6px}.bar i.red{background:#d9453b}
+.bar.na{background:#fdf0d5}.t{font-size:12.5px;color:#5d524b;width:92px;flex:none;text-align:right}.t.off{color:#b3261e;font-weight:700}.t.na{color:#8a5a00;font-weight:700}
+.axis{display:flex;justify-content:space-between;font-size:10.5px;color:#a89888;margin:2px 102px 0 80px}
+textarea{width:100%;border:1px solid #e3dad0;border-radius:12px;padding:12px;font:15px/1.55 -apple-system,Segoe UI,Roboto,Arial,sans-serif;min-height:280px;resize:vertical}
+.btn{border:0;border-radius:999px;padding:14px;font-weight:800;font-size:15.5px;cursor:pointer;width:100%;margin-top:10px}.go{background:#1f6b3d;color:#fff}.sec{background:#fff;border:1.5px solid #d8cdc0;color:#2b1d16;font-size:13.5px;padding:10px}
+.note{font-size:12.5px;color:#7a6f66;margin-top:8px}.saved{color:#1f6b3d;font-weight:700}
 </style></head><body>
-<header><a href="/">← HQ</a><h1>Daily Job Board</h1><input type="date" id="date"></header>
+<header><a href="/">← HQ</a><h1>Daily Plan</h1></header>
 <div class="w">
-<div>
-  <div id="act" style="margin-bottom:14px"></div>
-  <p class="lbl">Who's on each job (tap a name)</p>
-  <div class="card" id="jobs"></div>
-  <p class="lbl">Add a job</p>
-  <div class="card">
-    <div class="row"><select id="jk"><option value="clean">Cleaning</option><option value="truck">Truckload</option><option value="warehouse">Warehouse work</option><option value="refill">Couch swap out &amp; store refill</option></select>
-    <input type="time" id="jt" value="16:00"><input type="number" id="jh" value="2" min="0.5" step="0.5" style="width:64px" title="Hours"> hrs</div>
-    <div class="row"><input type="number" id="jp" value="1" min="1" max="4" style="width:56px"> people · <input type="number" id="jc" value="1" min="1" style="width:56px"> couches/items</div>
-    <div class="row"><input id="jn" placeholder="Note (optional)" style="flex:1"><button class="btn sec" id="jadd">Add</button></div>
-  </div>
-  <p class="lbl">What the team will see</p>
-  <div class="tg" id="txt">Loading…</div>
-</div>
-<div>
-  <p class="lbl">Team hours this week</p>
-  <div id="miss"></div>
-  <div class="card"><table id="team"></table>
-  <p class="small">Target = hours you want them to get each week. "Can do" tags: tap to turn a job on/off for that person. Hours come from the work log; approved days not logged yet count as planned.</p>
-  </div>
-</div>
-</div>
-<div class="av"><div id="avSec">
-  <p class="lbl">Team availability</p>
-  <div class="card">
-    <div class="avh"><b id="avTitle">Loading…</b><span class="avnav"><button id="avPrev">‹</button> <button id="avNow">This week</button> <button id="avNext">›</button></span></div>
-    <div id="avGrid"></div>
-    <div class="lg"><span><i style="background:#2e7d4f"></i>Can work</span><span><i style="background:#1f5c37"></i>All day</span><span><i style="background:#d9453b"></i>Red calendar event (busy)</span><span><i style="background:#ece6df"></i>Not available</span><span>↻ repeats weekly</span><span><i style="background:#fff1dc"></i>Not confirmed = off the board</span></div>
-    <div class="tl" id="avDay"></div>
-  </div>
-</div>
-</div>
-<div class="av" id="avLinks">
-  <p class="lbl">Availability links</p>
-  <div class="card"><table class="avp" id="avPeople"></table>
-  <p class="small">Each person's link is private. Sunday 6pm everyone gets a text to mark when they CAN work; Monday noon anyone who hasn't confirmed gets one reminder. You get a text (or Telegram) every time someone saves. "New link" kills the old one.</p></div>
+  <div><div class="card">
+    <div class="top"><h2 id="ttl">Tomorrow</h2><input type="date" id="date"></div>
+    <div class="lbl">What's happening (from the calendar)</div><div class="need" id="need">Loading...</div>
+    <div class="lbl">Who can work</div><div id="ppl"></div>
+    <div class="axis"><span>9am</span><span>12</span><span>3pm</span><span>6pm</span><span>9pm</span></div>
+  </div></div>
+  <div><div class="card">
+    <div class="lbl" style="margin-top:0">Type the plan</div>
+    <textarea id="plan" placeholder="Zach + Joey: 4pm swap out, then deliveries at 5:30"></textarea>
+    <button class="btn go" id="copy">📋 Copy for Telegram</button>
+    <button class="btn sec" id="redraft">Start over from the calendar</button>
+    <div class="note" id="st">Your edits save automatically.</div>
+  </div></div>
 </div>
 <script>
-const $=id=>document.getElementById(id), ROLES={drive:'Driver',help:'Helper',host:'Host',clean:'Cleaner',truck:'Truckload',warehouse:'Warehouse',refill:'Swap/Refill'};
-const KIND={run:'🚚 Delivery run',pick:'🙋 Customer pickups',show:'🏠 Showings',clean:'🧽 Cleaning',truck:'🚛 Truckload',warehouse:'🏭 Warehouse work',refill:'🔄 Couch swap out & store refill'};
-const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let B=null;
-const fmt=ms=>new Date(ms).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Chicago'});
-async function api(u,body){const r=await fetch(u,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:$('date').value,...body})}:{});const j=await r.json();if(!r.ok){alert(j.error||'Error');throw 0}return j}
-async function load(){render(await api('/api/jobboard?date='+$('date').value))}
-function render(b){B=b;$('txt').textContent=b.text;
- $('act').innerHTML=`<button class="btn ok" id="post" style="font-size:16px;padding:14px">${b.tg?(b.posted?'Post again to team Telegram':'✅ Post to team Telegram'):'📋 Copy board for Telegram'}</button>`+(b.posted?`<div class="posted">✅ ${b.tg?'Posted':'Copied'} ${new Date(b.posted).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'})}</div>`:'');
- $('post').onclick=post;
- $('jobs').innerHTML=b.jobs.length?b.jobs.map(j=>`<div class="jobh">${KIND[j.kind]||j.kind} · ${fmt(j.start)}–${fmt(j.end)} (${j.count})${j.manual?` <span class="x" data-rm="${j.id}">remove</span>`:''}</div>`+
-  j.people.map(p=>`<div class="row"><b>${esc(p.label)}</b>${[...new Set([...(p.name&&!p.options.includes(p.name)?[p.name]:[]),...p.options])].map(n=>`<span class="chip${n===p.name?' on':''}" data-key="${p.key}" data-n="${esc(n)}">${esc(n)}</span>`).join('')}<span class="chip${!p.name?' on':''}" data-key="${p.key}" data-n="">Nobody</span></div>`).join('')).join(''):'<p class="small">No deliveries, pickups or showings on the calendar for this day yet.</p>';
- document.querySelectorAll('.chip[data-key]').forEach(c=>c.onclick=async()=>render(await api('/api/jobboard/pick',{key:c.dataset.key,name:c.dataset.n})));
- document.querySelectorAll('[data-rm]').forEach(s=>s.onclick=async()=>render(await api('/api/jobboard/job',{remove:s.dataset.rm})));
- $('team').innerHTML='<tr><th>Team</th><th>Target</th><th>Week</th><th></th><th>Next day</th><th>Can do</th></tr>'+b.team.map(t=>{const tot=t.logged+t.planned,pct=Math.min(100,t.target?tot/t.target*100:0);
-  return `<tr style="${t.off?'opacity:.45':''}"><td><b>${esc(t.name)}</b><br><span class="tag offt" data-off="${t.name}">${t.off?'paused':'active'}</span></td><td><input type="number" value="${t.target}" min="0" max="40" style="width:56px" data-tgt="${t.name}"></td><td>${tot.toFixed(1)}${t.planned?`<br><span class="small">${t.planned} planned</span>`:''}</td><td><div class="bar ${pct<50?'low':''}"><i style="width:${pct}%"></i></div></td><td>${t.tomorrow||''}</td><td>${Object.keys(ROLES).map(r=>`<span class="tag ${t.can.includes(r)?'on':''}" data-can="${t.name}" data-r="${r}">${ROLES[r]}</span>`).join('')}</td></tr>`}).join('');
- document.querySelectorAll('[data-tgt]').forEach(i=>i.onchange=async()=>render(await api('/api/jobboard/settings',{name:i.dataset.tgt,target:i.value})));
- document.querySelectorAll('[data-off]').forEach(i=>i.onclick=async()=>{const t=b.team.find(x=>x.name===i.dataset.off);render(await api('/api/jobboard/settings',{name:t.name,off:!t.off}))});
- document.querySelectorAll('[data-can]').forEach(i=>i.onclick=async()=>{const t=b.team.find(x=>x.name===i.dataset.can),r=i.dataset.r,can=t.can.includes(r)?t.can.filter(x=>x!==r):[...t.can,r];render(await api('/api/jobboard/settings',{name:t.name,can}))});
- $('miss').innerHTML=b.missing.length?`<div class="warn">⚠️ No hours logged yet: ${b.missing.map(m=>esc(m.name)+' ('+m.date.slice(5).replace('-','/')+')').join(', ')}. Until they log, the board counts their planned hours.</div>`:'';
+if (window.top !== window || /[?&]emb=1/.test(location.search)) document.body.classList.add('emb');
+const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ICON = { run: '🚚', pick: '🙋', show: '🏠', clean: '🧽', truck: '🚛', warehouse: '🏭', refill: '🔄' };
+let D = null, tmr = null;
+const tomorrow = () => { const t = new Date(Date.now() + 864e5); return t.toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }); };
+const hm = ms => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Chicago' }).replace(':00', '').replace(' ', '').toLowerCase();
+async function load(){
+  const date = $('date').value || tomorrow(); $('date').value = date; $('need').textContent = 'Loading...';
+  try { const r = await fetch('/api/daily?date=' + date, { cache: 'no-store' }); D = await r.json(); if (!r.ok) throw new Error(D.error || 'Could not load'); }
+  catch (e) { $('need').textContent = e.message; return; }
+  $('ttl').textContent = (date === tomorrow() ? 'Tomorrow · ' : '') + D.day + ' ' + Number(date.slice(5, 7)) + '/' + Number(date.slice(8));
+  $('need').innerHTML = D.jobs.length ? D.jobs.map(j => `${ICON[j.kind] || '•'} ${j.kind === 'run' ? j.count + ' deliver' + (j.count > 1 ? 'ies' : 'y') : j.kind === 'show' ? j.count + ' showing' + (j.count > 1 ? 's' : '') : j.kind === 'pick' ? j.count + ' customer pickup' + (j.count > 1 ? 's' : '') : esc(j.label.charAt(0).toUpperCase() + j.label.slice(1))} · ${esc(j.time)}${j.note && j.kind !== 'refill' ? ` <small>${esc(j.note)}</small>` : ''}`).join('<br>') : 'Nothing on the calendar yet.';
+  // timeline 9am-9pm Central
+  const day0 = Date.parse(date + 'T09:00:00-06:00'), span = 12 * 3600e3, pct = t => Math.max(0, Math.min(100, (t - day0) / span * 100));
+  $('ppl').innerHTML = D.people.map(p => {
+    const red = p.red.length, wins = p.free.filter(([a, b]) => b > day0 && a < day0 + span);
+    let bar, t;
+    if (!p.conf) { bar = '<div class="bar na"></div>'; t = '<span class="t na">Didn\'t answer</span>'; }
+    else if (!wins.length) { bar = '<div class="bar"></div>'; t = '<span class="t off">Can\'t work</span>'; }
+    else { bar = `<div class="bar">${wins.map(([a, b]) => `<i style="left:${pct(a)}%;right:${100 - pct(b)}%"></i>`).join('')}${p.red.map(([a, b]) => `<i class="red" style="left:${pct(a)}%;right:${100 - pct(b)}%"></i>`).join('')}</div>`;
+      t = `<span class="t">${wins.map(([a, b]) => (b - a > 20 * 3600e3 ? 'All day' : hm(a) + '–' + hm(b))).join(', ')}${red ? '<br><span style="color:#b3261e">busy event</span>' : ''}</span>`; }
+    return `<div class="p"><b>${esc(p.name)}</b>${bar}${t}</div>`; }).join('');
+  $('plan').value = D.plan ? D.plan.text : D.draft; $('st').textContent = D.plan ? 'Saved ' + new Date(D.plan.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : 'This is a draft from the calendar. Edit it, then copy.';
 }
-// Copy that works every time (also inside HQ's frame): a hidden textbox + copy runs right on the tap, the clipboard API is the backup.
-function copyText(t){let ok=false;try{const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,t.length);ok=document.execCommand('copy');ta.remove()}catch(e){}
- if(!ok&&navigator.clipboard){navigator.clipboard.writeText(t).catch(()=>{});ok=true}return ok}
-function cpFlash(ok){const b=$('post');if(!b)return;b.textContent=ok?'✓ Copied! Paste it in the team Telegram':"Couldn't copy, press and hold the text below";b.style.background=ok?'#1f6b3d':'#8f2b23';clearTimeout(cpFlash.t);cpFlash.t=setTimeout(()=>{b.textContent='📋 Copy board for Telegram';b.style.background=''},3000)}
-async function post(){let ok=true;if(!B.tg)ok=copyText(B.text);
- const r=await api('/api/jobboard/post',{});render(r);if(!r.tg)cpFlash(ok)}
-$('jadd').onclick=async()=>render(await api('/api/jobboard/job',{kind:$('jk').value,time:$('jt').value,hours:$('jh').value,people:$('jp').value,count:$('jc').value,note:$('jn').value}));
-const q=new URLSearchParams(location.search).get('date');
-$('date').value=q||new Date(Date.now()+864e5).toLocaleDateString('en-CA',{timeZone:'America/Chicago'});
-$('date').onchange=load;load();
-if(new URLSearchParams(location.search).get('embed')==='1'&&parent!==window){document.body.classList.add('emb');new ResizeObserver(()=>parent.postMessage({jbH:document.documentElement.scrollHeight},location.origin)).observe(document.body)}
-
-// ---------- Team availability ----------
-let AV=null, avWeek='', avSel='';
-const AVD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-const avAdd=(y,n)=>{const t=new Date(y+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};
-const avLbl=y=>{const t=new Date(y+'T12:00:00Z');return (t.getUTCMonth()+1)+'/'+t.getUTCDate()};
-async function avLoad(w){const r=await fetch('/api/avail'+(w?'?week='+w:''));AV=await r.json();if(!r.ok){$('avTitle').textContent=AV.error||'Error';return}avWeek=AV.week;
- const today=new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'});if(!avSel||avSel<avWeek||avSel>avAdd(avWeek,6))avSel=(today>=avWeek&&today<=avAdd(avWeek,6))?today:avWeek;avRender()}
-function avRender(){const W=AV.week,days=[0,1,2,3,4,5,6].map(i=>avAdd(W,i));
- const done=AV.people.filter(p=>p.confirmed).length;
- $('avTitle').textContent='Week of '+avLbl(W)+' · '+done+' of '+AV.people.length+' confirmed'+(AV.people[0]&&!AV.people[0].required?' (rule starts '+avLbl(AV.start)+')':'');
- let g='<div class="avwrap" id="avWrap"><div class="avg"><div class="hd" style="cursor:default"></div>'+days.map(d=>`<div class="hd${d===avSel?' sel':''}" data-d="${d}">${AVD[new Date(d+'T12:00:00Z').getUTCDay()]}<small>${avLbl(d)}</small></div>`).join('');
- AV.people.forEach(p=>{g+=`<div class="nm">${esc(p.name)}${p.confirmed?'':'<small style="color:#8a5a00">not confirmed</small>'}</div>`;
-  p.days.forEach((d,i)=>{g+=`<div data-d="${days[i]}"${days[i]===avSel?' class="selc"':''}>`+d.items.map(it=>`<span class="ev${it.allDay?' all':''}${it.src==='cal'?' cal':''}" title="${it.src==='cal'?'Calendar':'Availability app'}">${it.repeat?'↻ ':''}${esc(it.label)}</span>`).join('')+'</div>'})});
- g+='</div></div>';const sl=$('avWrap')?$('avWrap').scrollLeft:null;$('avGrid').innerHTML=g;
- if(sl!==null)$('avWrap').scrollLeft=sl;else{const i=days.indexOf(avSel);if(i>2)$('avWrap').scrollLeft=(i-1)*92}
- avDay();
- avPeopleRender()}
-function avDay(){const W=AV.week,days=[0,1,2,3,4,5,6].map(i=>avAdd(W,i));
- // day timeline 8a-9p
- const S=8*60,E=21*60,pct=m=>Math.max(0,Math.min(100,(m-S)/(E-S)*100));const di=days.indexOf(avSel);
- let t=`<h4>${AVD[new Date(avSel+'T12:00:00Z').getUTCDay()]} ${avLbl(avSel)} · who's free when</h4><div class="axis"><div></div><div><span>8a</span><span>10a</span><span>12p</span><span>2p</span><span>4p</span><span>6p</span><span>8p</span></div></div>`;
- AV.people.forEach(p=>{const nr=p.required&&!p.confirmed, d=p.days[di]||{items:[]};
-  const sp=it=>{const c=it.src==='cal'?' class="cal"':'';const tx=esc(String(it.label||'').replace(/^all.*/i,'All day'));return it.allDay?`<span${c} style="left:0;width:100%">${tx}</span>`:`<span${c} style="left:${pct(it.s)}%;width:${pct(it.e)-pct(it.s)}%">${tx}</span>`};
-  const app=d.items.filter(i=>i.src!=='cal'),cal=d.items.filter(i=>i.src==='cal'),noInfo=!p.confirmed&&!p.required;
-  t+=`<div class="trow">${esc(p.name)}<div class="tbar${nr?' nr':noInfo?' na':''}" title="${nr?'Not confirmed: off the board':noInfo?'Not confirmed yet':''}">`+(nr?'':app.map(sp).join('')+cal.map(sp).join(''))+'</div></div>'});
- $('avDay').innerHTML=t}
-function avPeopleRender(){
- $('avPeople').innerHTML='<tr><th>Name</th><th>Phone</th><th>This week</th><th></th></tr>'+AV.people.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td><input data-ph="${esc(p.name)}" value="${esc(p.phone)}" placeholder="Cell number" inputmode="tel"></td><td>${p.confirmed?'✅ '+new Date(p.confirmed).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'}):'—'}</td><td style="white-space:nowrap"><button class="btn sec" style="padding:6px 9px;font-size:12.5px" data-copy="${esc(p.link)}">Copy link</button> <button class="btn sec" style="padding:6px 9px;font-size:12.5px" data-send="${esc(p.name)}">Text it</button> <span class="x" data-new="${esc(p.name)}">new link</span></td></tr>`).join('');
-}
-async function avPost(body){const r=await fetch('/api/avail/person',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.error||'Error');return j}
-['avSec','avLinks'].forEach(id=>$(id).addEventListener('click',async e=>{const t=e.target;
- const dc=t.closest&&t.closest('[data-d]');
- if(dc){avSel=dc.dataset.d;document.querySelectorAll('#avGrid [data-d]').forEach(x=>x.classList.toggle(x.classList.contains('hd')?'sel':'selc',x.dataset.d===avSel));avDay()}
- else if(t.dataset.copy){try{await navigator.clipboard.writeText(t.dataset.copy);t.textContent='Copied ✓'}catch(_){prompt('Copy this link:',t.dataset.copy)}}
- else if(t.dataset.send){if(!confirm('Text '+t.dataset.send+' their availability link now?'))return;try{await avPost({name:t.dataset.send,sendLink:true});t.textContent='Sent ✓'}catch(err){alert(err.message)}}
- else if(t.dataset.new){if(!confirm('Make a new link for '+t.dataset.new+'? Their old link stops working.'))return;try{await avPost({name:t.dataset.new,newLink:true});avLoad(avWeek)}catch(err){alert(err.message)}}}));
-['avSec','avLinks'].forEach(id=>$(id).addEventListener('change',async e=>{const n=e.target.dataset.ph;if(!n)return;try{const j=await avPost({name:n,phone:e.target.value});e.target.value=j.phone;e.target.style.borderColor=j.phone?'#1f6b3d':'#c0392b'}catch(err){alert(err.message)}}));
-$('avPrev').onclick=()=>avLoad(avAdd(avWeek,-7));$('avNext').onclick=()=>avLoad(avAdd(avWeek,7));$('avNow').onclick=()=>{avSel='';avLoad('')};
-avLoad('');
+async function save(){ try { await fetch('/api/daily/plan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ date: $('date').value, text: $('plan').value }) }); $('st').innerHTML = '<span class="saved">Saved</span>'; } catch { $('st').textContent = 'Could not save. Check your connection.'; } }
+$('plan').addEventListener('input', () => { clearTimeout(tmr); $('st').textContent = 'Saving...'; tmr = setTimeout(save, 800); });
+$('date').addEventListener('change', load);
+$('copy').addEventListener('click', async () => { const t = $('plan').value; try { await navigator.clipboard.writeText(t); } catch { $('plan').select(); document.execCommand('copy'); } save(); $('copy').textContent = '✅ Copied. Paste it in Telegram'; setTimeout(() => $('copy').textContent = '📋 Copy for Telegram', 2500); });
+$('redraft').addEventListener('click', () => { if (D && confirm('Replace what you typed with a fresh draft from the calendar?')) { $('plan').value = D.draft; save(); } });
+load();
 </script></body></html>
