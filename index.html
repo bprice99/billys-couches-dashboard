@@ -595,6 +595,20 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
             <label><input type="checkbox" class="snAdd" value="Scotchgard"> Scotchgard</label><label><input type="checkbox" class="snAdd" value="Plastic Wrap"> Plastic Wrap</label><label><input type="checkbox" class="snAdd" value="Couch Removal"> Couch Removal</label></div>
           <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center"><button class="btn sm p" id="snGo">Create link</button><span id="snOut" style="font-size:13.5px"></span></div>
         </div></div>
+      <div class="card" style="margin-top:16px"><h2>🔄 Swap out &amp; refill store <small>goes on the calendar + job board</small><span style="flex:1"></span><button class="btn sm p" id="swNew">+ Add a swap-out</button></h2>
+        <div id="swBox" hidden style="background:var(--bg);border-radius:12px;padding:14px;margin-bottom:12px">
+          <div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px">
+            <label style="font-size:12.5px;font-weight:600;color:var(--muted)">Day<input id="swDate" type="date" style="display:block;width:100%;margin-top:4px;padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit"></label>
+            <label style="font-size:12.5px;font-weight:600;color:var(--muted)">Start<input id="swStart" type="time" value="10:00" step="900" style="display:block;width:100%;margin-top:4px;padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit"></label>
+            <label style="font-size:12.5px;font-weight:600;color:var(--muted)">End<input id="swEnd" type="time" value="12:00" step="900" style="display:block;width:100%;margin-top:4px;padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit"></label>
+          </div>
+          <div style="font-size:12.5px;font-weight:600;color:var(--muted);margin-top:12px">Must bring in (photos, optional)</div>
+          <div id="swPh" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"></div><input id="swFile" type="file" accept="image/*" multiple style="display:none">
+          <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;font-weight:600"><input id="swGrab" type="checkbox" checked style="width:18px;height:18px"> Then grab what you can to fill the gaps</label>
+          <label style="display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-top:12px">Notes (optional)<textarea id="swNotes" rows="2" maxlength="500" placeholder="Hazel goes front left by the door." style="display:block;width:100%;margin-top:4px;padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit;resize:vertical"></textarea></label>
+          <div style="display:flex;gap:8px;margin-top:12px;align-items:center"><button class="btn sm p" id="swGo">Put it on the calendar</button><button class="btn sm" id="swCancel">Cancel</button></div>
+        </div>
+        <div id="swList"><p class="empty">Loading...</p></div></div>
       <div class="grid2" style="margin-top:16px;display:none">
       </div>
       <div class="card" style="margin-top:16px"><h2>Hours <small>what customers can pick</small></h2>
@@ -1173,7 +1187,27 @@ function scParse(txt){   // "4-6pm, 10am-12pm, 6:30-8" -> ["16-18","10-12","18:3
   }).filter(Boolean);
 }
 const DOWS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+// Swap out & refill store: add one (calendar event + job board job), list upcoming ones, remove.
+let SWPH = [];
+async function renderSwaps(){ try { const j = await (await fetch('/api/swapouts', { cache: 'no-store' })).json(), t = x => { const [h, m] = x.split(':').map(Number); return (h % 12 || 12) + (m ? ':' + String(m).padStart(2, '0') : '') + (h < 12 ? 'am' : 'pm'); };
+  $('swList').innerHTML = j.list.length ? j.list.map(x => `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px"><b style="flex:none">${new Date(x.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} · ${t(x.start)}–${t(x.end)}</b><span style="flex:1;min-width:0;color:var(--muted)">${x.photos.length ? x.photos.length + ' must-bring photo' + (x.photos.length > 1 ? 's' : '') : ''}${x.photos.length && x.grab ? ' + ' : ''}${x.grab ? 'grab what you can' : ''}${x.notes ? ' · ' + esc(x.notes) : ''}</span><button class="xs" data-swrm="${esc(x.id)}">Remove</button></div>`).join('') : '<p class="empty">No swap-outs scheduled.</p>';
+  } catch (e) { $('swList').innerHTML = '<p class="empty">Could not load swap-outs.</p>'; } }
+function drawSwPh(){ $('swPh').innerHTML = SWPH.map((id, i) => `<div style="position:relative"><img src="/public/dphoto/${id}.jpg" style="width:92px;height:72px;object-fit:cover;border-radius:8px;display:block"><button class="xs" data-swphx="${i}" style="position:absolute;top:3px;right:3px;padding:1px 6px">×</button></div>`).join('')
+  + '<button class="btn sm" id="swAddPh" style="width:92px;height:72px;border:2px dashed var(--line);background:none">+ Add</button>'; }
+document.addEventListener('click', async e => { const n = e.target.closest('#swNew,#swCancel,#swGo,#swAddPh,[data-swphx],[data-swrm]'); if (!n) return;
+  if (n.id === 'swNew') { $('swBox').hidden = false; SWPH = []; drawSwPh(); if (!$('swDate').value) $('swDate').value = new Date(Date.now() + 864e5).toLocaleDateString('en-CA'); return; }
+  if (n.id === 'swCancel') { $('swBox').hidden = true; return; }
+  if (n.id === 'swAddPh') { $('swFile').click(); return; }
+  if (n.dataset.swphx != null) { SWPH.splice(+n.dataset.swphx, 1); drawSwPh(); return; }
+  if (n.dataset.swrm) { if (!confirm('Remove this swap-out from the calendar and job board?')) return; n.disabled = true; try { await post('/api/swapout/remove', { id: n.dataset.swrm }); toast('Removed'); renderSwaps(); } catch (err) { toast(err.message); n.disabled = false; } return; }
+  if (n.id === 'swGo') { n.disabled = true; try { await post('/api/swapout', { date: $('swDate').value, start: $('swStart').value, end: $('swEnd').value, photos: SWPH, grab: $('swGrab').checked, notes: $('swNotes').value });
+    toast('On the calendar + job board'); $('swBox').hidden = true; $('swNotes').value = ''; SWPH = []; renderSwaps(); } catch (err) { toast(err.message); } n.disabled = false; }
+});
+document.addEventListener('change', async e => { if (e.target.id !== 'swFile') return;
+  for (const f of [...e.target.files]) { try { const data = await shrinkPhoto(f, 1600); const j = await post('/api/drops/photo', { data }); SWPH.push(j.id); drawSwPh(); } catch (err) { toast(err.message); } }
+  e.target.value = ''; });
 async function renderSched(){
+  renderSwaps();
   if (!SC) { $('scBook').innerHTML = '<p class="empty">Loading...</p>'; try { const r = await fetch('/api/sched', { cache: 'no-store' }); SC = await r.json(); } catch (e) { $('scBook').innerHTML = '<p class="empty">Could not load.</p>'; return; } }
   const cfg = SC.cfg, today = new Date().toLocaleDateString('en-CA');
   const up = SC.list.filter(o => o.booking && o.booking.date >= today).sort((a, b) => (a.booking.date + a.booking.win).localeCompare(b.booking.date + b.booking.win));
