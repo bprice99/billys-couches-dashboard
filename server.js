@@ -4471,6 +4471,11 @@ async function jbBuild(date) {
     list.forEach(j => { j.people.forEach(x => L.push(`👤 ${x.label}: ${full(x.name)}`)); L.push(`⏰ Start Time: ${jbTime(j.start)}` + (j.note ? `\n📝 ${j.note}` : '')); });
     if (list.length && m.sop) L.push(`📋 Checklist: ${PUBLIC_BASE}${m.sop}`);
   });
+  // One start time per person at the top: someone on the swap-out and then the delivery run starts once, at the swap-out.
+  const short = { run: 'Deliveries', pick: 'Customer pickups', show: 'Showings', clean: 'Cleaning', truck: 'Truckload', warehouse: 'Warehouse', refill: 'Swap out & refill' }, mine = {};
+  jobs.forEach(j => j.people.forEach(x => { if (x.name && x.name !== 'Billy') (mine[x.name] = mine[x.name] || []).push(j); }));
+  const starts = Object.entries(mine).map(([n, js]) => { js = [...new Set(js)].sort((a, b) => a.start - b.start); return [js[0].start, `👤 ${full(n)}: ${jbTime(js[0].start)} (${js.map(j => short[j.kind] || j.kind).join(' → ')})`]; }).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  if (starts.length) L.splice(3, 0, '⏰ YOUR START TIME', ...starts, line);
   const assign = jobs.flatMap(j => j.people.filter(x => x.name && x.name !== 'Billy').map(x => ({ name: x.name, hours: Math.round(x.hours * 100) / 100, job: j.id })));
   const weekTeam = jbTeam(s).map(p => ({ name: p.name, full: p.full, target: p.target, can: p.can, off: !!p.off, logged: hours[p.name].logged, planned: hours[p.name].planned, tomorrow: Math.round((add[p.name] || 0) * 10) / 10 }));
   return { ok: true, date, mon, text: L.join('\n'), jobs, assign, team: weekTeam, missing, helpers: s.helpers, posted: board.posted || null, manual: s.jobs[date] || [], tg: !!(TG() && jbChat(s)), tgToken: !!TG(), tgCode: TG() && !jbChat(s) ? await jbCode(s) : '' };
