@@ -4381,4 +4381,35 @@ document.addEventListener('change', async e => {
   setInterval(() => { const s = document.getElementById('tab-payroll'); if (s && !s.hidden && Date.now() - at > 60000) load(); }, 1500);
 })();
 </script>
+<script>
+// Home-screen app (no browser back button): open pages, SOPs and photos in a panel with a Back button instead of leaving HQ.
+(function(){
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (!standalone) return;
+  const isImg = u => /\.(jpe?g|png|webp|gif|heic)(\?|$)/i.test(u.pathname) || /^\/(api\/photo|public\/dphoto|public\/bn|api\/drops\/img)\b/.test(u.pathname);
+  const skip = u => u.pathname === '/' || u.pathname === '/logout' || /\.(csv|pdf|zip)$/i.test(u.pathname) || /^\/api\/agreements\/file/.test(u.pathname);
+  let box = null;
+  function close(){ if (box) { box.remove(); box = null; document.body.style.overflow = ''; } }
+  function open(u){
+    close(); box = document.createElement('div');
+    box.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:' + (isImg(u) ? '#000' : '#fff') + ';display:flex;flex-direction:column';
+    const bar = document.createElement('div');
+    bar.style.cssText = 'flex:none;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;background:#111;color:#fff;font:600 15px -apple-system,Segoe UI,Roboto,Arial,sans-serif';
+    bar.innerHTML = '<button type="button" style="background:#e8b44a;color:#111;border:0;border-radius:999px;padding:9px 16px;font:700 15px inherit;font-family:inherit">← Back</button><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.7;font-size:13px"></span>';
+    bar.querySelector('span').textContent = u.pathname;
+    bar.querySelector('button').onclick = close;
+    const body = isImg(u) ? Object.assign(document.createElement('img'), { src: u.href }) : Object.assign(document.createElement('iframe'), { src: u.href });
+    body.style.cssText = isImg(u) ? 'flex:1;min-height:0;width:100%;object-fit:contain' : 'flex:1;min-height:0;width:100%;border:0;background:#fff';
+    box.append(bar, body); document.body.appendChild(box); document.body.style.overflow = 'hidden';
+  }
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href]'); if (!a || e.defaultPrevented || a.hasAttribute('download')) return;
+    let u; try { u = new URL(a.getAttribute('href'), location.href); } catch { return; }
+    if (u.origin !== location.origin || skip(u) || /^(sms|tel|mailto):/.test(a.getAttribute('href'))) return;
+    if (u.pathname === location.pathname && !a.target) return;
+    e.preventDefault(); open(u);
+  }, true);
+  const wo = window.open; window.open = function(url, name, f){ try { const u = new URL(url, location.href); if (u.origin === location.origin && !skip(u)) { open(u); return null; } } catch {} return wo.apply(window, arguments); };
+})();
+</script>
 </body></html>
