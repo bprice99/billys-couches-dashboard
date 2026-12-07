@@ -4510,6 +4510,32 @@ async function jbPost(date) {
 const jbTomorrow = () => jbAdd(ctYmd(new Date()), 1);
 const jbDate = q => /^\d{4}-\d{2}-\d{2}$/.test(q || '') ? q : jbTomorrow();
 
+// ---------- Daily plan (simple job board) ----------
+// One screen for a day: what's on the calendar, who can work when (availability app + red calendar events), and a plan
+// Billy types himself (a draft is written from the calendar to start from), then copies to Telegram.
+const DP_LABEL = { run: 'deliveries', pick: 'customer pickups', show: 'showing', clean: 'cleaning', truck: 'truckload', warehouse: 'warehouse work', refill: 'swap out & refill' };
+app.get('/api/daily', async (req, res) => {
+  try { const date = jbDate(req.query.date), s = await jbState(), b = await jbBuild(date), av = await avState(), g = await google(false).catch(() => ({}));
+    const team = jbTeam(s).filter(p => !p.off), mon = jbMon(date);
+    const people = team.map(p => { const a = av.people[p.name] || {}, conf = !!((a.confirmed || {})[mon]);
+      const red = (g.unavail || []).filter(([st, en, t]) => new RegExp('\\b' + p.name + '\\b', 'i').test(t || '') && ctYmd(new Date(st)) <= date && ctYmd(new Date(en)) >= date).map(([st, en]) => [Date.parse(st), Date.parse(en)]);
+      return { name: p.name, conf, free: conf ? avFree(a, date) : [], red }; });
+    const jobs = b.jobs.map(j => ({ kind: j.kind, label: DP_LABEL[j.kind] || j.kind, start: j.start, end: j.end, time: jbTime(j.start), count: j.count, note: j.note || '', names: [...new Set(j.people.map(x => x.name).filter(Boolean))] }));
+    const d = new Date(date + 'T12:00:00Z'), day = d.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }), mine = {};
+    jobs.forEach(j => j.names.forEach(n => (mine[n] = mine[n] || []).push(j)));
+    const lines = Object.entries(mine).map(([n, js]) => [js[0].start, `${n}: ` + js.sort((x, y) => x.start - y.start).map(j => `${j.time} ${j.label}`).join(', then ')]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+    const notes = jobs.filter(j => j.note && j.kind !== 'refill').map(j => `📝 ${j.note}`);
+    const draft = [`📋 ${day} ${d.getUTCMonth() + 1}/${d.getUTCDate()}`, '', ...(lines.length ? lines : ['(names and times here)']), ...(notes.length ? ['', ...notes] : []),
+      ...(jobs.some(j => j.kind === 'refill') ? ['', `Swap-out photos are on the calendar. Refill checklist: ${PUBLIC_BASE.replace(/^https?:\/\//, '')}/sop/refill`] : [])].join('\n');
+    res.json({ ok: true, date, day, jobs, people, plan: (s.plans || {})[date] || null, draft });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.post('/api/daily/plan', async (req, res) => {
+  try { const date = jbDate((req.body || {}).date), s = await jbState(), text = String((req.body || {}).text || '').slice(0, 4000);
+    s.plans = s.plans || {}; s.plans[date] = { text, at: Date.now() }; Object.keys(s.plans).forEach(k => { if (k < jbAdd(date, -30)) delete s.plans[k]; });
+    await kset(JB_KEY, s); res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
 app.get('/jobs', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, authed(req) ? 'jobs.html' : 'login.html')));
 app.get('/api/jobboard', async (req, res) => { try { res.json(await jbBuild(jbDate(req.query.date))); } catch (e) { res.status(500).json({ error: e.message }); } });
 app.post('/api/jobboard/pick', async (req, res) => {
