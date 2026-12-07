@@ -4450,7 +4450,7 @@ async function jbBuild(date) {
       const fixed = role === 'drive' ? 'Zach' : (role === 'host' || j.kind === 'pick') ? (billyIn ? 'Billy' : '') : '';
       let name = Object.prototype.hasOwnProperty.call(pick, key) ? pick[key] : (fixed || (free[0] ? free[0].name : ''));
       if (name && name !== 'Billy') { (busy[name] = busy[name] || []).push([j.start, j.end]); add[name] = (add[name] || 0) + hrs; }
-      return { key, role, label: j.kind === 'pick' ? 'Host' : (JB_ROLES[role] || role), name, hours: hrs, auto: !Object.prototype.hasOwnProperty.call(pick, key), options: [...new Set([fixed, ...free.map(p => p.name), ...(role === 'host' || j.kind === 'pick' ? ['Billy'] : [])].filter(Boolean))] };
+      return { key, role, label: j.kind === 'pick' ? 'Host' : (JB_ROLES[role] || role), name, hours: hrs, auto: !Object.prototype.hasOwnProperty.call(pick, key), options: [...new Set([fixed, ...free.map(p => p.name), ...(role === 'host' || j.kind === 'pick' ? ['Billy'] : []), ...team.map(p => p.name)].filter(Boolean))] };   // anyone can be picked by hand, even if they're on another job at the same time (swap-out crew = delivery crew)
     });
   }
   const full = n => n === 'Billy' ? 'Billy' : n ? ((jbTeam(s).find(p => p.name === n) || {}).full || n) : '';
