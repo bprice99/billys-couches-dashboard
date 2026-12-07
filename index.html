@@ -892,7 +892,7 @@ function parse(d){
   const hExp = H.expenses.map(([dt, cat, vendor, amt, notes]) => ({ date: toDate(dt), cat, vendor, notes: notes || '', amt })).filter(x => x.date && x.amt);
   const hMonths = new Set(hSales.map(x => mkey(x.date.getFullYear(), x.date.getMonth())));
 
-  const showings = (d.showings || []).map(([iso, title, color, phone, soon]) => {
+  const showings = (d.showings || []).map(([iso, title, color, phone, soon, couch]) => {
     const at = new Date(iso), t = String(title || '');
     let status = 'Showed';
     let reason = '';
@@ -901,7 +901,7 @@ function parse(d){
     else if (color === '2' || color === '10') status = 'Bought';
     else if (at > new Date()) status = 'Upcoming';
     const name = t.replace(/\(.*?\)/g, '').replace(/^\s*(🔑\s*)?(self[- ]guided\s*)?showing\s*(for)?\s*/i, '').trim() || '—';
-    return { at, date: new Date(at.getFullYear(), at.getMonth(), at.getDate()), name, status, reason, phone: phone || '', soon: soon || '', bn: /\(brand new\)/i.test(t) };
+    return { at, date: new Date(at.getFullYear(), at.getMonth(), at.getDate()), name, status, reason, phone: phone || '', soon: soon || '', couch: couch || '', bn: /\(brand new\)/i.test(t) };
   }).filter(x => !isNaN(x.at));
 
   const loads = (d.loads || []).map(l => ({ ...l, arrived: toDate(l.date), units: l.units.map(u => ({ ...u, sold: toDate(u.soldDate) })) })).filter(l => l.arrived);
@@ -1508,6 +1508,9 @@ function shIntro(x){
   const hi = 'Hi' + (first ? ' ' + first.charAt(0).toUpperCase() + first.slice(1).toLowerCase() : '') + ", this is Billy with Billy's Couches. ";
   // Booked from the Brand New page: we already know what they want, so ask which color and about the ottoman instead.
   if (x.bn) return hi + "Thanks for booking a showing! Were you leaning towards the Hazel or the Ozark, or are you still thinking about it?";
+  // Picked a couch on the booking form: ask if that's the one or if they want to see others too.
+  const c = String(x.couch || '').replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim();
+  if (c) return hi + "Thanks for booking a showing! Is the " + c + " the one you're set on, or do you want to see a few others while you're here?";
   return hi + "Thank you for booking a showing. Is there any particular couch size or style you are looking for?";
 }
 // 🔑 Self: switch an upcoming showing to self-guided (customer is texted now + door code 15 min before).
