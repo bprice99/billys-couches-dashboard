@@ -3835,13 +3835,72 @@ async function ensureBnLoad() {
   await kset(KEYS.loads, loads); console.log('Brand-new load added to the Sales Tracker');
 }
 async function bnUnitSold(prefix, ref, s) {
-  const loads = await getLoads(), l = loads.find(x => x.id === BN_LOAD_ID); if (!l) return 'no brand-new load';
-  if (l.units.some(u => u.bnRef === ref)) return 'already';
-  const u = l.units.find(u => new RegExp('^' + prefix + '\\d+$').test(u.uid) && u.status === 'in'); if (!u) return 'none left in the Sales Tracker';
+  const loads = await getLoads(), bl = loads.filter(x => /^bn-/.test(x.id)).sort((a, b) => String(a.date).localeCompare(String(b.date))); if (!bl.length) return 'no brand-new load';
+  if (bl.some(l => l.units.some(u => u.bnRef === ref))) return 'already';
+  let l = null, u = null; for (const x of bl) { u = x.units.find(v => new RegExp('^' + prefix + '\\d+$').test(v.uid) && v.status === 'in'); if (u) { l = x; break; } }
+  if (!u) return 'none left in the Sales Tracker';
   u.bnRef = ref; await kset(KEYS.loads, loads);
   return markUnitSold({ kind: 'load', id: l.id, uid: u.uid }, s);
 }
-setTimeout(() => ensureBnLoad().catch(e => console.log('Brand-new load setup failed', e.message)), 15000);
+setTimeout(() => ensureBnLoad().then(bnApply).catch(e => console.log('Brand-new load setup failed', e.message)), 15000);
+// ---------- Drops > New tab: edit the brand-new couches + receive a brand-new truckload ----------
+// Edits (price, launch, ottoman price, tagline) are saved in bcd:bnEdits and applied to BN_PRODUCTS, so the order apps,
+// the scan page, the reserve page and the New Sectionals page all pick them up. Units = sets in the Sales Tracker.
+const BN_EDITS = 'bcd:bnEdits', BN_PRE = { harmont: ['BN-H', 'BN-HO'], ryker: ['BN-O', 'BN-OO'] };
+const bnUnitsOf = (loads, pre) => loads.flatMap(l => /^bn-/.test(l.id) ? l.units.filter(u => new RegExp('^' + pre + '\\d+$').test(u.uid)) : []);
+async function bnApply() {
+  const ed = (await kget(BN_EDITS, {})) || {}, loads = await getLoads();
+  for (const p of BN_PRODUCTS) { const e = ed[p.id] || {}, oldOtt = p.ottoman;
+    ['price', 'launch', 'ottoman'].forEach(k => { if (Number(e[k]) > 0) p[k] = Number(e[k]); }); if (e.tagline) p.tagline = e.tagline;
+    if (oldOtt !== p.ottoman) { p.note = String(p.note || '').split('$' + oldOtt).join('$' + p.ottoman); (p.specs || []).forEach(r => { r[1] = String(r[1]).split('$' + oldOtt).join('$' + p.ottoman); }); }
+    const n = bnUnitsOf(loads, BN_PRE[p.id][0]).length; if (n) p.units = n; }
+}
+app.get('/api/bn/admin', async (req, res) => {
+  try { await bnApply(); const loads = await getLoads(), st = await bnGet();
+    res.json({ ok: true, products: BN_PRODUCTS.map(p => { const sets = bnUnitsOf(loads, BN_PRE[p.id][0]), otts = bnUnitsOf(loads, BN_PRE[p.id][1]), c = l => ({ total: l.length, sold: l.filter(u => u.status === 'sold').length, cost: l.length ? l[l.length - 1].cost : 0 });
+      return { id: p.id, name: p.name.split(' ')[0], color: p.color, price: p.price, launch: p.launch, ottoman: p.ottoman, tagline: p.tagline, photo: bnPhoto(p.cover[0] || p.photos[0]), sets: c(sets), otts: c(otts), reserved: bnCount(st, p.id) }; }),
+      loads: loads.filter(l => /^bn-/.test(l.id)).map(l => ({ id: l.id, date: l.date, inv: l.loadId, landed: l.landed, units: l.units.length })) });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.post('/api/bn/edit', async (req, res) => {
+  try { const b = req.body || {}, p = BN_PRODUCTS.find(x => x.id === b.id); if (!p) return res.status(400).json({ error: 'Pick a couch' });
+    const ed = (await kget(BN_EDITS, {})) || {}, e = ed[p.id] = ed[p.id] || {}, num = v => Math.round(Number(v) || 0);
+    ['price', 'launch', 'ottoman'].forEach(k => { if (b[k] != null) { const v = num(b[k]); if (!(v > 0 && v < 20000)) throw new Error('Enter a real ' + k); e[k] = v; } });
+    if (b.tagline != null) e.tagline = clean(b.tagline, 140);
+    await kset(BN_EDITS, ed); await bnApply(); res.json({ ok: true });
+  } catch (e) { res.status(400).json({ error: e.message }); }
+});
+// Behold invoice -> full sets + ottomans. Item codes: BH5516 = Harmont (Hazel), BH6516 = Ryker (Ozark);
+// -00 ottoman, -18 RSF, -19 LSF, -44 armless (2 per set), -45 wedge. Landed = line cost x (invoice total / subtotal).
+function bnParseInvoice(text) {
+  const t = String(text || '').replace(/\r/g, ''), lines = {}, re = /BH(5516|6516)-(\d\d)-[\d-]+[\s\S]*?\b(\d+)\s+EA\s+\$([\d,]+\.\d\d)/g; let m;
+  while ((m = re.exec(t))) { const k = m[1] + '-' + m[2]; if (lines[k]) continue; lines[k] = { qty: +m[3], rate: +m[4].replace(/,/g, '') }; }
+  const money = r => { const x = t.match(r); return x ? +x[1].replace(/,/g, '') : 0; };
+  const pieces = Object.values(lines).reduce((a, l) => a + l.qty * l.rate, 0), total = money(/\bTotal\s+\$([\d,]+\.\d\d)/i) || money(/Subtotal\s+\$([\d,]+\.\d\d)\s*$/im) || pieces;
+  const inv = (t.match(/INV\d{4,}/) || [''])[0], mult = pieces ? total / pieces : 1, out = [], warn = [];
+  for (const [code, id] of [['5516', 'harmont'], ['6516', 'ryker']]) {
+    const g = s => lines[code + '-' + s] || { qty: 0, rate: 0 }, rsf = g('18'), lsf = g('19'), arm = g('44'), wed = g('45'), ott = g('00');
+    const sets = Math.min(rsf.qty, lsf.qty, Math.floor(arm.qty / 2), wed.qty), name = BN_PRODUCTS.find(p => p.id === id).name.split(' ')[0];
+    const extra = [['RSF', rsf.qty - sets], ['LSF', lsf.qty - sets], ['armless', arm.qty - 2 * sets], ['wedge', wed.qty - sets]].filter(x => x[1] > 0);
+    if (extra.length) warn.push(`${name}: extra ${extra.map(x => x[1] + ' ' + x[0]).join(', ')} that don't make a full set`);
+    if (sets) out.push({ id, kind: 'set', name: name + ' 5-piece set', qty: sets, cost: Math.round((rsf.rate + lsf.rate + 2 * arm.rate + wed.rate) * mult * 100) / 100 });
+    if (ott.qty) out.push({ id, kind: 'ott', name: name + ' ottoman', qty: ott.qty, cost: Math.round(ott.rate * mult * 100) / 100 });
+  }
+  return { inv, total: Math.round(total * 100) / 100, pieces, items: out, warn };
+}
+app.post('/api/bn/receive', async (req, res) => {
+  try { const b = req.body || {}, P = bnParseInvoice(b.text); if (!P.items.length) return res.status(400).json({ error: "Couldn't find any Hazel (Harmont) or Ozark (Ryker) lines. Paste the whole invoice." });
+    const loads = await getLoads(), next = pre => bnUnitsOf(loads, pre).reduce((m, u) => Math.max(m, +u.uid.slice(pre.length)), 0);
+    P.items.forEach(it => { const pre = BN_PRE[it.id][it.kind === 'set' ? 0 : 1], n = next(pre); it.pre = pre; it.from = n + 1; it.to = n + it.qty; });
+    if (P.inv && loads.some(l => l.loadId === P.inv)) P.warn.unshift(`Invoice ${P.inv} is already in the Sales Tracker.`);
+    if (!b.confirm) return res.json({ ok: true, preview: P });
+    if (P.inv && loads.some(l => l.loadId === P.inv)) return res.status(400).json({ error: `Invoice ${P.inv} is already in the Sales Tracker.` });
+    const units = []; P.items.forEach(it => { const p = BN_PRODUCTS.find(x => x.id === it.id), title = it.kind === 'set' ? bnTitle(p) : bnOttTitle(p), comp = it.kind === 'set' ? p.price : p.ottoman;
+      for (let i = it.from; i <= it.to; i++) units.push({ uid: it.pre + i, name: title, comp, cost: it.cost, status: 'in', soldPrice: 0, soldDate: '' }); });
+    loads.push({ id: 'bn-' + (P.inv || Date.now().toString(36)).toLowerCase(), loadId: P.inv, origin: 'Behold (Brand New)', date: ctYmd(new Date()), landed: P.total, fixedCost: true, notes: 'Brand-new truckload added from the Drops > New tab.', units });
+    await kset(KEYS.loads, loads); await bnApply(); res.json({ ok: true, added: units.length });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
 const bnTitle = p => p.name + ' (Brand New, ' + p.color + ')', bnOttTitle = p => p.name.split(' ')[0] + ' Matching Ottoman (Brand New, ' + p.color + ')';
 // Brand-new pick list for the delivery / pickup calendar event: which storage unit, what the box tags say, and a piece checklist.
 // The plastic on every piece is tagged with the factory name (Harmont = our Hazel, Ryker = our Ozark).
