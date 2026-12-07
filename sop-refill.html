@@ -63,13 +63,13 @@ function render(){
     const img = ph ? `<div class="img"><img src="/public/dphoto/${esc(ph)}.jpg" alt="">${EDIT ? `<button class="up" data-up="${id}">Change photo</button>` : ''}</div>`
       : slot && EDIT ? `<div class="img"><div class="slot">📷 ${esc(slot)}</div><button class="up" data-up="${id}">Add photo</button></div>` : '';
     return `<div class="st ${DONE[id] ? 'on' : ''}">${img}<div class="bd" data-ck="${id}"><div class="ck">${DONE[id] ? '✓' : ''}</div><div><b>${b}</b><p>${p}</p>${peek ? `<div class="tbl"><div class="ok"><b>✅ Goes in the store</b>Looks new · leather · a couple of spots (spot clean it in the store)</div><div class="no"><b>⛔ Stays in the warehouse</b>Pet hair · bad odor · lots of pilling that needs shaving → deep clean</div></div>` : ''}${tip ? `<div class="tip">${tip}</div>` : ''}</div></div></div>`;
-  }).join('')).join('') + `<div class="fin"><b>All done?</b><input id="who" placeholder="Your name(s)" autocomplete="name"><button class="done" id="done">✓ Store refilled: send to Billy</button><div class="msg" id="msg"></div></div><button class="reset" id="reset">Start a new refill (clear checkmarks)</button>`;
+  }).join('')).join('') + `<div class="fin"><b>All done?</b><input id="who" value="${esc((() => { try { return localStorage.getItem('sopRefillWho') || ''; } catch { return ''; } })())}" placeholder="Your name(s)" autocomplete="name"><button class="done" id="done">✓ Store refilled: send to Billy</button><div class="msg" id="msg"></div></div><button class="reset" id="reset">Start a new refill (clear checkmarks)</button>`;
   const n = all.filter(k => DONE[k]).length; $('cnt').textContent = `${n} of ${all.length} done`; $('bar').style.width = (n / all.length * 100) + '%';
 }
 document.addEventListener('click', async e => {
-  const c = e.target.closest('[data-ck]'); if (c) { DONE[c.dataset.ck] = !DONE[c.dataset.ck]; save(); render(); return; }
+  const c = e.target.closest('[data-ck]'); if (c) { const id = c.dataset.ck; DONE[id] = !DONE[id]; save(); render(); sync({ id, on: DONE[id] }); return; }
   const u = e.target.closest('[data-up]'); if (u) { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = () => upload(u.dataset.up, i.files[0]); i.click(); return; }
-  if (e.target.id === 'reset') { if (confirm('Clear all checkmarks?')) { DONE = {}; save(); render(); scrollTo(0, 0); } return; }
+  if (e.target.id === 'reset') { if (confirm('Clear all checkmarks?')) { DONE = {}; save(); render(); sync({ reset: true }); scrollTo(0, 0); } return; }
   if (e.target.id === 'done') {
     const who = $('who').value.trim(); if (!who) { $('msg').textContent = 'Add your name first.'; $('who').focus(); return; }
     e.target.disabled = true; $('msg').textContent = 'Sending...';
@@ -87,6 +87,11 @@ async function upload(step, f){
     const b = await (await fetch('/api/sop/refill/photo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ step, id: a.id }) })).json(); if (b.error) throw new Error(b.error);
     PHOTOS[step] = a.id; render(); } catch (err) { alert(err.message); }
 }
-fetch('/public/sop/refill/data', { cache: 'no-store' }).then(r => r.json()).then(j => { PHOTOS = j.photos || {}; EDIT = !!j.edit; render(); }).catch(() => render());
+// Checkmarks live on the server for today (shared by everyone on the refill), with this phone as a backup.
+async function sync(b){ try { const j = await (await fetch('/public/sop/refill/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) })).json(); if (j.done) { DONE = j.done; save(); render(); } } catch {} }
+function load(){ fetch('/public/sop/refill/data', { cache: 'no-store' }).then(r => r.json()).then(j => { PHOTOS = j.photos || {}; EDIT = !!j.edit; if (j.done) { DONE = j.done; save(); } render(); }).catch(() => render()); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });   // back on the page: pick up anything checked on another phone
+document.addEventListener('input', e => { if (e.target.id === 'who') try { localStorage.setItem('sopRefillWho', e.target.value); } catch {} });
+load();
 render();
 </script></body></html>
