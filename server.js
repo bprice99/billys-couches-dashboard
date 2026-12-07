@@ -3825,12 +3825,14 @@ app.get('/public/bn/:id-ott', async (req, res, next) => { const c = BN_OTT[req.p
 // $1,170 freight are spread by value. Hazel set = $934 of pieces, Ozark set = $1,250, ottomans $160 / $204.
 const BN_LOAD_ID = 'bn-behold-inv194602';
 async function ensureBnLoad() {
-  const loads = await getLoads(); if (loads.some(l => l.id === BN_LOAD_ID)) return;
+  const loads = await getLoads(), ex = loads.find(l => l.id === BN_LOAD_ID);
+  // Billy: count the Behold invoice when it's billed (Net 30, due 1/2/2027), not when it arrived.
+  if (ex) { if (ex.date === '2026-12-03') { ex.date = '2027-01-02'; await kset(KEYS.loads, loads); } return; }
   const m = 11973.52 / 10192, c = n => Math.round(n * m * 100) / 100, units = [];
   const add = (pre, name, comp, cost) => { for (let i = 1; i <= 4; i++) units.push({ uid: pre + i, name, comp, cost: c(cost), status: 'in', soldPrice: 0, soldDate: '' }); };
   add('BN-H', 'Hazel 5-Piece Sectional (Brand New, Camel)', 2386, 934); add('BN-O', 'Ozark 5-Piece Sectional (Brand New, Stone)', 2786, 1250);
   add('BN-HO', 'Hazel Matching Ottoman (Brand New, Camel)', 286, 160); add('BN-OO', 'Ozark Matching Ottoman (Brand New, Stone)', 336, 204);
-  loads.push({ id: BN_LOAD_ID, loadId: 'INV194602', origin: 'Behold (Brand New)', date: '2026-12-03', landed: 11973.52, fixedCost: true,
+  loads.push({ id: BN_LOAD_ID, loadId: 'INV194602', origin: 'Behold (Brand New)', date: '2027-01-02', landed: 11973.52, fixedCost: true,
     notes: 'Brand-new Hazel (Behold Harmont) + Ozark (Behold Ryker), 4 sets + 4 ottomans each. SO203442, Net 30, due 1/2/2027.', units });
   await kset(KEYS.loads, loads); console.log('Brand-new load added to the Sales Tracker');
 }
