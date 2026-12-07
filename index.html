@@ -1507,7 +1507,7 @@ function shIntro(x){
   const first = (x.name.split(/\s+/)[0] || '').replace(/^—$/, '');
   const hi = 'Hi' + (first ? ' ' + first.charAt(0).toUpperCase() + first.slice(1).toLowerCase() : '') + ", this is Billy with Billy's Couches. ";
   // Booked from the Brand New page: we already know what they want, so ask which color and about the ottoman instead.
-  if (x.bn) return hi + "Thank you for booking a showing to see our brand-new sectionals! The Hazel (camel) and Ozark (stone) are both set up on the floor. Do you have a color in mind, and would you want the matching ottoman too?";
+  if (x.bn) return hi + "Thanks for booking a showing! Are you leaning more toward the Hazel or the Ozark?";
   return hi + "Thank you for booking a showing. Is there any particular couch size or style you are looking for?";
 }
 // 🔑 Self: switch an upcoming showing to self-guided (customer is texted now + door code 15 min before).
