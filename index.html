@@ -1510,7 +1510,7 @@ function shIntro(x){
   if (x.bn) return hi + "Thanks for booking a showing! Were you leaning towards the Hazel or the Ozark, or are you still thinking about it?";
   // Picked a couch on the booking form: ask if that's the one or if they want to see others too.
   const c = String(x.couch || '').replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim();
-  if (c) return hi + "Thanks for booking a showing! Is the " + c + " the one you're set on, or do you want to see a few others while you're here?";
+  if (c) return hi + "Thanks for booking a showing! Is the " + c + " the one you're set on, or do you want to see a few others while you're there?";
   return hi + "Thank you for booking a showing. Is there any particular couch size or style you are looking for?";
 }
 // 🔑 Self: switch an upcoming showing to self-guided (customer is texted now + door code 15 min before).
