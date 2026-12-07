@@ -3494,6 +3494,39 @@ const SLOT_DEFAULT = {
 const getSched = () => kget(SCHED_KEY, {});
 const setSched = m => kset(SCHED_KEY, m);
 // 30-day check-in: a text from Billy 30 days after the booked delivery / pick up date. Sent once, 10am-6pm Central. CHECKIN=off in Railway turns it off.
+// ---------- Scheduled texts (open house promo) ----------
+// bcd:schedTexts holds texts to send later. target 'warm' = the TextMagic "Warm Leads (30 days)" list at send time;
+// target 'ohs' = everyone who tapped "Save my spot" in the 14 days before that open house ({first} = their first name).
+const SCHEDTX_KEY = 'bcd:schedTexts';
+app.get('/api/schedtexts', async (req, res) => res.json({ ok: true, list: await kget(SCHEDTX_KEY, []) }));
+app.post('/api/schedtext', async (req, res) => {
+  try { const b = req.body || {}, at = Date.parse(b.at), text = String(b.text || '').trim();
+    if (!(at > Date.now())) throw new Error('Pick a time in the future');
+    if (!['warm', 'ohs'].includes(b.target)) throw new Error('Pick who gets it');
+    if (b.target === 'ohs' && !/^\d{4}-\d{2}-\d{2}$/.test(b.ohDate || '')) throw new Error('Pick the open house date');
+    if (!text || text.length > 600) throw new Error('Type the text');
+    const list = await kget(SCHEDTX_KEY, []), x = { id: crypto.randomBytes(5).toString('hex'), at, target: b.target, ohDate: b.ohDate || '', text, sent: false, created: Date.now() };
+    list.push(x); await kset(SCHEDTX_KEY, list); res.json({ ok: true, item: x });
+  } catch (e) { res.status(400).json({ error: e.message }); }
+});
+app.post('/api/schedtext/remove', async (req, res) => { const id = String((req.body || {}).id || ''); await kset(SCHEDTX_KEY, (await kget(SCHEDTX_KEY, [])).filter(x => x.id !== id || x.sent)); res.json({ ok: true }); });
+let schedTxBusy = false;
+async function schedTxSweep() {
+  if (schedTxBusy) return; schedTxBusy = true;
+  try { const list = await kget(SCHEDTX_KEY, []), due = list.filter(x => !x.sent && x.at <= Date.now()); if (!due.length) return;
+    for (const x of due) { x.sent = true; x.sentAt = Date.now(); await kset(SCHEDTX_KEY, list);   // mark first so it never double-sends
+      try {
+        if (x.target === 'warm') { const st = await kget('bcd:tmWarm', {}); if (!st.listId) throw new Error('no warm list yet');
+          const r = await tmApi('POST', '/api/v2/messages', { text: x.text, lists: String(st.listId) }); x.result = r.ok ? 'sent to Warm Leads' : 'TextMagic ' + r.status; }
+        else { const end = Date.parse(x.ohDate + 'T23:59:59-06:00'), seen = new Set(); let n = 0;
+          for (const g of (await kget(OHS_KEY, [])).filter(g => g.at <= end && g.at >= end - 14 * 864e5)) { if (seen.has(g.phone)) continue; seen.add(g.phone);
+            const first = String(g.name || '').trim().split(/\s+/)[0] || 'there'; if (await sendText(g.phone, x.text.replace(/\{first\}/g, first.charAt(0).toUpperCase() + first.slice(1)))) n++; }
+          x.result = `sent to ${n} Save my spot sign-up${n === 1 ? '' : 's'}`; }
+      } catch (e) { x.result = 'failed: ' + e.message; }
+      await kset(SCHEDTX_KEY, list); textAlert(`Scheduled text ${x.result}: "${x.text.slice(0, 60)}..."`).catch(() => {}); }
+  } finally { schedTxBusy = false; }
+}
+setInterval(() => schedTxSweep().catch(e => console.log('Scheduled texts failed', e.message)), 2 * 60 * 1000);
 async function sendText(phone, text) {
   const user = (process.env.TEXTMAGIC_USERNAME || '').trim(), key = (process.env.TEXTMAGIC_API_KEY || '').trim();
   let d = String(phone || '').replace(/\D/g, ''); if (d.length === 10) d = '1' + d;
