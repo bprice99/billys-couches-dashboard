@@ -4236,7 +4236,18 @@ const logKeyOk = k => { const key = (process.env.TEAM_PAY_KEY || '').trim(); ret
 const SOP_REFILL = 'bcd:sopRefill', sopHits = new Map();
 app.get('/sop/refill', (req, res) => res.set('Cache-Control', 'no-cache').set('X-Robots-Tag', 'noindex').sendFile(path.join(__dirname, 'sop-refill.html')));
 app.get('/public/sop/refill/data', async (req, res) => {
-  try { const d = (await kget(SOP_REFILL, {})) || {}; res.json({ ok: true, photos: d.photos || {}, edit: authed(req) }); } catch (e) { res.status(500).json({ error: e.message }); }
+  try { const d = (await kget(SOP_REFILL, {})) || {}, pr = d.progress || {};
+    res.json({ ok: true, photos: d.photos || {}, edit: authed(req), done: pr.date === ctYmd(new Date()) ? pr.done || {} : {} }); } catch (e) { res.status(500).json({ error: e.message }); }
+});
+// Checkmarks are saved on the server for today, so the team can close the page (or open it from Telegram / the calendar
+// on another phone) and pick up where they left off. They clear the next day, on "Start a new refill" and on submit.
+app.post('/public/sop/refill/check', async (req, res) => {
+  try { const b = req.body || {}, today = ctYmd(new Date()), d = (await kget(SOP_REFILL, {})) || {};
+    if (!d.progress || d.progress.date !== today || b.reset) d.progress = { date: today, done: {} };
+    if (!b.reset) { const id = String(b.id || ''); if (!/^\w{1,30}$/.test(id)) return res.status(400).json({ error: 'bad step' });
+      if (b.on) d.progress.done[id] = true; else delete d.progress.done[id]; }
+    await kset(SOP_REFILL, d); res.json({ ok: true, done: d.progress.done });
+  } catch (e) { res.status(500).json({ error: e.message }); }
 });
 app.post('/api/sop/refill/photo', async (req, res) => {
   try { const step = String(req.body.step || ''), id = String(req.body.id || '');
@@ -4249,7 +4260,7 @@ app.post('/public/sop/refill/done', async (req, res) => {
     const ip = clientIp(req), now = Date.now(), hits = (sopHits.get(ip) || []).filter(t => now - t < 3600e3);
     if (hits.length >= 6) return res.status(429).json({ error: 'Already sent. Billy got it.' }); hits.push(now); sopHits.set(ip, hits);
     const who = clean(req.body.who, 60) || 'Team', done = Math.max(0, parseInt(req.body.done, 10) || 0), of = Math.max(0, parseInt(req.body.of, 10) || 0);
-    const d = (await kget(SOP_REFILL, {})) || {}; d.log = [{ at: now, who, done, of }].concat(d.log || []).slice(0, 300); await kset(SOP_REFILL, d);
+    const d = (await kget(SOP_REFILL, {})) || {}; d.log = [{ at: now, who, done, of }].concat(d.log || []).slice(0, 300); d.progress = { date: ctYmd(new Date()), done: {} }; await kset(SOP_REFILL, d);
     const msg = `🛋️ Store refilled by ${who} (${done}/${of} steps checked).`;
     textAlert(msg).catch(() => {}); pushAll('Store refilled', msg, '/', 'refill').catch(() => {});
     res.json({ ok: true });
