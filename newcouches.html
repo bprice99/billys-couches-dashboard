@@ -98,12 +98,17 @@ var C = [
   { id: 'harmont', name: 'Hazel', who: 'The deep, plush one · Camel', price: 2386, ott: 286, size: 'About 124" x 124"', photos: ['h6', 'h7', 'h8'], f: ['Deepest seats: 45" deep', 'Plush reversible seat &amp; back cushions', 'Fully modular: L, sofa or rearrange'] },
   { id: 'ryker', name: 'Ozark', who: 'The upgrade · Stone performance fabric', price: 2786, ott: 336, size: '123" x 123"', photos: ['r9', 'r10', 'r11'], f: ['Removable, washable covers', 'Gel-infused cushion topper', 'Built for kids, pets and spills'] }];
 var img = function(f, w){ return '/public/bn/' + f + '?w=' + w; };
-document.getElementById('cards').innerHTML = C.map(function(c){
+function drawCards(){ document.getElementById('cards').innerHTML = C.map(function(c){
   return '<div class="card"><div class="ph" id="ph-' + c.id + '" style="background-image:url(' + img(c.photos[0], 900) + ')"></div><div class="thumbs">' + c.photos.map(function(f, i){ return '<button class="' + (i ? '' : 'on') + '" data-c="' + c.id + '" data-f="' + f + '" aria-label="Photo ' + (i + 1) + '" style="background-image:url(' + img(f, 300) + ')"></button>'; }).join('') + '</div>'
     + '<div class="bd"><h3>The ' + c.name + '</h3><div class="who">' + c.who + '</div><ul>' + c.f.map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul>'
     + '<div class="pr">$' + c.price.toLocaleString('en-US') + '<small>pillows included</small></div><div class="ott">Matching ottoman +$' + c.ott + ' · ' + c.size + '</div><div class="ott" style="color:#1f5c38;font-weight:700;margin-top:-8px">💳 Or pay over time with Affirm, Klarna or Snap</div>'
     + '<a class="btn" href="#book" data-pick="bn-' + c.id + '">Come sit on the ' + c.name + '</a></div></div>';
-}).join('');
+}).join(''); }
+drawCards();
+// Prices come from HQ (Drops > New), so a price change there shows here too.
+fetch('/public/brand-new', { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(d){ var ch = false;
+  (d.products || []).forEach(function(p){ C.forEach(function(c){ if (c.id === p.id && (c.price !== p.price || c.ott !== p.ottoman)) { c.price = p.price; c.ott = p.ottoman; ch = true; } }); });
+  if (ch) drawCards(); }).catch(function(){});
 document.addEventListener('click', function(e){ var t = e.target.closest('[data-f]'); if (!t) return;
   document.getElementById('ph-' + t.dataset.c).style.backgroundImage = 'url(' + img(t.dataset.f, 900) + ')';
   t.parentNode.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b === t); }); });
