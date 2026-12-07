@@ -4386,7 +4386,7 @@ const jbWho = (entryName, n) => lc(entryName).split(/\s+/)[0].replace(/[^a-z]/g,
 async function jbJobs(date, s) {
   const g = await google(false).catch(() => ({}));
   const on = iso => ctYmd(new Date(iso)) === date, isPick = t => /pick\s*-?\s*up/i.test(t || '');
-  const rows = (g.deliveries || []).filter(r => on(r[0]) && !/cancel/i.test(r[2] || ''));
+  const rows = (g.deliveries || []).filter(r => on(r[0]) && !/cancel|swap out/i.test(r[2] || ''));
   const dels = rows.filter(r => !isPick(r[2])), picks = rows.filter(r => isPick(r[2]));
   const jobs = [];
   let run = null;
@@ -4506,6 +4506,38 @@ app.post('/api/jobboard/job', async (req, res) => {
     else { if (!JB_MANUAL[b.kind]) return res.status(400).json({ error: 'Pick a job type' }); if (!/^\d{1,2}:\d{2}$/.test(b.time || '')) return res.status(400).json({ error: 'Pick a start time' });
       list.push({ id: 'j' + Date.now().toString(36), kind: b.kind, time: b.time, hours: Math.min(12, Math.max(0.5, Number(b.hours) || 2)), people: Math.min(4, Math.max(1, Number(b.people) || 1)), count: Math.max(1, Number(b.count) || 1), note: clean(b.note, 120) }); }
     await kset(JB_KEY, s); res.json(await jbBuild(date)); } catch (e) { res.status(500).json({ error: e.message }); }
+});
+// ---------- Swap Out & Refill Store (HQ > Scheduling) ----------
+// Billy adds a swap-out: it goes on the Billy's Couches calendar (photos of must-bring couches as links, "grab what you
+// can", notes, link to the refill SOP) and onto that day's job board as a Swap Out & Refill job. Removing does both.
+const SWAP_KEY = 'bcd:swapouts';
+app.get('/api/swapouts', async (req, res) => { const l = (await kget(SWAP_KEY, [])) || [], today = ctYmd(new Date());
+  res.json({ ok: true, list: l.filter(x => x.date >= today).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)) }); });
+app.post('/api/swapout', async (req, res) => {
+  try { const b = req.body || {}, date = jbDate(b.date), hm = t => /^\d{1,2}:\d{2}$/.test(t || '') ? t.split(':').map(Number) : null, st = hm(b.start), en = hm(b.end);
+    if (!st || !en) return res.status(400).json({ error: 'Pick a start and end time' });
+    const sMin = st[0] * 60 + st[1], eMin = en[0] * 60 + en[1]; if (eMin <= sMin) return res.status(400).json({ error: 'End time has to be after the start' });
+    const photos = (Array.isArray(b.photos) ? b.photos : []).filter(p => /^[a-f0-9]{16}$/.test(p)).slice(0, 8), grab = !!b.grab, notes = clean(b.notes, 500);
+    if (!photos.length && !grab) return res.status(400).json({ error: 'Add a photo or turn on "grab what you can"' });
+    const E = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), H = (k, v) => `<p><strong>${k}</strong></p><p>${v}</p>`;
+    const desc = (photos.length ? H('MUST BRING IN', photos.map((p, i) => `<a href="${dropPhotoUrl(p)}">Photo ${i + 1}</a>`).join(' · ')) : '')
+      + (grab ? H(photos.length ? 'THEN' : 'BRING IN', 'Grab what you can to fill every gap. No duplicates.') : '')
+      + (notes ? H('NOTES FROM BILLY', E(notes)) : '')
+      + H("WHEN YOU'RE DONE", `Fill out and submit the refill SOP: <a href="${PUBLIC_BASE}/sop/refill">${PUBLIC_BASE.replace(/^https?:\/\//, '')}/sop/refill</a>`);
+    const j = await sheetsBook({ title: '🔄 Swap Out & Refill Store', start: ctAt(date, sMin).toISOString(), end: ctAt(date, eMin).toISOString(), location: '126 E Orleans St, Pacific, MO 63069', desc });
+    const s = await jbState(), jid = 'j' + Date.now().toString(36), list = s.jobs[date] = s.jobs[date] || [];
+    list.push({ id: jid, kind: 'refill', time: b.start, hours: Math.min(12, Math.max(0.5, (eMin - sMin) / 60)), people: Math.min(4, Math.max(1, Number(b.people) || 2)), count: 1, note: 'Photos + notes on the calendar event' });
+    await kset(JB_KEY, s);
+    const l = (await kget(SWAP_KEY, [])) || []; l.push({ id: crypto.randomBytes(5).toString('hex'), date, start: b.start, end: b.end, photos, grab, notes, eventId: j.eventId || '', jobId: jid, at: Date.now() });
+    await kset(SWAP_KEY, l.filter(x => x.date >= jbAdd(ctYmd(new Date()), -60))); cache.at = 0; res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.post('/api/swapout/remove', async (req, res) => {
+  try { const l = (await kget(SWAP_KEY, [])) || [], x = l.find(y => y.id === (req.body || {}).id); if (!x) return res.status(404).json({ error: 'not found' });
+    if (x.eventId && !/^demo-/.test(x.eventId)) { try { await sheetsBook({ op: 'delete', eventId: x.eventId, start: new Date().toISOString(), end: new Date().toISOString() }); } catch (e) { console.log('Swap-out calendar delete failed', e.message); } }
+    const s = await jbState(); if (s.jobs[x.date]) { s.jobs[x.date] = s.jobs[x.date].filter(j => j.id !== x.jobId); await kset(JB_KEY, s); }
+    await kset(SWAP_KEY, l.filter(y => y.id !== x.id)); cache.at = 0; res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
 });
 app.post('/api/jobboard/settings', async (req, res) => {
   try { const b = req.body || {}, s = await jbState();
