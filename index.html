@@ -139,6 +139,11 @@ select.rk,input.rd{border:1px solid var(--line);background:#fff;border-radius:10
 .dlv-h{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap}.dlv-h span{display:inline-block;background:var(--red);color:#fff;border-radius:99px;padding:0 7px;margin-left:4px;font-size:11px}
 .dlv-r{display:flex;align-items:center;gap:8px;font-size:13.5px;padding-left:14px;border-left:1px solid var(--line)}.dlv-t{font-weight:800;white-space:nowrap}.dlv-n{white-space:nowrap}.dlv-n i{font-style:normal;color:var(--muted);font-size:12.5px}
 .dlv-b{padding:3px 10px!important;font-size:12px!important;text-decoration:none}.dlv-b.ok{background:#e3f1e8;border-color:#bfe0cb;color:var(--green)}
+.wk{background:#fff;border:2px solid var(--red);border-radius:14px;padding:14px 16px;margin-bottom:12px;cursor:pointer}.wk .k{font-size:11px;letter-spacing:1px;color:var(--red);font-weight:700}.wk .t{font-size:18px;font-weight:700;color:var(--dark);margin:3px 0}.wk .m{font-size:13px;color:var(--muted)}.wk .bar{height:8px;background:var(--cream);border-radius:4px;margin:8px 0}.wk .bar i{display:block;height:100%;background:var(--red);border-radius:4px}
+.wk-st{display:flex;gap:8px;margin:4px 0 14px}.wk-st div{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center;font-size:12px;color:var(--muted)}.wk-st b{display:block;font-size:20px;color:var(--dark)}
+.wk-r{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}.wk-cb{width:24px;height:24px;border:2px solid var(--gray);border-radius:6px;flex:none;background:#fff;padding:0;cursor:pointer;color:#fff;font-weight:700;line-height:1}.wk-cb.on{background:var(--green);border-color:var(--green)}
+.wk-r .n{font-weight:700;font-size:14px;color:var(--dark)}.wk-r.done .n{text-decoration:line-through;color:var(--muted)}.wk-r .m{font-size:12.5px;color:var(--muted);margin-top:2px}.wk-d{font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px;background:var(--cream);color:var(--muted);margin-left:auto;flex:none}.wk-d.now{background:var(--red);color:#fff}
+.wk-b{display:inline-block;margin:6px 6px 0 0;font-size:12px;font-weight:700;color:var(--red);border:1px solid var(--red);border-radius:8px;padding:5px 9px;background:#fff;cursor:pointer}
 .fu{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:12px}.fu-r{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}.fu-r:first-of-type{border-top:0}
 .fu-p{font-size:11px;font-weight:800;border-radius:99px;padding:2px 8px;white-space:nowrap}.fu-p.ab{background:#fff4e0;color:#8a5a00}.fu-p.un{background:#fde8e5;color:#8f2b23}.fu-p.sn{background:#e6f2ea;color:#2e6b48}.snf{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 0 10px}.snf input{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;min-width:0}.snf .btn{grid-column:1/-1}.sn-a{float:right;font-size:12.5px;font-weight:700;color:var(--red);cursor:pointer;text-transform:none;letter-spacing:0}
 .fu-w{flex:1;min-width:0}.fu-w b{display:block}.fu-w small{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fu-x{background:none;border:0;color:var(--muted);font-size:17px;cursor:pointer;padding:0 4px}
@@ -383,6 +388,7 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
     <!-- SALES -->
     <section id="tab-sales">
       <div class="note" id="histNote" hidden>This month comes from your Ivy Flip export. Lead source and pickup/delivery weren't in that export.</div>
+      <div id="wkCard"></div>
       <div id="pendCard"></div>
       <div id="delToday"></div>
       <div id="fuCard"></div>
@@ -1377,6 +1383,48 @@ function renderDeliveries(){
 document.addEventListener('click', e => { const b = e.target.closest('[data-delok],[data-delck],[data-delrv]'); if (!b) return; const k = b.dataset.delck ? 'ck' + b.dataset.delck : b.dataset.delrv ? 'rv' + b.dataset.delrv : b.dataset.delok;
   try { const d = JSON.parse(localStorage.getItem('bcdDelOk') || '{}'); d[k] = Date.now(); localStorage.setItem('bcdDelOk', JSON.stringify(d)); } catch {}
   setTimeout(() => { b.textContent = b.dataset.delck ? '✓ Checked in' : b.dataset.delrv ? '✓ Review sent' : '✓ Sent'; b.classList.add('ok'); }, 300); });
+// Weekend showings checklist: shows Wed through Sat noon, pushes Saturday and Sunday bookings. Resets every week (keyed by Saturday's date).
+let WK = null, WK_AT = 0;
+const WK_MSG_DM = "Hey, just checking in to see if you're still looking for a couch. If you'd like to stop by this weekend, we have open times Saturday and Sunday. You can book here: https://www.billyscouches.com/visitshowroom";
+const WK_MSG_TXT = "Hey, it's Billy from Billy's Couches. Still looking for a couch? We have open times this Saturday and Sunday if you want to stop by. You can book here: https://www.billyscouches.com/visitshowroom";
+const WK_LIST = [
+  { k: 'film', n: 'Film weekend videos', m: 'At the store. Say we have open times Saturday and Sunday and where to book.' },
+  { k: 'email', n: 'Email First Dibs', m: "This weekend's open times and couches are already filled in. Paste into TextMagic.", b: [['html', 'Copy HTML'], ['subj', 'Copy subject']] },
+  { k: 'mkt', n: 'Message recent Marketplace leads', m: 'Paste into every recent chat.', b: [['dm', 'Copy message']] },
+  { k: 'fbpage', n: 'Message recent Facebook page leads', m: 'Paste into every recent chat.', b: [['dm', 'Copy message']] },
+  { k: 'texts', n: 'Text recent leads from your phone', m: 'Anyone who texted about a couch lately.', b: [['txt', 'Copy message']] },
+  { k: 'storyFri', n: 'Story: spots open this weekend', m: 'IG, FB and TikTok with a link sticker.', d: 5, b: [['link', 'Copy booking link']] },
+  { k: 'storySat', n: 'Story: open times today', m: 'IG, FB and TikTok with a link sticker.', d: 6, b: [['link', 'Copy booking link']] }];
+async function renderWeekend(force){
+  const el = $('wkCard'); if (!el) return;
+  const any = /[?&]wk=1/.test(location.search);
+  if (force || !WK || Date.now() - WK_AT > 120000) { try { const r = await fetch('/api/weekend' + (any ? '?any=1' : ''), { cache: 'no-store' }); if (!r.ok) return; WK = await r.json(); WK_AT = Date.now(); } catch { return; } }
+  if (!WK.show) { el.innerHTML = ''; return; }
+  const md = d => +d.slice(5, 7) + '/' + +d.slice(8, 10), n = WK_LIST.filter(t => WK.done[t.k]).length, nx = WK_LIST.find(t => !WK.done[t.k]);
+  el.innerHTML = `<div class="wk" id="wkOpen"><div class="k">THIS WEEKEND</div><div class="t">Fill this weekend</div>
+    <div class="m">Sat ${md(WK.sat.date)}: <b>${WK.sat.booked} booked</b> · Sun ${md(WK.sun.date)}: <b>${WK.sun.booked} booked</b>${WK.oh ? ' · open house ' + md(WK.oh) : ''}</div>
+    <div class="bar"><i style="width:${Math.round(n / WK_LIST.length * 100)}%"></i></div><div class="m">${n} of ${WK_LIST.length} done${nx ? ' · next: ' + esc(nx.n) : ' · all done'}</div></div>`;
+  if ($('m-wk')) wkSheet();
+}
+function wkSheet(){
+  const dow = new Date().getDay(), rows = WK_LIST.map(t => `<div class="wk-r ${WK.done[t.k] ? 'done' : ''}"><button class="wk-cb ${WK.done[t.k] ? 'on' : ''}" data-wkchk="${t.k}" aria-label="Done">${WK.done[t.k] ? '✓' : ''}</button>
+    <div style="flex:1"><div class="n">${esc(t.n)}</div><div class="m">${esc(t.m)}</div>${(t.b || []).map(b => `<button class="wk-b" data-wkcopy="${b[0]}">${b[1]}</button>`).join('')}</div>
+    ${t.d ? `<span class="wk-d ${dow === t.d ? 'now' : ''}">${t.d === 5 ? 'Fri' : 'Sat'}</span>` : ''}</div>`).join('');
+  const html = `<div class="modal" style="max-width:480px"><button type="button" class="xbtn" data-wkclose aria-label="Close">&times;</button><h3>Fill this weekend</h3>
+    <div class="wk-st"><div><b>${WK.sat.booked}</b>booked Sat</div><div><b>${WK.sun.booked}</b>booked Sun</div><div><b>${WK.sat.open + WK.sun.open}</b>open times</div></div>${rows}</div>`;
+  let m = $('m-wk'); if (m) { m.innerHTML = html; return; }
+  document.body.insertAdjacentHTML('beforeend', `<div class="mask on" id="m-wk">${html}</div>`);
+}
+document.addEventListener('click', async e => {
+  if (e.target.closest('#wkOpen')) { renderWeekend(true).then(() => {}); wkSheet(); return; }
+  const m = $('m-wk'); if (!m) return;
+  if (e.target === m || e.target.closest('[data-wkclose]')) { m.remove(); return; }
+  const c = e.target.closest('[data-wkcopy]');
+  if (c) { const k = c.dataset.wkcopy; copyText(k === 'html' ? WK.html : k === 'subj' ? WK.subject : k === 'dm' ? WK_MSG_DM : k === 'txt' ? WK_MSG_TXT : WK.link, k === 'html' ? 'Email HTML copied' : k === 'link' ? 'Booking link copied' : 'Copied'); return; }
+  const b = e.target.closest('[data-wkchk]');
+  if (b) { const k = b.dataset.wkchk, on = !WK.done[k]; if (on) WK.done[k] = Date.now(); else delete WK.done[k]; renderWeekend(); wkSheet();
+    try { const r = await fetch('/api/weekend/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ k, on }) }); const j = await r.json(); if (j.done) { WK.done = j.done; renderWeekend(); } } catch (x) { toast("Couldn't save"); } }
+});
 // Follow up: abandoned quotes + unpaid orders, each with a one-tap prefilled text (Billy presses send).
 let FU = null, FU_AT = 0;
 async function renderFollowups(force){
@@ -1398,7 +1446,7 @@ document.addEventListener('click', e => {
 });
 let COMBINE = null;
 function renderSales(){
-  renderDeliveries(); renderFollowups(); renderSnap(); renderTxReview('business'); renderPending(); if (!DR) loadDrops();
+  renderDeliveries(); renderWeekend(); renderFollowups(); renderSnap(); renderTxReview('business'); renderPending(); if (!DR) loadDrops();
   const byU = dropByUnit();
   const R = getR('sales'), A = period(R), B = period(prevRange(R)), vs = vsLabel(R);
   $('histNote').hidden = !A.anyHist;
