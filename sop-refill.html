@@ -26,6 +26,7 @@
 .fin input{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;margin:6px 0 10px}
 .done{background:var(--g);color:#fff;border:0;border-radius:12px;width:100%;padding:14px;font-size:16px;font-weight:800;cursor:pointer}.done:disabled{opacity:.5}
 .msg{text-align:center;font-size:14px;margin-top:10px;font-weight:600}
+.shots{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}.shots img{width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}.addph{background:#fff;border:1px dashed var(--mut);border-radius:10px;width:100%;padding:12px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:4px}
 .reset{display:block;margin:14px auto 0;background:none;border:0;color:var(--mut);font-size:12.5px;text-decoration:underline;cursor:pointer}
 </style></head><body>
 <div class="hd"><small>BILLY'S COUCHES · TEAM SOP</small><h1>Swap Out &amp; Refill the Store</h1><p>Every time couches sell, the store gets refilled.</p>
@@ -53,31 +54,41 @@ const PH = [
   ['dump', 'Cardboard + trash → dumpster out back', 'Take it all around back and dump it.', 'Dumpster out back']]]
 ];
 const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-let DONE = {}, PHOTOS = {}, EDIT = false;
+let DONE = {}, PHOTOS = {}, EDIT = false, AFTER = [];
 try { DONE = JSON.parse(localStorage.getItem('sopRefill') || '{}'); } catch {}
 const save = () => { try { localStorage.setItem('sopRefill', JSON.stringify(DONE)); } catch {} };
 const all = PH.flatMap(p => p[3].map(s => s[0]));
+const TITLE = Object.fromEntries(PH.flatMap(p => p[3].map(s => [s[0], s[1].replace(/<[^>]+>/g, '')])));
 function render(){
   $('w').innerHTML = PH.map(([n, t, sub, steps]) => `<div class="ph"><span>${n}</span><h2>${t}<small>${sub}</small></h2></div>` + steps.map(([id, b, p, slot, tip, peek]) => {
     const ph = PHOTOS[id];
     const img = ph ? `<div class="img"><img src="/public/dphoto/${esc(ph)}.jpg" alt="">${EDIT ? `<button class="up" data-up="${id}">Change photo</button>` : ''}</div>`
       : slot && EDIT ? `<div class="img"><div class="slot">📷 ${esc(slot)}</div><button class="up" data-up="${id}">Add photo</button></div>` : '';
     return `<div class="st ${DONE[id] ? 'on' : ''}">${img}<div class="bd" data-ck="${id}"><div class="ck">${DONE[id] ? '✓' : ''}</div><div><b>${b}</b><p>${p}</p>${peek ? `<div class="tbl"><div class="ok"><b>✅ Goes in the store</b>Looks new · leather · a couple of spots (spot clean it in the store)</div><div class="no"><b>⛔ Stays in the warehouse</b>Pet hair · bad odor · lots of pilling that needs shaving → deep clean</div></div>` : ''}${tip ? `<div class="tip">${tip}</div>` : ''}</div></div></div>`;
-  }).join('')).join('') + `<div class="fin"><b>All done?</b><input id="who" value="${esc((() => { try { return localStorage.getItem('sopRefillWho') || ''; } catch { return ''; } })())}" placeholder="Your name(s)" autocomplete="name"><button class="done" id="done">✓ Store refilled: send to Billy</button><div class="msg" id="msg"></div></div><button class="reset" id="reset">Start a new refill (clear checkmarks)</button>`;
+  }).join('')).join('') + `<div class="fin"><b>All done?</b><div style="font-size:13px;color:var(--mut);margin-top:4px">Add 2 or 3 photos of the finished store first.</div><div class="shots">${AFTER.map(id => `<img src="/public/dphoto/${esc(id)}.jpg?w=200" alt="">`).join('')}</div><button class="addph" id="addph">📷 Add photo of the store (${AFTER.length}/3)</button><input id="who" value="${esc((() => { try { return localStorage.getItem('sopRefillWho') || ''; } catch { return ''; } })())}" placeholder="Your name(s)" autocomplete="name"><button class="done" id="done">✓ Store refilled: send to Billy</button><div class="msg" id="msg"></div></div><button class="reset" id="reset">Start a new refill (clear checkmarks)</button>`;
   const n = all.filter(k => DONE[k]).length; $('cnt').textContent = `${n} of ${all.length} done`; $('bar').style.width = (n / all.length * 100) + '%';
 }
 document.addEventListener('click', async e => {
   const c = e.target.closest('[data-ck]'); if (c) { const id = c.dataset.ck; DONE[id] = !DONE[id]; save(); render(); sync({ id, on: DONE[id] }); return; }
   const u = e.target.closest('[data-up]'); if (u) { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = () => upload(u.dataset.up, i.files[0]); i.click(); return; }
+  if (e.target.id === 'addph') { if (AFTER.length >= 3) return; const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = () => afterShot(i.files[0]); i.click(); return; }
   if (e.target.id === 'reset') { if (confirm('Clear all checkmarks?')) { DONE = {}; save(); render(); sync({ reset: true }); scrollTo(0, 0); } return; }
   if (e.target.id === 'done') {
     const who = $('who').value.trim(); if (!who) { $('msg').textContent = 'Add your name first.'; $('who').focus(); return; }
+    if (AFTER.length < 2) { $('msg').textContent = 'Add at least 2 photos of the finished store first.'; return; }
     e.target.disabled = true; $('msg').textContent = 'Sending...';
-    try { const r = await fetch('/public/sop/refill/done', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ who, done: all.filter(k => DONE[k]).length, of: all.length }) }); const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Try again');
-      $('msg').textContent = '✅ Sent to Billy. Nice work!'; DONE = {}; save(); setTimeout(() => { render(); scrollTo(0, 0); }, 2500); }
+    try { const r = await fetch('/public/sop/refill/done', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ who, done: all.filter(k => DONE[k]).length, of: all.length, missed: all.filter(k => !DONE[k]).map(k => TITLE[k]), photos: AFTER }) }); const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Try again');
+      $('msg').textContent = '✅ Sent to Billy. Nice work!'; DONE = {}; AFTER = []; save(); setTimeout(() => { render(); scrollTo(0, 0); }, 2500); }
     catch (err) { $('msg').textContent = err.message; e.target.disabled = false; }
   }
 });
+async function afterShot(f){
+  if (!f) return; $('msg').textContent = 'Uploading photo...';
+  try { const img = await createImageBitmap(f), sc = Math.min(1, 1400 / Math.max(img.width, img.height)), cv = document.createElement('canvas');
+    cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    const a = await (await fetch('/public/sop/refill/photo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: cv.toDataURL('image/jpeg', 0.8) }) })).json(); if (!a.id) throw new Error(a.error || 'Upload failed');
+    const who = $('who').value; AFTER.push(a.id); render(); $('who').value = who; $('msg').textContent = ''; } catch (err) { $('msg').textContent = err.message; }
+}
 async function upload(step, f){
   if (!f) return;
   const img = await createImageBitmap(f), s = Math.min(1, 1400 / Math.max(img.width, img.height)), cv = document.createElement('canvas');
