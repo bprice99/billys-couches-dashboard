@@ -19,16 +19,17 @@ input.t{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px soli
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const slug = location.pathname.split('/').filter(Boolean)[1] || '', Q = SOPDATA.QUIZZES.find(x => x.slug === slug), app = document.getElementById('app');
 const shuf = a => { const b = a.map((t, i) => [t, i]); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
-let ORDER = null, MISSED = [];
+let ORDER = null, QORDER = null;
 function render(res){
   if (!Q) { app.innerHTML = '<p style="padding:30px;text-align:center">Quiz not found. Text Billy.</p>'; return; }
   if (!ORDER) ORDER = Q.qs.map(q => shuf(q.o));
+  if (!QORDER) QORDER = shuf(Q.qs).map(x => x[1]);   // questions in a new order every try
   const pct = Math.round(SOPDATA.PASS * 100);
   app.innerHTML = `<div class="hd"><small>BILLY'S COUCHES · ASSESSMENT</small><h1>${esc(Q.title)}</h1><p>Read the <a href="/sop/${Q.sop}">${esc(Q.title)} SOP</a> first. ${Q.qs.length} questions, you need ${pct}% to pass.</p></div><div class="w">
-  ${res ? `<div class="res ${res.passed ? 'pass' : 'fail'}"><b>${res.right}/${res.total}</b>${res.passed ? '✅ You passed. Billy got your results.' : `Not quite. You need ${pct}%. Look over the red ones and try again.`}</div>` : ''}
+  ${res ? `<div class="res ${res.passed ? 'pass' : 'fail'}"><b>${res.right}/${res.total}</b>${res.passed ? '✅ You passed. Billy got your results.' : `Not quite. You need ${pct}%. Reread the <a href="/sop/${Q.sop}">SOP</a>, then take it again below. The questions are in a new order.`}</div>` : ''}
   <div class="q"><h3>Your name</h3><input class="t" id="nm" placeholder="First and last name" autocomplete="name"></div>
-  ${Q.qs.map((q, i) => `<div class="q ${MISSED.includes(i) ? 'bad' : ''}"><h3>${i + 1}. ${esc(q.q)}${q.type === 'multi' ? '<small>Pick every one that\'s right</small>' : ''}</h3>
-    ${ORDER[i].map(([t, oi]) => `<label class="o"><input type="${q.type === 'multi' ? 'checkbox' : 'radio'}" name="q${i}" value="${oi}">${esc(t)}</label>`).join('')}${MISSED.includes(i) ? '<div class="miss">Missed this one. Check the SOP.</div>' : ''}</div>`).join('')}
+  ${QORDER.map((i, n) => { const q = Q.qs[i]; return `<div class="q"><h3>${n + 1}. ${esc(q.q)}${q.type === 'multi' ? '<small>Pick every one that\'s right</small>' : ''}</h3>
+    ${ORDER[i].map(([t, oi]) => `<label class="o"><input type="${q.type === 'multi' ? 'checkbox' : 'radio'}" name="q${i}" value="${oi}">${esc(t)}</label>`).join('')}</div>`; }).join('')}
   <button class="go" id="go">Submit</button><div class="err" id="err"></div></div>`;
 }
 document.addEventListener('click', async e => {
@@ -36,10 +37,10 @@ document.addEventListener('click', async e => {
   const name = document.getElementById('nm').value.trim(), err = document.getElementById('err');
   if (!name) { err.textContent = 'Add your name at the top.'; return; }
   const answers = Q.qs.map((q, i) => [...document.querySelectorAll(`[name=q${i}]:checked`)].map(x => +x.value));
-  const blank = answers.findIndex(a => !a.length); if (blank >= 0) { err.textContent = `Answer question ${blank + 1}.`; return; }
+  const blank = QORDER.findIndex(i => !answers[i].length); if (blank >= 0) { err.textContent = `Answer question ${blank + 1}.`; return; }
   e.target.disabled = true; err.textContent = '';
   try { const r = await fetch('/public/quiz/' + Q.slug, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, answers }) }); const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Try again');
-    MISSED = j.missed || []; render(j); document.getElementById('nm').value = name; scrollTo(0, 0); }
+    if (!j.passed) { ORDER = null; QORDER = null; } render(j); document.getElementById('nm').value = name; scrollTo(0, 0); }
   catch (x) { err.textContent = x.message; e.target.disabled = false; }
 });
 render();
