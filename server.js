@@ -3003,6 +3003,38 @@ async function tmApi(method, apiPath, form) {
     ...(form ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}) }, body: form ? new URLSearchParams(form).toString() : undefined });
   const j = await r.json().catch(() => ({})); return { ok: r.ok, status: r.status, j };
 }
+// TextMagic "Customers" list: every Sales Log customer (by phone) plus every delivery/pickup booked on the HQ
+// scheduling form (with their email), so newsletters reach every buyer. Runs hourly and right after each booking.
+const CUST_LIST = 'Customers', CUST_KEY = 'bcd:tmCust'; let custSyncing = false;
+async function custSweep() {
+  if (custSyncing) return; custSyncing = true;
+  try {
+    const st = (await kget(CUST_KEY, null)) || { listId: null, done: {} };
+    if (!st.listId) { const f = await tmApi('GET', `/api/v2/lists/search?query=${encodeURIComponent(CUST_LIST)}&limit=50`);
+      const hit = ((f.j && f.j.resources) || []).find(l => String(l.name).toLowerCase() === CUST_LIST.toLowerCase()); if (!hit) throw new Error('no Customers list'); st.listId = hit.id; }
+    const want = new Map();
+    try { const g = await google(false), H = ((g.sales && g.sales.headers) || []).map(x => String(x).toLowerCase().trim()), iN = H.indexOf('customer'), iP = H.indexOf('number');
+      if (iP > -1) ((g.sales && g.sales.rows) || []).forEach(r => { const p = tmPhone(r[iP]); if (p) want.set(p, { name: String(iN > -1 ? r[iN] || '' : '').trim(), email: '' }); }); } catch (e) { console.log('Customers list: Sales Log unavailable', e.message); }
+    Object.values((await getSched()) || {}).forEach(o => { const b = o.booking || {}, p = tmPhone(b.phone || o.phone); if (!p || !b.date) return;
+      const w = want.get(p) || { name: String(o.name || ''), email: '' }; if (b.email) w.email = String(b.email).trim(); if (!w.name) w.name = String(o.name || ''); want.set(p, w); });
+    let n = 0;
+    for (const [phone, x] of want) {
+      const key = phone + '|' + (x.email || ''); if (st.done[phone] === key) continue; if (n >= 300) break;
+      const [firstName, ...rest] = (x.name || '').split(/\s+/);
+      const c = await tmApi('POST', '/api/v2/contacts', { phone, firstName: firstName || '', lastName: rest.join(' '), ...(x.email ? { email: x.email } : {}), lists: String(st.listId) });
+      let id = c.ok && c.j.id;
+      if (!id) { const f = await tmApi('GET', `/api/v2/contacts/phone/${phone}`), ct = f.j || {}; id = ct.id;
+        if (id) { await tmApi('PUT', `/api/v2/lists/${st.listId}/contacts`, { contacts: String(id) });
+          if (x.email && !ct.email) { const ls = await tmApi('GET', `/api/v2/contacts/${id}/lists?limit=100`);
+            const ids = [...new Set([...((ls.j && ls.j.resources) || []).map(l => l.id), st.listId])].join(',');
+            await tmApi('PUT', `/api/v2/contacts/${id}`, { phone, email: x.email, firstName: ct.firstName || firstName || '', lastName: ct.lastName || rest.join(' '), lists: ids }); } } }
+      if (id) { st.done[phone] = key; n++; }
+      await new Promise(r => setTimeout(r, 700));
+    }
+    await kset(CUST_KEY, st); if (n) console.log('Customers list: added/updated', n);
+  } catch (e) { console.log('Customers list sync:', e.message); } finally { custSyncing = false; }
+}
+setTimeout(() => custSweep(), 45000); setInterval(() => custSweep(), 60 * 60 * 1000);
 let warmSyncing = false;
 // billyscouches.com/firstdibs: when someone adds their phone (optional, with the text-alert consent line), the page
 // also sends it here so it lands on the TextMagic "Warm Leads (30 days)" list for 30 days after signup.
@@ -3774,6 +3806,7 @@ app.post('/public/sched/:token', async (req, res) => {
     m[o.token] = o; await setSched(m);
     cache.at = 0;   // so the next HQ load re-reads the calendar
     if (!prev.date) pushCustomers([custRow(o)]).catch(e => console.log('Customer Database add failed', e.message));
+    if (!prev.date) setTimeout(() => custSweep(), 5000);
     textAlert(`${prev.date ? 'RESCHEDULED' : 'BOOKED'}: ${holdDays ? '[HOLD ' + holdDays + 'd = $' + holdDays * HOLD_RATE + '] ' : ''}${isDel ? 'Delivery' : 'Pickup'} ${o.booking.label}\n${o.name} ${fmtPhone(phone)}\n${couch}${allAdds.length ? '\nAdd-ons: ' + allAdds.join(', ') : ''}${extrasNew.length ? `\nNEW ADD-ONS: ${extrasNew.map(a => a.label).join(', ')} ($${due.toFixed(2)} link sent)` : ''}${isDel ? '\n' + address + ', ' + city : ''}`).catch(() => {});
     // Confirmation text to the customer with their link (so they can find it to reschedule).
     { const cf = o.name.split(/\s+/)[0], what = isDel ? 'delivery' : 'pick up';
