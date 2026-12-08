@@ -4395,6 +4395,12 @@ app.post('/public/quiz/:slug', async (req, res) => {
     res.json({ ok: true, right, total, passed, missed });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
+// Home-screen app bottom-bar fixes report what the phone said its screen size was, to track down the bar jumping mid-screen.
+app.post('/api/diag', async (req, res) => {
+  try { const d = (await kget('bcd:diag', [])) || []; d.unshift({ at: Date.now(), ua: clean(req.headers['user-agent'], 160), ...Object.fromEntries(Object.entries(req.body || {}).slice(0, 20).map(([k, v]) => [clean(k, 20), typeof v === 'number' || typeof v === 'boolean' ? v : clean(String(v), 40)])) }); await kset('bcd:diag', d.slice(0, 40)); res.json({ ok: true }); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.get('/api/diag', async (req, res) => res.json((await kget('bcd:diag', [])) || []));
 app.get('/api/sops', async (req, res) => {
   try { const r = (await kget(SOP_REFILL, {})) || {};
     res.json({ ok: true, refill: { log: (r.log || []).slice(0, 10), photos: Object.keys(r.photos || {}).length }, results: ((await kget(QUIZ_KEY, [])) || []).slice(0, 200) }); }
