@@ -6,67 +6,51 @@ const SOPS = [
 { slug: 'refill', emoji: '🛋️', title: 'Swap Out & Refill the Store', who: 'Everyone', link: '/sop/refill', checklist: true,
   blurb: 'Clear sold couches, bring in pallets, fill the store, clean up. Checklist they submit to Billy.' },
 
-{ slug: 'showing', emoji: '🤝', title: 'Store Showing', who: 'Anyone hosting showings', version: 'v15 · Dec 2026',
+{ slug: 'showing', emoji: '🤝', title: 'Store Showing', who: 'Anyone hosting showings', version: 'v16 · Dec 2026',
   blurb: 'Greeting to payment: how every showing should go.',
   intro: 'Every customer who walks in gets the same easy, no-pressure experience, and every sale gets rung up right.',
   sections: [
   { h: 'Before the customer arrives', blocks: [
-    { list: ['Turn on music at a medium volume. Background level, nothing explicit.', 'Walk the whole store and wipe dust off any couch that needs it.', 'Check the floor for crumbs or mess and clean it up.', 'Have Billy Bucks on hand for any pickup going out today.'] },
+    { list: ['Turn on music at a medium volume. Background level, nothing explicit.', 'Walk the whole store and wipe dust off any couch that needs it.', 'Check the floor for crumbs or mess and clean it up.', 'Take the price card off any couch that has sold.'] },
     { why: 'First impressions count. A clean, welcoming store makes people comfortable, and comfortable people buy.' } ] },
   { h: 'Step 1: Greeting', blocks: [
     { p: 'Greet them by name within 30 seconds of walking in, then give the opener:' },
-    { say: 'Everything with a price card on it is still available. If it doesn\'t have one, it\'s already sold. The cards also list any imperfections and the dimensions.' },
-    { p: 'Then offer a drink. Every single time.' },
-    { say: 'We have cold water and Diet Coke. Could I get you something to drink?' },
-    { p: 'Then give them space to look around. Don\'t follow them around the store. Customers tell us they hate that.' } ] },
-  { h: 'Step 2: Discovery questions', blocks: [
+    { say: 'Everything on this side has a card with the price, any imperfections and the dimensions. And over here are our brand new couches.' },
+    { p: 'Then give them space to look around. Don\'t follow them around the store. Customers tell us they hate that.' },
+    { p: 'Once they\'ve settled in and sat on a couch or two, walk over and offer a drink:' },
+    { say: 'We also have cold water and Diet Coke. Can I get you anything to drink?' } ] },
+  { h: 'Step 2: Stay busy, then ask', blocks: [
+    { p: 'When they aren\'t asking you anything, stay busy: dust, fix cushions, straighten price cards. Never just stand around. There\'s always something to do.' },
     { p: 'When they start looking at a couch or seem ready to talk, ask naturally:' },
-    { list: ['Are you replacing an old couch or are you moving? (timeline and urgency)', 'How soon do you need one by? (pickup today or later)', 'What type of couch do you have now? (size and layout they\'re used to)'] } ] },
-  { h: 'Step 3: Review the couch together', blocks: [
-    { list: ['Walk them to the couch and point out every imperfection on the card.', 'Show the flaws yourself. Never let them find one later.'] },
-    { ask: 'Are you okay with those imperfections?' },
-    { ask: 'And as far as the size goes, would this fit your space?' },
-    { p: 'Wait for a clear yes before talking payment. Don\'t rush this.' } ] },
-  { h: 'Step 4: Add-ons, then payment', blocks: [
-    { p: 'Before you total it up, always ask about add-ons and show the options in the order app (Scotchgard, and couch removal on deliveries).' },
-    { say: 'Would you like to add any of these on?' },
-    { p: 'About 60% of customers ask about Scotchgard. Explain it like this:' },
-    { say: 'It doesn\'t completely prevent stains, but it makes them easier to remove when accidents do happen.' },
-    { p: 'In the order app, check the "I asked about add-ons" box. Then:' },
+    { list: ['What type of couch do you have now?', 'Are you replacing a couch or are you moving?', 'What room is it going in?'] } ] },
+  { h: 'Step 3: Purchasing', blocks: [
+    { p: 'When they find a couch they want, walk them over to it.' },
+    { list: ['Like-new couches: point out every imperfection on the card, plus any we missed. Show the flaws yourself. Never let them find one later.', 'Brand new couches: skip the imperfections and go straight to size.'] },
+    { ask: 'Are you okay with those imperfections? (like-new only)' },
+    { ask: 'And as far as the size goes, would this fit your space okay?' },
+    { p: 'Wait for a clear yes. Don\'t rush this. Then ask permission to ring it up:' },
     { say: 'There will be sales tax, just to let you know in advance, and a processing fee if you pay with card. Would you like me to total this up for you?' },
-    { p: 'Open the Billy\'s Couches Order App and enter the couch, delivery (if they want it) and any add-ons.' },
-    { table: [['Delivery', '$199 flat, within 50 miles of the Pacific store. Room of choice, stairs and setup included.'], ['Over 50 miles', 'Text Billy for a quote before you quote the customer.'], ['Ways to pay', 'Card, Klarna (pay in 4), Snap Finance (lease-to-own), Venmo, Zelle or cash.']] },
-    { p: 'Hit Calculate & Preview. Turn the screen to the customer and read the total out loud: couch, delivery, sales tax, any card fee. When they approve, hit Send Receipt via SMS.' } ] },
-  { h: 'Step 5: Prices and discounts', blocks: [
-    { p: 'Prices are firm. The price on the card is the price. Never bring up a discount yourself.' },
-    { say: 'Our prices are firm just because we already price them the best we possibly can afford.' },
-    { p: 'Your discount authority, only if they\'re truly on the fence:' },
-    { list: ['Offer $25 off first. Only go to $50 if $25 doesn\'t close them.', '$50 is the ceiling. Never off delivery or tax, couch price only.', 'Never lead with it.', 'Text Billy how much you took off and why.'] },
-    { say: 'Usually I\'m not allowed to do this, but what I can do is take $25 off the couch price. Would that help at all?' },
-    { say: 'Let me see what I can do. I can go to $50 off, and that is the most I\'m able to take off. Can we make that work?' } ] },
-  { h: 'Step 6: Holds and holding fees', blocks: [
+    { p: 'Open the Billy\'s Couches Order App and follow it: couch, delivery and the add-ons it tells you to ask about out loud. Hit Calculate & Preview, turn the screen to the customer, read the total out loud, then hit Send Receipt via SMS.' },
+    { table: [['Delivery', '$199 flat, within 50 miles of the Pacific store. Room of choice, stairs and setup included.'], ['Over 50 miles', 'Text Billy for a quote before you quote the customer.'], ['Ways to pay', 'Card, Klarna (pay in 4), Snap Finance (lease-to-own), Venmo, Zelle or cash.'], ['Prices', 'All prices are firm. No discounts.']] },
+    { say: 'Our prices are firm just because we already price them the best we possibly can.' } ] },
+  { h: 'Step 4: Holds and holding fees', blocks: [
     { list: ['Paid in full = we hold it free for 5 days. We don\'t take deposits or hold unpaid couches.', 'Day 6 and after: $10 per day. The scheduling page charges it automatically when they book.', 'Write the Hold Until date on the price card.', 'Need longer than 5 days? Text Billy before agreeing to anything.'] },
     { p: 'Tell every buyer at the time of purchase, not on day 6:' },
     { say: 'We\'ll hold it here free for up to 5 days. After that it\'s $10 a day, so let\'s get your delivery or pickup booked before then.' } ] },
-  { h: 'Step 7: Scheduling delivery or pickup', blocks: [
+  { h: 'Step 5: Scheduling delivery or pickup', blocks: [
     { p: 'Path A: delivery or pickup on another day' },
     { list: ['Take payment and send the receipt. It includes their scheduling link.', 'Make sure they got the text before they leave.'] },
     { say: 'You\'re all set. Just whenever you get a moment today, book in the delivery or pickup.' },
     { p: 'Path B: taking it today' },
     { list: ['Take payment.', 'Help load the couch.', 'Have them sign the signature and agreement form.', 'Write their name on 2 Billy Bucks and hand them over.'] },
     { say: 'You\'re all set. Let\'s get it loaded up, and then I\'ll have you sign one quick form before you head out.' } ] },
-  { h: 'If they ask about returns', blocks: [
-    { table: [['Pickups', 'Final once it\'s loaded.'], ['Cancel before delivery', 'Refund minus a $99 cancellation fee.'], ['Switch couches before delivery', '$99 restocking fee.'], ['After delivery', 'Swap only, never a refund: $99 restocking + $199 redelivery. Swap credit is good for 14 days.']] },
-    { p: 'Full policy: billyscouches.com/policy. Anything unusual, text Billy. Exceptions are his call only.' } ] },
-  { h: 'Step 8: If nothing catches their eye', blocks: [
+  { h: 'Step 6: If nothing catches their eye', blocks: [
     { p: 'Get them on First Dibs before they leave. They see new couches before they go on the website.' },
     { ask: 'Would you like me to sign you up for First Dibs? When new couches come in, you\'d see them before they go on the website.' },
     { list: ['Pull up billyscouches.com/firstdibs and hand them the phone. Let them type it themselves.', 'Email is required. Phone is optional (we only text deals and discounts).', 'Make sure it says they\'re signed up before they leave.'] } ] },
-  { h: 'Step 9: Billy Bucks', blocks: [
-    { p: 'Referral program: the friend gets $50 off, the customer gets $50 cash from Billy. Treat each one like a $100 bill.' },
-    { list: ['Write the customer\'s name on it before handing it over. Never hand one out blank.', 'Every pickup: 2 Billy Bucks as they leave.', 'Delivery sales: the driver hands them out at the delivery, not you.', 'Friends and family: write YOUR name on it and you earn the $50.'] },
-    { say: 'Here are a couple of Billy Bucks with your name on them. If you send a friend our way, they get $50 off their couch and we\'ll send you $50 cash.' },
-    { p: 'When someone brings one in: copy the name onto the "Referred by" line, take $50 off the couch, text Billy the name. Don\'t stack it with your $25/$50 discount without texting Billy.' } ] } ] },
+  { h: 'If they ask about returns', blocks: [
+    { table: [['Pickups', 'Final once it\'s loaded.'], ['Cancel before delivery', 'Refund minus a $99 cancellation fee.'], ['Switch couches before delivery', '$99 restocking fee.'], ['After delivery', 'Swap only, never a refund: $99 restocking + $199 redelivery. Swap credit is good for 14 days.']] },
+    { p: 'Full policy: billyscouches.com/policy. Anything unusual, text Billy. Exceptions are his call only.' } ] } ] },
 
 { slug: 'delivery', emoji: '🚚', title: 'Couch Moving & Delivery', who: 'Drivers and helpers', version: 'v5 · Dec 2026',
   blurb: 'How we move couches without damage, and how every delivery should go.',
@@ -185,13 +169,14 @@ const QUIZZES = [
   { q: 'What has to happen before you leave every delivery? (Pick all that apply)', type: 'multi', o: ['Signature and agreement form submitted with a photo', '2 Billy Bucks with the customer\'s name handed over', 'Blankets, straps and trash taken out', 'Ask for a tip'], a: [0, 1, 2] } ] },
 
 { slug: 'showing', title: 'Store Showing', sop: 'showing', who: 'Anyone hosting showings', qs: [
-  { q: 'What do you offer every customer during the greeting?', o: ['A drink: cold water or Diet Coke', 'A discount', 'A Billy Buck', 'Nothing'], a: 0 },
+  { q: 'When do you offer a customer a drink?', o: ['After they\'ve settled in and sat on a couch or two', 'Right when they walk in', 'Only if they ask', 'After they pay'], a: 0 },
   { q: 'While they\'re browsing, you should:', o: ['Give them space, don\'t follow them around', 'Stay right behind them', 'Tell them about every couch', 'Ask them to hurry'], a: 0 },
-  { q: 'When should you point out a couch\'s imperfections?', o: ['Before they buy, walk them through every one on the card', 'Only if they ask', 'After they pay', 'Never'], a: 0 },
-  { q: 'Before totaling up the order, what do you always ask?', o: ['"Would you like to add any of these on?"', '"Do you want a discount?"', '"Cash or card?"', 'Nothing, just total it'], a: 0 },
+  { q: 'A customer is looking around and not asking you anything. What do you do?', o: ['Stay busy: dust, fix cushions, straighten price cards', 'Stand by the door and wait', 'Sit on your phone', 'Follow them around'], a: 0 },
+  { q: 'Which are our discovery questions? (Pick all that apply)', type: 'multi', o: ['What type of couch do you have now?', 'Are you replacing a couch or are you moving?', 'What room is it going in?', 'What\'s your budget?'], a: [0, 1, 2] },
+  { q: 'A customer wants a like-new couch. What do you do before ringing it up?', o: ['Walk them to it and point out every imperfection, including any we missed', 'Only mention flaws if they ask', 'Point out flaws after they pay', 'Skip it, the card says it all'], a: 0 },
+  { q: 'After they give you a clear yes, what do you ask before ringing them up?', o: ['"Would you like me to total this up for you?"', '"Do you want a discount?"', '"Cash or card?"', 'Nothing, just ring it up'], a: 0 },
+  { q: 'A customer asks for a lower price. What do you say?', o: ['"Our prices are firm just because we already price them the best we possibly can."', 'Offer $25 off', 'Offer free delivery', 'Say you\'ll ask Billy for a deal'], a: 0 },
   { q: 'How much is delivery?', o: ['$199 flat within 50 miles of the Pacific store', '$150 within 40 miles', 'Free', '$99'], a: 0 },
-  { q: 'A customer asks for a lower price. What\'s your first answer?', o: ['"Our prices are firm just because we already price them the best we possibly can afford."', 'Offer $50 off right away', 'Offer free delivery', 'Say you\'ll ask Billy'], a: 0 },
-  { q: 'What\'s the most discount you can ever give (and on what)?', o: ['$50, couch price only, after offering $25 first', '$100 off anything', '$50 off delivery', 'Whatever closes the sale'], a: 0 },
   { q: 'How long do we hold a paid couch for free, and what after that?', o: ['5 days free, then $10 per day', '5 days free, then $20 per day', '30 days free', 'We don\'t hold couches'], a: 0 },
   { q: 'A customer takes their couch home today. What happens after it\'s loaded? (Pick all that apply)', type: 'multi', o: ['They sign the signature and agreement form', 'You hand them 2 Billy Bucks with their name on them', 'You give them a refund option for 30 days'], a: [0, 1] },
   { q: 'Nothing catches their eye. What do you do before they leave?', o: ['Sign them up for First Dibs on billyscouches.com/firstdibs (they type it)', 'Nothing', 'Offer a discount', 'Ask them to leave a review'], a: 0 } ] }
