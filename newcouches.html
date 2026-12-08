@@ -92,7 +92,7 @@ document.getElementById('bf').src = '/showing?' + p.toString();
 addEventListener('message', function(e){
   if (e.origin !== location.origin || !e.data) return;
   if (e.data.bcShowH) document.getElementById('bf').style.height = (e.data.bcShowH + 4) + 'px';
-  if (e.data.bcShowTop) document.getElementById('book').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (e.data.bcShowTop) document.getElementById('book').scrollIntoView({ behavior: 'instant', block: 'start' });   // instant jump, no scroll animation
 });
 var C = [
   { id: 'harmont', name: 'Hazel', who: 'The deep, plush one · Camel', price: 2386, ott: 286, size: 'About 124" x 124"', photos: ['h6', 'h7', 'h8'], f: ['Deepest seats: 45" deep', 'Plush reversible seat &amp; back cushions', 'Fully modular: L, sofa or rearrange'] },
