@@ -3410,13 +3410,15 @@ window.addEventListener('message', e => { if (e.origin === location.origin && e.
 // "Will it fit?" pieces editor (sofa, loveseat, each modular section)
 let FITP = [];
 let FITS = '';
-const FIT_SHAPES = [['sofa', 'Sofa'], ['love', 'Loveseat'], ['chair', 'Chair / recliner'], ['lsec', 'L-shaped sectional'], ['chaise', 'Sectional w/ chaise'], ['ush', 'U-shaped'], ['mod', 'Modular (pieces)'], ['ott', 'Ottoman only']];
+const FIT_SHAPES = [['sofa', 'Sofa'], ['love', 'Loveseat'], ['chair', 'Chair / recliner'], ['lsec', 'L-shaped sectional'], ['chaise', 'Sectional w/ chaise'], ['ush', 'U-shaped'], ['mod', 'Modular (pieces)'], ['set', 'Sofa + loveseat'], ['ott', 'Ottoman only']];
+const SET_PCS = ['Sofa', 'Loveseat', 'Chair', 'Ottoman'];   // a set: separate pieces, each placed on its own in the room planner
 const FIT_PCS = ['Corner', 'Armless (middle)', 'Left arm end', 'Right arm end', 'Chaise', 'Wedge', 'Console', 'Recliner', 'Ottoman'];
 const fitIsOtt = p => /ottoman/i.test(p.name || '');
 function fitGuessShape(){
   if (!FITP.length) return '';
   const main = FITP.filter(p => !fitIsOtt(p));
   if (!main.length) return 'ott';
+  if (main.length > 1 && main.every(p => /sofa|love|chair/i.test(p.name || ''))) return 'set';
   if (main.length > 1 || (Number(main[0].qty) || 1) > 1) return 'mod';
   const p = main[0], n = String(p.name || '').toLowerCase();
   if (Number(p.ret) && Number(p.ch)) return 'ush';
@@ -3437,6 +3439,7 @@ function fitIcon(k){
     chaise: `<rect x="2" y="4" width="56" height="12" fill="${G}"/><rect x="44" y="4" width="14" height="24" fill="${G}"/>`,
     ush: `<path d="M2 2h56v26H46V14H14v14H2z" fill="${G}"/>`,
     mod: `<g fill="${G}"><rect x="2" y="6" width="13" height="18"/><rect x="16" y="6" width="13" height="18"/><rect x="30" y="6" width="13" height="18"/><rect x="44" y="6" width="14" height="18"/></g>`,
+    set: `<g fill="${G}"><rect x="2" y="4" width="32" height="12" rx="2"/><rect x="38" y="4" width="20" height="12" rx="2"/></g>`,
     ott: `<rect x="20" y="8" width="20" height="16" rx="3" fill="${G}"/>`
   }[k]);
 }
@@ -3462,14 +3465,15 @@ function drawFitPieces(){
   let h = `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px">${FIT_SHAPES.map(([k, l]) => `<button type="button" data-fshape="${k}" style="border:1.5px solid ${k === FITS ? '#b0524c' : 'var(--line,#e6dccf)'};background:${k === FITS ? '#fbeeec' : '#fff'};color:${k === FITS ? '#b0524c' : 'inherit'};border-radius:10px;padding:8px 4px;font-size:11.5px;font-weight:600;cursor:pointer;line-height:1.2">${fitIcon(k)}${l}</button>`).join('')}</div>`;
   if (!FITS) { box.innerHTML = h + '<p class="empty" style="font-size:12.5px;margin:0 0 6px;text-align:left">Pick the shape first.</p>'; return; }
   const mi = FITP.findIndex(p => !fitIsOtt(p));
-  if (FITS === 'mod' || FITS === 'ott') {
-    const rows = FITP.map((p, i) => [p, i]).filter(([p]) => FITS === 'mod' || fitIsOtt(p));
-    const opts = n => { const list = FIT_PCS.includes(n) || !n ? FIT_PCS : [n, ...FIT_PCS]; return list.map(o => `<option${o === n ? ' selected' : ''}>${esc(o)}</option>`).join(''); };
+  if (FITS === 'mod' || FITS === 'ott' || FITS === 'set') {
+    const rows = FITP.map((p, i) => [p, i]).filter(([p]) => FITS !== 'ott' || fitIsOtt(p));
+    const PCS = FITS === 'set' ? SET_PCS : FIT_PCS;
+    const opts = n => { const list = PCS.includes(n) || !n ? PCS : [n, ...PCS]; return list.map(o => `<option${o === n ? ' selected' : ''}>${esc(o)}</option>`).join(''); };
     const cols = 'display:grid;grid-template-columns:2fr 1fr 1fr .7fr auto;gap:6px;align-items:center';
-    h += (FITS === 'mod' ? '<p class="empty" style="font-size:12px;margin:0 0 8px;text-align:left">Add each kind of piece once and set how many. Every piece is just width x depth.</p>' : '') +
+    h += (FITS === 'mod' ? '<p class="empty" style="font-size:12px;margin:0 0 8px;text-align:left">Add each kind of piece once and set how many. Every piece is just width x depth.</p>' : FITS === 'set' ? '<p class="empty" style="font-size:12px;margin:0 0 8px;text-align:left">Each piece is its own couch: width (arm to arm) x depth.</p>' : '') +
       `<div style="${cols};font-size:11px;color:var(--muted);margin-bottom:4px"><span>Piece</span><span>Width</span><span>Depth</span><span>How many</span><span></span></div>` +
-      rows.map(([p, i]) => `<div style="${cols};margin-bottom:6px">${FITS === 'mod' ? `<select data-fp="${i}|name" style="${ip};padding:8px">${opts(p.name)}</select>` : '<b style="font-size:13px">Ottoman</b>'}<input data-fp="${i}|w" value="${esc(p.w ?? '')}" placeholder="37" inputmode="decimal" style="${ip}"><input data-fp="${i}|d" value="${esc(p.d ?? '')}" placeholder="37" inputmode="decimal" style="${ip}"><input data-fp="${i}|qty" value="${esc(p.qty ?? 1)}" inputmode="numeric" style="${ip}"><button type="button" class="btn sm" data-fpx="${i}">&times;</button></div>`).join('') +
-      `<button type="button" class="btn sm" data-fadd="${FITS === 'mod' ? 'Armless (middle)' : 'Ottoman'}" style="border-style:dashed;color:#b0524c;border-color:#b0524c">+ Add ${FITS === 'mod' ? 'piece' : 'ottoman'}</button>`;
+      rows.map(([p, i]) => `<div style="${cols};margin-bottom:6px">${FITS !== 'ott' ? `<select data-fp="${i}|name" style="${ip};padding:8px">${opts(p.name)}</select>` : '<b style="font-size:13px">Ottoman</b>'}<input data-fp="${i}|w" value="${esc(p.w ?? '')}" placeholder="37" inputmode="decimal" style="${ip}"><input data-fp="${i}|d" value="${esc(p.d ?? '')}" placeholder="37" inputmode="decimal" style="${ip}"><input data-fp="${i}|qty" value="${esc(p.qty ?? 1)}" inputmode="numeric" style="${ip}"><button type="button" class="btn sm" data-fpx="${i}">&times;</button></div>`).join('') +
+      `<button type="button" class="btn sm" data-fadd="${FITS === 'mod' ? 'Armless (middle)' : FITS === 'set' ? 'Chair' : 'Ottoman'}" style="border-style:dashed;color:#b0524c;border-color:#b0524c">+ Add ${FITS !== 'ott' ? 'piece' : 'ottoman'}</button>`;
     if (FITS === 'mod') { const tot = FITP.filter(p => !fitIsOtt(p)).reduce((a, p) => a + (parseFloat(p.w) || 0) * (Number(p.qty) || 1), 0); if (tot) h += `<span style="font-size:12px;color:var(--muted);margin-left:8px">All in one straight row: <b>${Math.round(tot * 10) / 10}"</b></span>`; }
     box.innerHTML = h; return;
   }
@@ -3491,6 +3495,7 @@ document.addEventListener('click', e => {
     const otts = FITP.filter(fitIsOtt), main = FITP.filter(p => !fitIsOtt(p));
     if (k === 'mod') FITP = [...(main.length > 1 || FITS === 'mod' ? main : [{ name: 'Corner', w: '', d: main[0] ? main[0].d : '', qty: 2 }, { name: 'Armless (middle)', w: '', d: main[0] ? main[0].d : '', qty: 1 }]), ...otts];
     else if (k === 'ott') FITP = otts.length ? otts : [{ name: 'Ottoman', w: '', d: '', qty: 1 }];
+    else if (k === 'set') FITP = [...(main.length > 1 && main.every(p => SET_PCS.includes(p.name)) ? main : [{ name: 'Sofa', w: main[0] ? main[0].w || '' : '', d: main[0] ? main[0].d || '' : '', qty: 1 }, { name: 'Loveseat', w: '', d: main[0] ? main[0].d || '' : '', qty: 1 }]), ...otts];
     else { const m = main.length === 1 && FITS !== 'mod' ? main[0] : { w: '', d: main[0] ? main[0].d : '' };
       const p = { name: k === 'ush' ? 'U-shaped sectional' : k === 'lsec' ? 'L-shaped sectional' : k === 'chaise' ? 'Sectional with chaise' : lab, w: m.w || '', d: m.d || '', ret: '', ch: '', cw: '', side: '', qty: 1 };
       if (k === 'lsec') { p.ret = m.ret || ''; p.side = ['R', 'L', 'rev'].includes(m.side) ? m.side : 'R'; }
