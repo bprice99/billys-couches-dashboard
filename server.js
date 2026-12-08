@@ -3030,6 +3030,7 @@ async function custSweep() {
           if (x.email && !ct.email) { const ls = await tmApi('GET', `/api/v2/contacts/${id}/lists?limit=100`);
             const ids = [...new Set([...((ls.j && ls.j.resources) || []).map(l => l.id), st.listId])].join(',');
             await tmApi('PUT', `/api/v2/contacts/${id}`, { phone, email: x.email, firstName: ct.firstName || firstName || '', lastName: ct.lastName || rest.join(' '), lists: ids }); } } }
+      if (!id && x.email) { const c2 = await tmApi('POST', '/api/v2/contacts', { phone, firstName: firstName || '', lastName: rest.join(' '), lists: String(st.listId) }); id = c2.ok && c2.j.id; }   // email rejected (bad or used on another contact): add by phone only
       if (id) { st.done[phone] = key; n++; if (n % 20 === 0) await kset(CUST_KEY, st); }   // save progress as it goes
       else { fails++; lastErr = String((c.j && (c.j.message || JSON.stringify(c.j.errors || ''))) || c.status).slice(0, 200); }
       } catch (e) { fails++; lastErr = e.message; console.log('Customers list: skipped', phone, e.message); }
