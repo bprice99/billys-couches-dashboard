@@ -82,6 +82,8 @@ const SRC = Q.get('src') || '', FBCLID = Q.get('fbclid') || '';
 let D = null, ST = { date: '', min: null, first: '', last: '', phone: '', soon: '', source: '', couch: Q.get('couch') || (SRC === 'new' ? 'bn-both' : '') };
 // The landing page's "Come sit on the Hazel / Ozark" buttons pre-pick that couch here.
 addEventListener('message', e => { if (e.origin === location.origin && e.data && /^bn-/.test(e.data.bcPick || '') && D) { ST.couch = e.data.bcPick; if ($('s2') && !$('s2').classList.contains('on')) step1(); } });
+// "Ask to stop by now" under the main button on every step. Opens a text to Billy (target _top so it works inside the iframe).
+const STOP = `<p style="text-align:center;margin:14px 0 0;font-size:15px;line-height:1.5;color:#4a3f37">Want to come right now? <a href="sms:+13148997503?&body=${encodeURIComponent("Hi Billy, any chance you're available for me to visit the showroom now?")}" target="_top" style="color:#b0524c;font-weight:800;text-decoration:none;white-space:nowrap">💬 Ask to stop by now →</a></p>`;
 const steps = n => [1, 2, 3].forEach(i => $('s' + i).classList.toggle('on', i <= n));
 async function load(msg){
   try { const r = await fetch('/public/showing', { cache: 'no-store' }); D = await r.json(); if (!r.ok) throw new Error(D.error); }
@@ -102,8 +104,7 @@ function step1(msg){
       <small>${dn(d.date).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })}</small><b>${dn(d.date).getUTCDate()}</b>${d.slots.length ? '' : `<em>${d.closed ? 'Closed' : 'Full'}</em>`}</button>`).join('')}</div>
     ${day ? `<div class="lbl">${esc(day.label)}</div><div class="slots g2">${day.slots.map(s => `<button class="slot${ST.min === s.min ? ' on' : ''}" onclick="ST.min=${s.min};step1()">${esc(s.label)}</button>`).join('')}</div>`
       : '<p class="empty">No open times in the next few days. Text Billy at <a href="sms:+13148997503">(314) 899-7503</a> and we\'ll find a time.</p>'}
-    <button class="btn" ${ST.min === null ? 'disabled' : ''} onclick="step2()">Continue →</button>
-    ${SRC === 'new' ? `<p style="text-align:center;margin:14px 0 0;font-size:15px;line-height:1.5;color:#4a3f37">Want to come right now? <a href="sms:+13148997503?&body=${encodeURIComponent("Hi Billy, any chance you're available for me to visit the showroom now?")}" target="_top" style="color:#b0524c;font-weight:800;text-decoration:none;white-space:nowrap">💬 Ask to stop by now →</a></p>` : ''}
+    <button class="btn" ${ST.min === null ? 'disabled' : ''} onclick="step2()">Continue →</button>${STOP}
     <p class="foot">126 E Orleans St, Pacific, MO · Questions? Text <a href="sms:+13148997503">(314) 899-7503</a></p></div>`;
 }
 function save(){ ['first', 'last', 'phone'].forEach(k => { if ($('f_' + k)) ST[k] = $('f_' + k).value; }); }
@@ -118,7 +119,7 @@ function step2(err){
     ${D.couches.length && SRC !== 'new' ? `<div class="f"><label>Any couch you want to see? <span style="font-weight:500;color:var(--muted)">(optional)</span></label><div class="cl">${D.couches.map(c => `<button type="button" class="cc${ST.couch === c.id ? ' on' : ''}" data-id="${c.id}" onclick="pickCouch('${c.id}')"><img src="${esc(c.photo)}" alt="" loading="lazy"><div>${esc(c.title)}<small>$${Number(c.price || 0).toLocaleString()}</small></div></button>`).join('')}</div></div>` : ''}
     <div class="f"><label>How did you find us?</label><select id="f_source" onchange="ST.source=this.value"><option value="">Choose one</option>${D.sources.map(v => `<option${ST.source === v ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></div>
     <div class="err${err ? ' show' : ''}">${esc(err || '')}</div>
-    <button class="btn" id="go" onclick="book()">Book my showing</button></div>`;
+    <button class="btn" id="go" onclick="book()">Book my showing</button>${STOP}</div>`;
   window.scrollTo(0, 0); try { parent.postMessage({ bcShowTop: 1 }, '*'); } catch (e) {}   // land at the top of the details, not down by the reviews
 }
 // Pick without re-drawing the page, so the couch row doesn't jump back to the start.
