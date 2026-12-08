@@ -3018,8 +3018,9 @@ async function custSweep() {
     Object.values((await getSched()) || {}).forEach(o => { const b = o.booking || {}, p = tmPhone(b.phone || o.phone); if (!p || !b.date) return;
       const w = want.get(p) || { name: String(o.name || ''), email: '' }; if (b.email) w.email = String(b.email).trim(); if (!w.name) w.name = String(o.name || ''); want.set(p, w); });
     let n = 0;
-    for (const [phone, x] of want) {
+    for (const [phone, x] of [...want].reverse()) {   // newest customers first
       const key = phone + '|' + (x.email || ''); if (st.done[phone] === key) continue; if (n >= 300) break;
+      try {
       const [firstName, ...rest] = (x.name || '').split(/\s+/);
       const c = await tmApi('POST', '/api/v2/contacts', { phone, firstName: firstName || '', lastName: rest.join(' '), ...(x.email ? { email: x.email } : {}), lists: String(st.listId) });
       let id = c.ok && c.j.id;
@@ -3028,7 +3029,8 @@ async function custSweep() {
           if (x.email && !ct.email) { const ls = await tmApi('GET', `/api/v2/contacts/${id}/lists?limit=100`);
             const ids = [...new Set([...((ls.j && ls.j.resources) || []).map(l => l.id), st.listId])].join(',');
             await tmApi('PUT', `/api/v2/contacts/${id}`, { phone, email: x.email, firstName: ct.firstName || firstName || '', lastName: ct.lastName || rest.join(' '), lists: ids }); } } }
-      if (id) { st.done[phone] = key; n++; }
+      if (id) { st.done[phone] = key; n++; if (n % 20 === 0) await kset(CUST_KEY, st); }   // save progress as it goes
+      } catch (e) { console.log('Customers list: skipped', phone, e.message); }
       await new Promise(r => setTimeout(r, 700));
     }
     await kset(CUST_KEY, st); if (n) console.log('Customers list: added/updated', n);
