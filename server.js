@@ -32,6 +32,7 @@ app.use('/api/photo', express.json({ limit: '4mb' }));
 app.use('/api/coach/course/save', express.json({ limit: '4mb' }));   // course thumbnails
 app.use('/api/justsold/pick', express.json({ limit: '4mb' }));
 app.use('/api/drops/photo', express.json({ limit: '6mb' }));
+app.use('/public/sop/refill/photo', express.json({ limit: '3mb' }));
 app.use('/api/drops/read-dims', express.json({ limit: '6mb' }));
 app.use('/public/couch-offer', express.json({ limit: '15mb' }));
 app.use('/public/ai-room', express.json({ limit: '14mb' }));
@@ -4349,14 +4350,26 @@ app.post('/api/sop/refill/photo', async (req, res) => {
     const d = (await kget(SOP_REFILL, {})) || {}; d.photos = { ...(d.photos || {}), [step]: id }; await kset(SOP_REFILL, d); res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
+// Team adds 2-3 photos of the finished store before submitting; they show on the submission in HQ > SOPs.
+const sopPhHits = new Map();
+app.post('/public/sop/refill/photo', async (req, res) => {
+  try {
+    const ip = clientIp(req), now = Date.now(), hits = (sopPhHits.get(ip) || []).filter(t => now - t < 3600e3);
+    if (hits.length >= 20) return res.status(429).json({ error: 'Too many photos. Try again later.' }); hits.push(now); sopPhHits.set(ip, hits);
+    const data = String(req.body.data || ''); if (!/^data:image\/(jpeg|png|webp);base64,/.test(data)) return res.status(400).json({ error: 'Not an image' });
+    if (data.length > 2.8e6) return res.status(400).json({ error: 'Photo too big' });
+    const id = crypto.randomBytes(8).toString('hex'); await kset('bcd:dphoto:' + id, data); res.json({ ok: true, id });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
 app.post('/public/sop/refill/done', async (req, res) => {
   try {
     const ip = clientIp(req), now = Date.now(), hits = (sopHits.get(ip) || []).filter(t => now - t < 3600e3);
     if (hits.length >= 6) return res.status(429).json({ error: 'Already sent. Billy got it.' }); hits.push(now); sopHits.set(ip, hits);
     const who = clean(req.body.who, 60) || 'Team', done = Math.max(0, parseInt(req.body.done, 10) || 0), of = Math.max(0, parseInt(req.body.of, 10) || 0);
-    const d = (await kget(SOP_REFILL, {})) || {}; d.log = [{ at: now, who, done, of }].concat(d.log || []).slice(0, 300); d.progress = { date: ctYmd(new Date()), done: {} }; await kset(SOP_REFILL, d);
-    const msg = `🛋️ Store refilled by ${who} (${done}/${of} steps checked).`;
-    textAlert(msg).catch(() => {}); pushAll('Store refilled', msg, '/', 'refill').catch(() => {});
+    const missed = (Array.isArray(req.body.missed) ? req.body.missed : []).slice(0, 20).map(x => clean(x, 90)).filter(Boolean), photos = (Array.isArray(req.body.photos) ? req.body.photos : []).filter(x => /^[a-f0-9]{16}$/.test(x)).slice(0, 4);
+    const d = (await kget(SOP_REFILL, {})) || {}; d.log = [{ at: now, who, done, of, missed, photos }].concat(d.log || []).slice(0, 300); d.progress = { date: ctYmd(new Date()), done: {} }; await kset(SOP_REFILL, d);
+    const msg = `🛋️ Store refilled by ${who} (${done}/${of} steps checked).` + (missed.length ? `\nMissed: ${missed.join('; ')}` : '') + (photos.length ? `\n${photos.length} store photos in HQ > SOPs.` : '');
+    textAlert(msg).catch(() => {}); pushAll('Store refilled', msg, '/?tab=sops', 'refill').catch(() => {});
     res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
