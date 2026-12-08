@@ -5202,6 +5202,92 @@ app.post('/api/showform/cfg', async (req, res) => {
 });
 // Daily log of showing availability (kept ~13 months) so past weeks can be compared later: hours open, slots offered,
 // showings booked and canceled. Recorded every hour for today, so special hours set for a trip are saved before they expire.
+// ---- Weekend showings checklist (HQ home card Wed through Sat noon) + the First Dibs "open times this weekend" email ----
+const WK_TASKS = ['film', 'email', 'mkt', 'fbpage', 'texts', 'storyFri', 'storySat'];
+const wkAscii = v => String(v ?? '').normalize('NFKD').replace(/[‘’]/g, "'").replace(/[“”]/g, '').replace(/[–—]/g, '-').replace(/[^\x20-\x7E]/g, '').replace(/[<>"]/g, '').replace(/&/g, 'and').trim();
+function wkWeekend(now = new Date()) {
+  const today = ctYmd(now), dow = new Date(today + 'T12:00:00Z').getUTCDay(), hr = +ctParts(now).hour;
+  const sat = jbAdd(today, dow === 0 ? 6 : 6 - dow), sun = jbAdd(sat, 1);
+  return { today, sat, sun, show: (dow >= 3 && dow <= 5) || (dow === 6 && hr < 12) };
+}
+// Open showing slots for any date (the public page only books 3 days out, this looks further so Wednesday can see Sunday).
+async function wkDay(s, g, date) {
+  const cfg = s.cfg, now = Date.now(), rows = (g.showings || []).filter(r => r[0]);
+  const live = rows.filter(r => !/cancel/i.test(r[1] || '')), shows = live.map(r => Date.parse(r[0]));
+  const booked = live.filter(r => ctYmd(new Date(Date.parse(r[0]))) === date).length;
+  const dow = new Date(date + 'T12:00:00Z').getUTCDay(), hrs = (cfg.special || {})[date] || cfg.hours[dow], slots = [];
+  if (hrs && !shfClosed(cfg, date)) for (let m = hrs[0]; m + cfg.slot <= hrs[1]; m += cfg.slot) {
+    const a = ctAt(date, m).getTime(), b = a + cfg.slot * 60e3;
+    if (a - now < cfg.notice * 3600e3 || shows.some(t => t >= a && t < b)) continue;
+    slots.push(m);
+  }
+  const hours = [...new Set(slots.map(m => Math.floor(m / 60)))];
+  return { date, booked, open: slots.length, hours, closed: !hrs || shfClosed(cfg, date) };
+}
+const wkHour = h => (h % 12 || 12) + ':00' + (h < 12 ? 'am' : 'pm');
+const wkMd = ymd => +ymd.slice(5, 7) + '/' + +ymd.slice(8, 10);
+const WK_LINK = 'https://www.billyscouches.com/visitshowroom';
+const WK_HERO = 'https://static1.squarespace.com/static/65b2b6660bfff9596a76d72e/t/6b15ab8e95593873df4f0956/1796582286987/image.jpg';
+async function wkCouches() {
+  const [drops, bnSt] = await Promise.all([getDrops().catch(() => []), bnLive() ? bnGet().catch(() => ({ res: [] })) : null]);
+  const thumb = u => u + (u.includes('?') ? '&' : '?') + 'w=400';
+  const bn = bnSt ? BN_PRODUCTS.filter(p => bnCount(bnSt, p.id) < p.units).map(p => ({ title: p.name.replace(' 5-Piece Sectional', ' Sectional'), tag: 'Brand new', price: p.price, photo: thumb(PUBLIC_BASE + bnPhoto(p.photos[0])) })) : [];
+  const ln = drops.filter(d => (d.status === 'live' || d.status === 'emailed') && (d.photos || []).length).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+    .map(d => ({ title: d.title, tag: 'Like-new', price: d.price, photo: thumb(dropPhotoUrl(d.photos[0])) }));
+  return bn.concat(ln);
+}
+async function wkEmail(w, sat, sun) {
+  const all = await wkCouches(), shown = all.slice(0, 20);
+  const P = 'margin:0 0 14px;font-size:16px;line-height:1.55;color:#2b1d16';
+  const chip = h => `<a href="${WK_LINK}" style="display:inline-block;margin:0 6px 6px 0;padding:8px 12px;border:1px solid #b0524c;border-radius:999px;color:#b0524c;font-size:14px;font-weight:bold;text-decoration:none">${wkHour(h)}</a>`;
+  const day = (name, d) => d.closed || !d.hours.length ? '' : `<p style="margin:0 0 8px;font-size:14px;font-weight:bold;color:#2b1d16">${name} ${wkMd(d.date)}</p><p style="margin:0 0 12px;font-size:0;line-height:0">${d.hours.map(chip).join('')}</p>`;
+  const cell = c => `<td valign="top" style="padding:0 10px 4px 0"><div style="width:190px"><img src="${c.photo}" width="190" height="140" alt="" style="display:block;width:190px;height:140px;object-fit:cover;border-radius:10px;border:0"><p style="margin:6px 0 0;font-size:14px;color:#2b1d16;font-weight:bold;line-height:1.3;white-space:normal">${wkAscii(c.title)}</p><p style="margin:2px 0 0;font-size:13px;color:#6b5d54">${c.tag} - $${Number(c.price || 0).toLocaleString('en-US')}</p></div></td>`;
+  const grid = shown.map(cell).join('');
+  const both = [sat, sun].filter(d => !d.closed && d.hours.length).length === 2;
+  const when = both ? `SAT ${wkMd(sat.date)} AND SUN ${wkMd(sun.date)}` : !sun.closed && sun.hours.length ? `SUN ${wkMd(sun.date)}` : `SAT ${wkMd(sat.date)}`;
+  const dayWords = both ? 'this Saturday and Sunday' : !sun.closed && sun.hours.length ? 'this Sunday' : 'this Saturday';
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#efe9e2">
+<div style="display:none;max-height:0;overflow:hidden">Open times ${dayWords} at our Pacific showroom.</div>
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#efe9e2"><tr><td align="center" style="padding:20px 12px">
+<table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;table-layout:fixed;background:#ffffff;border-radius:16px;overflow:hidden;font-family:Arial,Helvetica,sans-serif">
+<tr><td><img src="${WK_HERO}" width="560" alt="Billy's Couches showroom" style="display:block;width:100%;height:auto;border:0"></td></tr>
+<tr><td style="padding:26px 26px 8px">
+<p style="margin:0 0 8px;font-size:12px;letter-spacing:2px;font-weight:bold;color:#b0524c">OPEN TIMES THIS WEEKEND - ${when}</p>
+<h1 style="margin:0 0 16px;font-size:26px;line-height:1.2;color:#2b1d16">Pick a time to come out this weekend</h1>
+<p style="${P}">Hey, it's Billy.</p>
+<p style="${P}">We still have open times ${dayWords}. Pick a time, drive out to Pacific and sit on everything. Take as long as you need.</p>
+<table width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 10px;background:#f7f3ee;border-radius:12px"><tr><td style="padding:16px 18px 6px">${day('Saturday', sat)}${day('Sunday', sun)}</td></tr></table>
+<table cellpadding="0" cellspacing="0" style="margin:12px 0 6px"><tr><td style="background:#b0524c;border-radius:999px"><a href="${WK_LINK}" style="display:inline-block;padding:14px 30px;color:#ffffff;font-weight:bold;font-size:16px;text-decoration:none">Book a showing</a></td></tr></table>
+</td></tr>
+${shown.length ? `<tr><td style="padding:22px 21px 0"><p style="margin:0 0 12px 5px;font-size:12px;letter-spacing:2px;font-weight:bold;color:#b0524c">ON THE FLOOR RIGHT NOW</p>
+<p style="margin:-6px 0 10px 5px;font-size:13px;color:#6b5d54">Swipe to see more</p><div style="width:100%;max-width:518px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-left:5px"><table cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr>${grid}</tr></table></div>
+${all.length > shown.length ? `<p style="margin:12px 0 6px 5px;font-size:15px"><a href="https://www.billyscouches.com/currentinventory" style="color:#b0524c;font-weight:bold">See all ${all.length} couches</a></p>` : ''}</td></tr>` : ''}
+<tr><td style="padding:8px 26px 8px"><p style="margin:0 0 14px;font-size:14px;color:#6b5d54;line-height:1.5">Pay with card, Klarna, Venmo, Zelle or cash. Take it home that day, or we'll deliver it.</p></td></tr>
+<tr><td style="padding:18px 26px 24px;font-size:13px;color:#6b5d54;line-height:1.5;border-top:1px solid #eee6dc">
+Until next time, Billy<br><br>Billy's Couches - 126 E Orleans St, Pacific, MO 63069<br>Questions? Text Billy at (314) 899-7503<br>{Unsubscribe link}</td></tr>
+</table></td></tr></table></body></html>`;
+}
+async function wkData(any) {
+  const w = wkWeekend(), [s, g] = await Promise.all([shfState(), google(false).catch(() => ({}))]);
+  const [sat, sun] = await Promise.all([wkDay(s, g, w.sat), wkDay(s, g, w.sun)]);
+  const st = (await kget('bcd:wkPromo:' + w.sat, {})) || {};
+  const oh = ((await kget(KEYS.openhouses, [])) || []).find(o => o.date === w.sat || o.date === w.sun);
+  return { w, sat, sun, st, oh: oh ? oh.date : null, show: w.show || !!any };
+}
+app.get('/api/weekend', async (req, res) => {
+  try { const d = await wkData(req.query.any);
+    res.json({ ok: true, show: d.show, sat: d.sat, sun: d.sun, done: d.st.done || {}, oh: d.oh, link: WK_LINK,
+      subject: 'Open times this Saturday and Sunday', html: await wkEmail(d.w, d.sat, d.sun) }); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.post('/api/weekend/check', async (req, res) => {
+  try { const k = String((req.body || {}).k || ''); if (!WK_TASKS.includes(k)) return res.status(400).json({ error: 'bad task' });
+    const w = wkWeekend(), key = 'bcd:wkPromo:' + w.sat, st = (await kget(key, {})) || {}; st.done = st.done || {};
+    if (req.body.on) st.done[k] = Date.now(); else delete st.done[k];
+    await kset(key, st); res.json({ ok: true, done: st.done }); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
 const SHF_LOG = 'bcd:showLog';
 async function shfLogSweep() {
   const s = await shfState(), c = s.cfg, sp = c.special || {}, g = await google(false).catch(() => ({})), today = ctYmd(new Date());
