@@ -6,6 +6,8 @@ const SOPS = [
 { slug: 'refill', emoji: '🛋️', title: 'Swap Out & Refill the Store', who: 'Everyone', link: '/sop/refill', checklist: true,
   blurb: 'Clear sold couches, bring in pallets, fill the store, clean up. Checklist they submit to Billy.' },
 
+{ slug: 'newtruck', emoji: '🚛', title: 'Unload a Brand-New Truckload', who: 'Everyone', link: '/sop/newtruck', checklist: true,
+  blurb: 'Brand-new couches off the truck, floor models into the store, the rest organized in storage. Checklist they submit to Billy.' },
 { slug: 'showing', emoji: '🤝', title: 'Store Showing', who: 'Anyone hosting showings', version: 'v16 · Dec 2026',
   blurb: 'Greeting to payment: how every showing should go.',
   intro: 'Every customer who walks in gets the same easy, no-pressure experience, and every sale gets rung up right.',
