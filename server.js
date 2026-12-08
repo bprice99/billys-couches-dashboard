@@ -4389,7 +4389,9 @@ app.post('/public/quiz/:slug', async (req, res) => {
     const ans = Array.isArray(req.body.answers) ? req.body.answers : [], missed = [];
     Q.qs.forEach((q, i) => { const want = [].concat(q.a).map(Number).sort().join(','), got = [].concat(ans[i] || []).map(Number).sort().join(','); if (want !== got) missed.push(i); });
     const total = Q.qs.length, right = total - missed.length, passed = right / total >= SOPDATA.PASS;
-    const L = (await kget(QUIZ_KEY, [])) || []; L.unshift({ at: now, quiz: Q.slug, name, right, total, passed }); await kset(QUIZ_KEY, L.slice(0, 500));
+    const L = (await kget(QUIZ_KEY, [])) || []; const pick = (q, x) => [].concat(x == null ? [] : x).map(n => q.o[Number(n)]).filter(Boolean).join(', ');
+    const miss = missed.map(i => ({ q: Q.qs[i].q, got: pick(Q.qs[i], ans[i]) || '(left blank)', want: pick(Q.qs[i], Q.qs[i].a) }));
+    L.unshift({ at: now, quiz: Q.slug, name, right, total, passed, miss }); await kset(QUIZ_KEY, L.slice(0, 500));
     const msg = `📝 ${name} ${passed ? 'passed' : 'did not pass'} the ${Q.title} assessment: ${right}/${total}.`;
     textAlert(msg).catch(() => {}); pushAll('Assessment: ' + name, msg, '/?tab=sops', 'quiz').catch(() => {});
     res.json({ ok: true, right, total, passed, missed });
