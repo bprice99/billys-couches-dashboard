@@ -5094,14 +5094,14 @@ function demoData() {
 // assigned the day before on the job board / work log. Each booking becomes a "Showing for <name>" event on the
 // Billy's Couches calendar in the same format Jotform used, so the job board, no-show texts and warm leads keep working.
 const SHF_KEY = 'bcd:showForm';
-const SHF_DEFAULT = { hosts: ['Finley', 'Collin', 'Gunnarr', 'Luke', 'Zach'], billyAway: [], closed: [], special: {}, quick: [], slot: 20, notice: 7, days: 3,
+const SHF_DEFAULT = { hosts: ['Finley', 'Collin', 'Gunnarr', 'Luke', 'Zach'], billyAway: [], closed: [], special: {}, quick: [], slot: 20, notice: 2, days: 3,
   hours: { 0: [840, 1260], 1: [540, 1260], 2: [540, 1260], 3: [540, 1260], 4: [540, 1260], 5: [540, 1260], 6: [540, 1260] } };
 // Days the store is closed no matter what HQ's showing settings say (holidays). More closed dates can be added in HQ.
 const SHF_HOLIDAYS = ['2026-11-26'];   // Thanksgiving
 const shfClosed = (cfg, date) => cfg.closed.includes(date) || SHF_HOLIDAYS.includes(date);
 const SHF_SOON = ['ASAP', '1-3 weeks', '1-3 months'];
 const SHF_SRC = ['Facebook Marketplace', 'Craigslist', 'Facebook or Instagram Ad', 'TikTok', 'Google Search', 'Google Maps', 'ChatGPT / AI Search', 'Someone referred me', 'Other'];
-async function shfState() { const s = (await kget(SHF_KEY, {})) || {}; s.cfg = { ...SHF_DEFAULT, ...(s.cfg || {}) }; s.book = s.book || {}; return s; }
+async function shfState() { const s = (await kget(SHF_KEY, {})) || {}; s.cfg = { ...SHF_DEFAULT, ...(s.cfg || {}) }; s.cfg.notice = SHF_DEFAULT.notice; s.book = s.book || {}; return s; }   // booking notice is fixed in code (2 hours), not the old saved 7
 const shfHm = m => { const h = Math.floor(m / 60), mm = m % 60; return `${h % 12 || 12}:${String(mm).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
 const shfDay = ymd => new Date(ymd + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' });
 const shfCap = w => String(w || '').trim().split(/\s+/).map(x => x ? x[0].toUpperCase() + x.slice(1) : '').join(' ');
