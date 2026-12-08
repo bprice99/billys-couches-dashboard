@@ -20,7 +20,7 @@ const SOPS = [
     { p: 'Once they\'ve settled in and sat on a couch or two, walk over and offer a drink:' },
     { say: 'We also have cold water and Diet Coke. Can I get you anything to drink?' } ] },
   { h: 'Step 2: Stay busy, then ask', blocks: [
-    { p: 'When they aren\'t asking you anything, stay busy: dust, fix cushions, straighten price cards. Never just stand around. There\'s always something to do.' },
+    { p: 'When they aren\'t asking you anything, stay busy: dust, fix cushions, straighten price cards, restock the water and Diet Coke, take out the trash and put in a new bag. Never just stand around. There\'s always something to do.' },
     { p: 'When they start looking at a couch or seem ready to talk, ask naturally:' },
     { list: ['What type of couch do you have now?', 'Are you replacing a couch or are you moving?', 'What room is it going in?'] } ] },
   { h: 'Step 3: Purchasing', blocks: [
@@ -171,7 +171,7 @@ const QUIZZES = [
 { slug: 'showing', title: 'Store Showing', sop: 'showing', who: 'Anyone hosting showings', qs: [
   { q: 'When do you offer a customer a drink?', o: ['After they\'ve settled in and sat on a couch or two', 'Right when they walk in', 'Only if they ask', 'After they pay'], a: 0 },
   { q: 'While they\'re browsing, you should:', o: ['Give them space, don\'t follow them around', 'Stay right behind them', 'Tell them about every couch', 'Ask them to hurry'], a: 0 },
-  { q: 'A customer is looking around and not asking you anything. What do you do?', o: ['Stay busy: dust, fix cushions, straighten price cards', 'Stand by the door and wait', 'Sit on your phone', 'Follow them around'], a: 0 },
+  { q: 'A customer is looking around and not asking you anything. What do you do?', o: ['Stay busy: dust, fix cushions, straighten price cards, take out the trash', 'Stand by the door and wait', 'Sit on your phone', 'Follow them around'], a: 0 },
   { q: 'Which are our discovery questions? (Pick all that apply)', type: 'multi', o: ['What type of couch do you have now?', 'Are you replacing a couch or are you moving?', 'What room is it going in?', 'What\'s your budget?'], a: [0, 1, 2] },
   { q: 'A customer wants a like-new couch. What do you do before ringing it up?', o: ['Walk them to it and point out every imperfection, including any we missed', 'Only mention flaws if they ask', 'Point out flaws after they pay', 'Skip it, the card says it all'], a: 0 },
   { q: 'After they give you a clear yes, what do you ask before ringing them up?', o: ['"Would you like me to total this up for you?"', '"Do you want a discount?"', '"Cash or card?"', 'Nothing, just ring it up'], a: 0 },
