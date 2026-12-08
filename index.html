@@ -4287,11 +4287,18 @@ setInterval(() => load(), 5 * 60 * 1000);
 // iPhone: pin the bottom bar to the bottom of what's actually on screen (Safari can report a stale height).
 (function(){
   const vv = window.visualViewport; if (!vv) return;
+  // Tallest screen height seen while the keyboard was closed. iPhone's home-screen app can get stuck reporting the
+  // keyboard-open height everywhere (innerHeight, visualViewport) after typing or coming back from Messages, which
+  // parks the bar mid-screen; this remembered height is still the real bottom of the screen.
+  const homeApp = navigator.standalone || matchMedia('(display-mode: standalone)').matches;   // only there; in Safari the toolbar changes the height on purpose
+  let tall = 0; const turned = () => { tall = 0; }; window.addEventListener('orientationchange', turned);
   const pin = () => { document.querySelectorAll('.mbar,.cbar').forEach(b => { if (getComputedStyle(b).position !== 'fixed') return; const a = document.activeElement, typing = a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && vv.height < window.innerHeight * 0.8; b.style.visibility = typing ? 'hidden' : ''; b.style.bottom = ''; b.style.top = '';   // let CSS keep it on the bottom
     // If iPhone still parks it mid-screen (stale height after the keyboard / app switch), re-layout it, and if that doesn't work pin it to what's on screen.
     // When nothing is focused the keyboard is closed, so the bottom of the screen is the larger of the two heights.
     // (Home-screen app: after coming back from Messages, visualViewport can keep the keyboard-open height and park the bar mid-screen.)
-    if (!typing) { const want = Math.max(vv.offsetTop + vv.height, window.innerHeight, document.documentElement.clientHeight), off = () => Math.abs(want - b.getBoundingClientRect().bottom) > 4;
+    const a2 = document.activeElement, inField = a2 && /INPUT|TEXTAREA|SELECT/.test(a2.tagName);
+    if (!inField && homeApp) tall = Math.max(tall, Math.round(vv.offsetTop + vv.height), window.innerHeight);
+    if (!typing) { const want = Math.max(vv.offsetTop + vv.height, window.innerHeight, document.documentElement.clientHeight, inField ? 0 : tall), off = () => Math.abs(want - b.getBoundingClientRect().bottom) > 4;
       if (off()) { b.style.position = 'static'; void b.offsetHeight; b.style.position = ''; }
       if (off()) { b.style.bottom = 'auto'; b.style.top = Math.round(want - b.offsetHeight) + 'px'; } } }); };
   vv.addEventListener('resize', pin); vv.addEventListener('scroll', pin); window.addEventListener('scroll', pin, { passive: true }); window.addEventListener('resize', pin);
