@@ -33,6 +33,7 @@ app.use('/api/coach/course/save', express.json({ limit: '4mb' }));   // course t
 app.use('/api/justsold/pick', express.json({ limit: '4mb' }));
 app.use('/api/drops/photo', express.json({ limit: '6mb' }));
 app.use('/public/sop/refill/photo', express.json({ limit: '3mb' }));
+app.use('/public/sop/newtruck/photo', express.json({ limit: '3mb' }));
 app.use('/api/drops/read-dims', express.json({ limit: '6mb' }));
 app.use('/public/couch-offer', express.json({ limit: '15mb' }));
 app.use('/public/ai-room', express.json({ limit: '14mb' }));
@@ -4367,51 +4368,58 @@ app.post('/client/api/checkin', async (req, res) => {
 const logKeyOk = k => { const key = (process.env.TEAM_PAY_KEY || '').trim(); return !key || k === key; };
 // ---------- Team SOP: Swap Out & Refill the Store (public link Billy texts the team: /sop/refill) ----------
 // Step photos: Billy opens the same link while logged into HQ and taps "Add photo" on any step.
-const SOP_REFILL = 'bcd:sopRefill', sopHits = new Map();
-app.get('/sop/refill', (req, res) => res.set('Cache-Control', 'no-cache').set('X-Robots-Tag', 'noindex').sendFile(path.join(__dirname, 'sop-refill.html')));
-app.get('/public/sop/refill/data', async (req, res) => {
-  try { const d = (await kget(SOP_REFILL, {})) || {}, pr = d.progress || {};
-    res.json({ ok: true, photos: d.photos || {}, edit: authed(req), done: pr.date === ctYmd(new Date()) ? pr.done || {} : {} }); } catch (e) { res.status(500).json({ error: e.message }); }
-});
-// Checkmarks are saved on the server for today, so the team can close the page (or open it from Telegram / the calendar
-// on another phone) and pick up where they left off. They clear the next day, on "Start a new refill" and on submit.
-app.post('/public/sop/refill/check', async (req, res) => {
-  try { const b = req.body || {}, today = ctYmd(new Date()), d = (await kget(SOP_REFILL, {})) || {};
-    if (!d.progress || d.progress.date !== today || b.reset) d.progress = { date: today, done: {} };
-    if (!b.reset) { const id = String(b.id || ''); if (!/^\w{1,30}$/.test(id)) return res.status(400).json({ error: 'bad step' });
-      if (b.on) d.progress.done[id] = true; else delete d.progress.done[id]; }
-    await kset(SOP_REFILL, d); res.json({ ok: true, done: d.progress.done });
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
-app.post('/api/sop/refill/photo', async (req, res) => {
-  try { const step = String(req.body.step || ''), id = String(req.body.id || '');
-    if (!/^\w{2,20}$/.test(step) || !/^[a-f0-9]{16}$/.test(id)) return res.status(400).json({ error: 'Bad photo' });
-    const d = (await kget(SOP_REFILL, {})) || {}; d.photos = { ...(d.photos || {}), [step]: id }; await kset(SOP_REFILL, d); res.json({ ok: true });
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
-// Team adds 2-3 photos of the finished store before submitting; they show on the submission in HQ > SOPs.
-const sopPhHits = new Map();
-app.post('/public/sop/refill/photo', async (req, res) => {
-  try {
-    const ip = clientIp(req), now = Date.now(), hits = (sopPhHits.get(ip) || []).filter(t => now - t < 3600e3);
-    if (hits.length >= 20) return res.status(429).json({ error: 'Too many photos. Try again later.' }); hits.push(now); sopPhHits.set(ip, hits);
-    const data = String(req.body.data || ''); if (!/^data:image\/(jpeg|png|webp);base64,/.test(data)) return res.status(400).json({ error: 'Not an image' });
-    if (data.length > 2.8e6) return res.status(400).json({ error: 'Photo too big' });
-    const id = crypto.randomBytes(8).toString('hex'); await kset('bcd:dphoto:' + id, data); res.json({ ok: true, id });
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
-app.post('/public/sop/refill/done', async (req, res) => {
-  try {
-    const ip = clientIp(req), now = Date.now(), hits = (sopHits.get(ip) || []).filter(t => now - t < 3600e3);
-    if (hits.length >= 6) return res.status(429).json({ error: 'Already sent. Billy got it.' }); hits.push(now); sopHits.set(ip, hits);
-    const who = clean(req.body.who, 60) || 'Team', done = Math.max(0, parseInt(req.body.done, 10) || 0), of = Math.max(0, parseInt(req.body.of, 10) || 0);
-    const missed = (Array.isArray(req.body.missed) ? req.body.missed : []).slice(0, 20).map(x => clean(x, 90)).filter(Boolean), photos = (Array.isArray(req.body.photos) ? req.body.photos : []).filter(x => /^[a-f0-9]{16}$/.test(x)).slice(0, 4);
-    const d = (await kget(SOP_REFILL, {})) || {}; d.log = [{ at: now, who, done, of, missed, photos }].concat(d.log || []).slice(0, 300); d.progress = { date: ctYmd(new Date()), done: {} }; await kset(SOP_REFILL, d);
-    const msg = `🛋️ Store refilled by ${who} (${done}/${of} steps checked).` + (missed.length ? `\nMissed: ${missed.join('; ')}` : '') + (photos.length ? `\n${photos.length} store photos in HQ > SOPs.` : '');
-    textAlert(msg).catch(() => {}); pushAll('Store refilled', msg, '/?tab=sops', 'refill').catch(() => {});
-    res.json({ ok: true });
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
+const SOP_REFILL = 'bcd:sopRefill', sopHits = new Map(), sopPhHits = new Map();
+// Checklist SOPs with step photos + a submit (same page pattern). newtruck = unloading a brand-new couch truckload.
+const SOP_CHECK = {
+  refill: { key: SOP_REFILL, file: 'sop-refill.html', alert: (who, n) => `🛋️ Store refilled by ${who} (${n}).`, push: 'Store refilled', what: 'store photos' },
+  newtruck: { key: 'bcd:sopNewTruck', file: 'sop-newtruck.html', alert: (who, n) => `🚛 Brand-new truckload unloaded by ${who} (${n}).`, push: 'New truckload unloaded', what: 'storage unit photos' },
+};
+for (const [kind, K] of Object.entries(SOP_CHECK)) {
+  app.get('/sop/' + kind, (req, res) => res.set('Cache-Control', 'no-cache').set('X-Robots-Tag', 'noindex').sendFile(path.join(__dirname, K.file)));
+  app.get(`/public/sop/${kind}/data`, async (req, res) => {
+    try { const d = (await kget(K.key, {})) || {}, pr = d.progress || {};
+      res.json({ ok: true, photos: d.photos || {}, edit: authed(req), done: pr.date === ctYmd(new Date()) ? pr.done || {} : {} }); } catch (e) { res.status(500).json({ error: e.message }); }
+  });
+  // Checkmarks are saved on the server for today, so the team can close the page (or open it from Telegram / the calendar
+  // on another phone) and pick up where they left off. They clear the next day, on "Start over" and on submit.
+  app.post(`/public/sop/${kind}/check`, async (req, res) => {
+    try { const b = req.body || {}, today = ctYmd(new Date()), d = (await kget(K.key, {})) || {};
+      if (!d.progress || d.progress.date !== today || b.reset) d.progress = { date: today, done: {} };
+      if (!b.reset) { const id = String(b.id || ''); if (!/^\w{1,30}$/.test(id)) return res.status(400).json({ error: 'bad step' });
+        if (b.on) d.progress.done[id] = true; else delete d.progress.done[id]; }
+      await kset(K.key, d); res.json({ ok: true, done: d.progress.done });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+  });
+  // Step photos: Billy opens the same link while logged into HQ and taps "Add photo" on any step.
+  app.post(`/api/sop/${kind}/photo`, async (req, res) => {
+    try { const step = String(req.body.step || ''), id = String(req.body.id || '');
+      if (!/^\w{2,20}$/.test(step) || !/^[a-f0-9]{16}$/.test(id)) return res.status(400).json({ error: 'Bad photo' });
+      const d = (await kget(K.key, {})) || {}; d.photos = { ...(d.photos || {}), [step]: id }; await kset(K.key, d); res.json({ ok: true });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+  });
+  // Team adds 2-3 "finished" photos before submitting; they show on the submission in HQ > SOPs.
+  app.post(`/public/sop/${kind}/photo`, async (req, res) => {
+    try {
+      const ip = clientIp(req), now = Date.now(), hits = (sopPhHits.get(ip) || []).filter(t => now - t < 3600e3);
+      if (hits.length >= 20) return res.status(429).json({ error: 'Too many photos. Try again later.' }); hits.push(now); sopPhHits.set(ip, hits);
+      const data = String(req.body.data || ''); if (!/^data:image\/(jpeg|png|webp);base64,/.test(data)) return res.status(400).json({ error: 'Not an image' });
+      if (data.length > 2.8e6) return res.status(400).json({ error: 'Photo too big' });
+      const id = crypto.randomBytes(8).toString('hex'); await kset('bcd:dphoto:' + id, data); res.json({ ok: true, id });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+  });
+  app.post(`/public/sop/${kind}/done`, async (req, res) => {
+    try {
+      const ip = clientIp(req), now = Date.now(), hits = (sopHits.get(ip) || []).filter(t => now - t < 3600e3);
+      if (hits.length >= 6) return res.status(429).json({ error: 'Already sent. Billy got it.' }); hits.push(now); sopHits.set(ip, hits);
+      const who = clean(req.body.who, 60) || 'Team', done = Math.max(0, parseInt(req.body.done, 10) || 0), of = Math.max(0, parseInt(req.body.of, 10) || 0);
+      const missed = (Array.isArray(req.body.missed) ? req.body.missed : []).slice(0, 20).map(x => clean(x, 90)).filter(Boolean), photos = (Array.isArray(req.body.photos) ? req.body.photos : []).filter(x => /^[a-f0-9]{16}$/.test(x)).slice(0, 4);
+      const d = (await kget(K.key, {})) || {}; d.log = [{ at: now, who, done, of, missed, photos }].concat(d.log || []).slice(0, 300); d.progress = { date: ctYmd(new Date()), done: {} }; await kset(K.key, d);
+      const msg = K.alert(who, `${done}/${of} steps checked`) + (missed.length ? `\nMissed: ${missed.join('; ')}` : '') + (photos.length ? `\n${photos.length} ${K.what} in HQ > SOPs.` : '');
+      textAlert(msg).catch(() => {}); pushAll(K.push, msg, '/?tab=sops', kind).catch(() => {});
+      res.json({ ok: true });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+  });
+}
 // ---------- SOP library + assessments (content lives in sops-data.js, shared with the pages) ----------
 const SOPDATA = require('./sops-data.js'), QUIZ_KEY = 'bcd:quizResults', quizHits = new Map();
 app.get('/sops-data.js', (req, res) => res.set('Cache-Control', 'no-cache').type('js').sendFile(path.join(__dirname, 'sops-data.js')));
@@ -4443,8 +4451,9 @@ app.post('/api/diag', async (req, res) => {
 });
 app.get('/api/diag', async (req, res) => res.json((await kget('bcd:diag', [])) || []));
 app.get('/api/sops', async (req, res) => {
-  try { const r = (await kget(SOP_REFILL, {})) || {};
-    res.json({ ok: true, refill: { log: (r.log || []).slice(0, 10), photos: Object.keys(r.photos || {}).length }, results: ((await kget(QUIZ_KEY, [])) || []).slice(0, 200) }); }
+  try { const out = { ok: true };
+    for (const [kind, K] of Object.entries(SOP_CHECK)) { const r = (await kget(K.key, {})) || {}; out[kind] = { log: (r.log || []).slice(0, 10), photos: Object.keys(r.photos || {}).length }; }
+    out.results = ((await kget(QUIZ_KEY, [])) || []).slice(0, 200); res.json(out); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
 app.get('/log', (req, res) => res.set('Cache-Control', 'no-cache').set('X-Robots-Tag', 'noindex').sendFile(path.join(__dirname, 'worklog.html')));
