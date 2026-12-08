@@ -125,6 +125,29 @@
 })();
 
 // Visit Showroom "Ask to stop by now" now lives inside the booking form itself (showing.html), on every step.
+// Visit Showroom cleanup: hide the extra buttons (See Inventory, Text Billy, FaceTime tour), move the store photo +
+// address + directions to right under the reviews, and make the jump between form steps instant (no scroll animation).
+(function(){
+  if (location.pathname.replace(/\/$/, '') !== '/visitshowroom') return;
+  var st = document.createElement('style');
+  st.textContent = '.bc-vs-ctas,.bc-vs-tour{display:none!important}.bc-vs-map.bc-moved{max-width:1100px;margin:16px auto 0}';
+  document.head.appendChild(st);
+  var tries = 0;
+  (function move(){
+    var m = document.querySelector('.bc-vs-map'), r = document.querySelector('[class*="elfsight-app-c198d1b1"]');
+    if (!m || !r) { if (++tries < 40) setTimeout(move, 250); return; }
+    if (!m.classList.contains('bc-moved')) { r.parentNode.insertBefore(m, r.nextSibling); m.classList.add('bc-moved'); }
+  })();
+  // The page's own listener smooth-scrolls when the form changes steps. Capture listeners run first, so flag it here
+  // and turn that one smooth scroll into an instant jump.
+  var flag = 0;
+  addEventListener('message', function(e){ if (e.data && e.data.bcShowTop) flag = Date.now(); }, true);
+  var orig = window.scrollTo.bind(window);
+  window.scrollTo = function(a, b){
+    if (a && typeof a === 'object' && a.behavior === 'smooth' && Date.now() - flag < 300) a = Object.assign({}, a, { behavior: 'instant' });
+    return orig(a, b);
+  };
+})();
 
 // Meet Billy video (Visit page): show the video's thumbnail + a play button right away instead of a heavy YouTube
 // player that sits black on phones while it loads. Tapping it swaps in the real player.
