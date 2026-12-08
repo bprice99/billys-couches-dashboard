@@ -3005,7 +3005,8 @@ async function tmApi(method, apiPath, form) {
 }
 // TextMagic "Customers" list: every Sales Log customer (by phone) plus every delivery/pickup booked on the HQ
 // scheduling form (with their email), so newsletters reach every buyer. Runs hourly and right after each booking.
-const CUST_LIST = 'Customers', CUST_KEY = 'bcd:tmCust'; let custSyncing = false;
+const CUST_LIST = 'Customers', CUST_KEY = 'bcd:tmCust'; let custSyncing = false, CUST_LAST = null;
+app.get('/public/custsync-status', (req, res) => res.set('Cache-Control', 'no-store').json({ ok: true, running: custSyncing, last: CUST_LAST }));   // counts only, no customer info
 async function custSweep() {
   if (custSyncing) return; custSyncing = true;
   try {
@@ -3017,7 +3018,7 @@ async function custSweep() {
       if (iP > -1) ((g.sales && g.sales.rows) || []).forEach(r => { const p = tmPhone(r[iP]); if (p) want.set(p, { name: String(iN > -1 ? r[iN] || '' : '').trim(), email: '' }); }); } catch (e) { console.log('Customers list: Sales Log unavailable', e.message); }
     Object.values((await getSched()) || {}).forEach(o => { const b = o.booking || {}, p = tmPhone(b.phone || o.phone); if (!p || !b.date) return;
       const w = want.get(p) || { name: String(o.name || ''), email: '' }; if (b.email) w.email = String(b.email).trim(); if (!w.name) w.name = String(o.name || ''); want.set(p, w); });
-    let n = 0;
+    let n = 0, fails = 0, lastErr = '';
     for (const [phone, x] of [...want].reverse()) {   // newest customers first
       const key = phone + '|' + (x.email || ''); if (st.done[phone] === key) continue; if (n >= 300) break;
       try {
@@ -3030,11 +3031,13 @@ async function custSweep() {
             const ids = [...new Set([...((ls.j && ls.j.resources) || []).map(l => l.id), st.listId])].join(',');
             await tmApi('PUT', `/api/v2/contacts/${id}`, { phone, email: x.email, firstName: ct.firstName || firstName || '', lastName: ct.lastName || rest.join(' '), lists: ids }); } } }
       if (id) { st.done[phone] = key; n++; if (n % 20 === 0) await kset(CUST_KEY, st); }   // save progress as it goes
-      } catch (e) { console.log('Customers list: skipped', phone, e.message); }
+      else { fails++; lastErr = String((c.j && (c.j.message || JSON.stringify(c.j.errors || ''))) || c.status).slice(0, 200); }
+      } catch (e) { fails++; lastErr = e.message; console.log('Customers list: skipped', phone, e.message); }
       await new Promise(r => setTimeout(r, 700));
     }
     await kset(CUST_KEY, st); if (n) console.log('Customers list: added/updated', n);
-  } catch (e) { console.log('Customers list sync:', e.message); } finally { custSyncing = false; }
+    CUST_LAST = { at: Date.now(), wanted: want.size, done: Object.keys(st.done).length, n, fails, lastErr };
+  } catch (e) { CUST_LAST = { at: Date.now(), error: e.message }; console.log('Customers list sync:', e.message); } finally { custSyncing = false; }
 }
 setTimeout(() => custSweep(), 45000); setInterval(() => custSweep(), 60 * 60 * 1000);
 let warmSyncing = false;
