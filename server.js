@@ -350,6 +350,70 @@ app.post('/api/openhouse/check', async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+// ---------- Giveaways (HQ > Giveaways): launch one with start/end dates, collect entries, match runner-up sales by phone ----------
+const GW_KEY = 'bcd:giveaways', GWE_KEY = 'bcd:gwEntries', gwHits = new Map();
+const gwPhone = v => { const d = String(v || '').replace(/\D/g, '').replace(/^1(\d{10})$/, '$1'); return d.length === 10 ? d : ''; };
+const gwNum = v => Number(String(v ?? '').replace(/[$,]/g, '')) || 0;
+app.get('/api/giveaways', async (req, res) => {
+  try {
+    const list = (await kget(GW_KEY, [])) || [], ents = (await kget(GWE_KEY, [])) || [];
+    let rows = [], H = [];
+    try { const g = await google(false); H = ((g.sales && g.sales.headers) || []).map(x => String(x).toLowerCase().trim()); rows = (g.sales && g.sales.rows) || []; } catch (e) {}
+    const iD = H.indexOf('date'), iP = H.indexOf('number'), iS = H.indexOf('subtotal'), iX = H.indexOf('discount'), iC = H.indexOf('customer');
+    const out = list.filter(g => !g.hidden).map(g => {
+      const E = ents.filter(e => e.gid === g.id), phones = new Set(E.map(e => e.phone)), byDay = {}, budget = {};
+      E.forEach(e => { const d = ctYmd(new Date(e.at)); byDay[d] = (byDay[d] || 0) + 1; if (e.budget) budget[e.budget] = (budget[e.budget] || 0) + 1; });
+      // Giveaway sales: any Sales Log order from an entrant's phone from the start date until a week after the credit expires,
+      // or any order that used the runner-up credit amount as its discount.
+      const until = jbAdd(g.creditEnds || g.end, 7);
+      const sales = iD < 0 ? [] : rows.map(r => {
+        const d = String(r[iD] || '').slice(0, 10), p = gwPhone(iP > -1 ? r[iP] : ''), credit = g.credit > 0 && iX > -1 && Math.abs(gwNum(r[iX])) === g.credit;
+        return { d, entrant: !!p && phones.has(p), credit, name: iC > -1 ? String(r[iC] || '') : '', rev: iS > -1 ? gwNum(r[iS]) : 0 };
+      }).filter(x => x.d >= g.start && x.d <= until && (x.entrant || (x.credit && x.d > g.end))).map(x => ({ date: x.d, name: x.name, rev: x.rev, credit: x.credit, entrant: x.entrant }));
+      return { ...g, entries: E.length, referred: E.filter(e => e.ref).length, byDay, budget, sales };
+    });
+    res.json({ ok: true, list: out });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.post('/api/giveaway', async (req, res) => {
+  try {
+    const b = req.body || {}, ymd = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '', n = v => Math.max(0, Math.round(gwNum(v) * 100) / 100);
+    if (!ymd(b.start) || !ymd(b.end) || b.end < b.start) return res.status(400).json({ error: 'Pick a start date and an end date after it' });
+    const list = (await kget(GW_KEY, [])) || []; let g = b.id && list.find(x => x.id === b.id);
+    if (!g) { g = { id: 'gw-' + Date.now().toString(36), checks: {}, created: Date.now() }; list.push(g); }
+    Object.assign(g, { name: clean(b.name, 80) || 'Giveaway', start: b.start, end: b.end, winners: Math.min(10, Math.max(1, parseInt(b.winners, 10) || 2)),
+      prize: n(b.prize), credit: n(b.credit), creditEnds: ymd(b.creditEnds), prizeCost: n(b.prizeCost), adSpend: n(b.adSpend) });
+    await kset(GW_KEY, list); res.json({ ok: true, id: g.id });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.post('/api/giveaway/check', async (req, res) => {
+  try { const { id, idx, on } = req.body || {}; if (!/^\w{1,10}$/.test(String(idx))) return res.status(400).json({ error: 'bad item' });
+    const list = (await kget(GW_KEY, [])) || [], g = list.find(x => x.id === id); if (!g) return res.status(404).json({ error: 'Not found' });
+    g.checks = g.checks || {}; if (on) g.checks[idx] = Date.now(); else delete g.checks[idx]; await kset(GW_KEY, list); res.json({ ok: true, checks: g.checks });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.post('/api/giveaway/hide', async (req, res) => {   // hide, never delete: entries stay saved
+  try { const list = (await kget(GW_KEY, [])) || [], g = list.find(x => x.id === (req.body || {}).id); if (!g) return res.status(404).json({ error: 'Not found' });
+    g.hidden = true; await kset(GW_KEY, list); res.json({ ok: true }); } catch (e) { res.status(500).json({ error: e.message }); }
+});
+// Entry form (the giveaway page / popup posts here). Filed under whichever giveaway is running today.
+app.options('/public/giveaway/enter', (req, res) => { res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Access-Control-Allow-Headers', 'Content-Type'); res.sendStatus(204); });
+app.post('/public/giveaway/enter', async (req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  try {
+    const b = req.body || {}; if (b.website) return res.json({ ok: true });   // honeypot = bot
+    const ip = clientIp(req), now = Date.now(), h = (gwHits.get(ip) || []).filter(t => now - t < 3600e3);
+    if (h.length >= 10) return res.status(429).json({ error: 'Too many tries. Try again later.' }); h.push(now); gwHits.set(ip, h);
+    const today = ctYmd(new Date()), g = ((await kget(GW_KEY, [])) || []).filter(x => !x.hidden && x.start <= today && x.end >= today).sort((a, c) => c.start.localeCompare(a.start))[0];
+    if (!g) return res.status(400).json({ error: 'This giveaway has ended.' });
+    const first = clean(b.first, 40), phone = gwPhone(b.phone); if (!first || !phone) return res.status(400).json({ error: 'Add your first name and a 10-digit phone number.' });
+    const E = (await kget(GWE_KEY, [])) || [], ex = E.find(e => e.gid === g.id && e.phone === phone);
+    const row = { gid: g.id, at: ex ? ex.at : now, first, last: clean(b.last, 40), phone, email: clean(b.email, 120), ref: clean(b.ref, 80), budget: clean(b.budget, 40), optin: !!b.optin };
+    if (ex) Object.assign(ex, row); else E.push(row);
+    await kset(GWE_KEY, E); res.json({ ok: true, again: !!ex });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 // Small saved lists edited in the dashboard: content plan, ad checklist, goal game plan, after-sale upsells, open house plans.
 const STORE_KEYS = ['content', 'adChecks', 'gamePlan', 'upsellAdds', 'dream', 'ppl', 'slots', 'shots', 'fitTexted'];
 app.post('/api/store/:k', async (req, res) => {
