@@ -138,18 +138,18 @@
     if (!m || !r) { if (++tries < 40) setTimeout(move, 250); return; }
     if (!m.classList.contains('bc-moved')) { r.parentNode.insertBefore(m, r.nextSibling); m.classList.add('bc-moved'); }
   })();
-  // The page's own listener smooth-scrolls when the form changes steps. Capture listeners run first, so flag it here
-  // and turn that one smooth scroll into an instant jump.
-  var flag = 0;
-  addEventListener('message', function(e){ if (e.data && e.data.bcShowTop) flag = Date.now(); }, true);
-  var orig = window.scrollTo.bind(window);
+  // When the form moves to its next step, jump straight to the top of the form (no animation). We do the jump
+  // ourselves, a moment later so it lands after iPhone finishes its own scrolling, and skip the page's smooth scroll.
+  var flag = 0, orig = window.scrollTo.bind(window);
+  function jump(){
+    var f = document.getElementById('bcShowFrame'); if (!f) return;
+    var h = document.documentElement, was = h.style.scrollBehavior; h.style.scrollBehavior = 'auto';   // the site's CSS makes every scroll smooth
+    orig(0, Math.max(0, f.getBoundingClientRect().top + window.pageYOffset - 100)); h.style.scrollBehavior = was;
+  }
+  addEventListener('message', function(e){ if (e.data && e.data.bcShowTop) { flag = Date.now(); jump(); setTimeout(jump, 60); setTimeout(jump, 250); } }, true);
   window.scrollTo = function(a, b){
-    // On iPhone the page's listener can run before ours, so also treat "Continue was tapped inside the form" (focus is in it) as the signal.
     var inForm = document.activeElement && document.activeElement.id === 'bcShowFrame';
-    if (a && typeof a === 'object' && a.behavior === 'smooth' && (inForm || Date.now() - flag < 300)) {
-      var h = document.documentElement, was = h.style.scrollBehavior; h.style.scrollBehavior = 'auto';   // the site's CSS makes every scroll smooth
-      var r = orig(Object.assign({}, a, { behavior: 'auto' }), b); h.style.scrollBehavior = was; return r;
-    }
+    if (a && typeof a === 'object' && a.behavior === 'smooth' && (inForm || Date.now() - flag < 400)) return;   // the page's own smooth scroll: skip it
     return orig(a, b);
   };
 })();
