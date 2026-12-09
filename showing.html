@@ -107,6 +107,13 @@ function step1(msg){
     <button class="btn" ${ST.min === null ? 'disabled' : ''} onclick="step2()">Continue →</button>${STOP}</div>`;
 }
 function save(){ ['first', 'last', 'phone'].forEach(k => { if ($('f_' + k)) ST[k] = $('f_' + k).value; }); }
+// Phone box formats as they type: (314) 555-0123. Autofill with +1 works too.
+const fmtPhone = v => { let d = String(v || '').replace(/\D/g, ''); if (d.length === 11 && d[0] === '1') d = d.slice(1); d = d.slice(0, 10);
+  return d.length < 4 ? (d.length ? '(' + d : '') : d.length < 7 ? `(${d.slice(0, 3)}) ${d.slice(3)}` : `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`; };
+document.addEventListener('input', e => { if (e.target.id !== 'f_phone') return; const t = e.target, del = e.inputType && e.inputType.startsWith('delete');
+  const digits = t.value.replace(/\D/g, ''); let f = fmtPhone(t.value);
+  if (del && /[()\s-]$/.test(f) && digits.length) f = f.replace(/[()\s-]+$/, '');   // backspacing past ") " or "-" doesn't get stuck
+  t.value = f; });
 function step2(err){
   steps(2); const day = D.days.find(d => d.date === ST.date), slot = day && day.slots.find(s => s.min === ST.min);
   const pills = (k, list) => `<div class="pills">${list.map(v => `<button type="button" class="pill${ST[k] === v ? ' on' : ''}" onclick="pickPill(this,'${k}')" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div>`;
