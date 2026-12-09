@@ -157,10 +157,12 @@
 // Meet Billy video (Visit page): show the video's thumbnail + a play button right away instead of a heavy YouTube
 // player that sits black on phones while it loads. Tapping it swaps in the real player.
 (function(){
+  // Newer cut of a video than the one embedded in Squarespace: old id -> new id (no need to edit the Squarespace block).
+  var VID = { hnSqFK4Rd_Y: 'PB91efq__X4' };   // Meet Billy, updated 12/9
   function go(){
     document.querySelectorAll('.bcx-vid-frame iframe[src*="youtube.com/embed/"]').forEach(function(f){
       var m = f.src.match(/embed\/([\w-]{6,})/); if (!m) return;
-      var id = m[1], w = f.offsetWidth, h = f.offsetHeight, cs = getComputedStyle(f), b = document.createElement('button');
+      var id = VID[m[1]] || m[1], w = f.offsetWidth, h = f.offsetHeight, cs = getComputedStyle(f), b = document.createElement('button');
       b.type = 'button'; b.setAttribute('aria-label', 'Play: ' + (f.title || 'video'));
       b.style.cssText = 'position:relative;display:block;width:100%;border:0;padding:0;margin:0;cursor:pointer;background:#2b1d16 url(https://i.ytimg.com/vi/' + id + '/maxresdefault.jpg) center/cover no-repeat;border-radius:' + cs.borderRadius + ';aspect-ratio:' + (w && h ? w + '/' + h : '9/16');
       b.innerHTML = '<span style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:72px;height:72px;border-radius:50%;background:rgba(176,82,76,.95);box-shadow:0 6px 20px rgba(0,0,0,.35)"><span style="position:absolute;left:28px;top:21px;border-left:22px solid #fff;border-top:15px solid transparent;border-bottom:15px solid transparent"></span></span>';
