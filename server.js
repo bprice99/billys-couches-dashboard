@@ -4748,11 +4748,17 @@ app.get('/api/daily', async (req, res) => {
       const red = (g.unavail || []).filter(([st, en, t]) => new RegExp('\\b' + p.name + '\\b', 'i').test(t || '') && ctYmd(new Date(st)) <= date && ctYmd(new Date(en)) >= date).map(([st, en]) => [Date.parse(st), Date.parse(en)]);
       return { name: p.name, conf, free: conf ? avFree(a, date) : [], red }; });
     const jobs = b.jobs.map(j => ({ kind: j.kind, label: DP_LABEL[j.kind] || j.kind, start: j.start, end: j.end, time: jbTime(j.start), count: j.count, note: j.note || '', names: [...new Set(j.people.map(x => x.name).filter(Boolean))] }));
+    // Everything else on the calendar that day (truckloads, unit swaps, warehouse work...), so nothing gets left off the plan.
+    (g.other || []).filter(([st, en, , allDay]) => allDay ? ctYmd(new Date(st)) <= date && ctYmd(new Date(Date.parse(en) - 1)) >= date : ctYmd(new Date(st)) === date).forEach(([st, en, title, allDay]) => {
+      const t = String(title || '').trim(), kind = /truck|pallet/i.test(t) ? 'truck' : /swap|refill/i.test(t) ? 'refill' : 'cal';
+      jobs.push({ kind, cal: true, label: t, start: allDay ? Date.parse(date + 'T08:00:00-06:00') : Date.parse(st), end: Date.parse(en), time: allDay ? 'all day' : jbTime(Date.parse(st)), count: 1, note: '', names: [] });
+    });
+    jobs.sort((x, y) => x.start - y.start);
     const d = new Date(date + 'T12:00:00Z'), day = d.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }), mine = {};
     jobs.forEach(j => j.names.forEach(n => (mine[n] = mine[n] || []).push(j)));
     const lines = Object.entries(mine).map(([n, js]) => [js[0].start, `${n}: ` + js.sort((x, y) => x.start - y.start).map(j => `${j.time} ${j.label}`).join(', then ')]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
-    const notes = jobs.filter(j => j.note && j.kind !== 'refill').map(j => `📝 ${j.note}`);
-    const draft = [`📋 ${day} ${d.getUTCMonth() + 1}/${d.getUTCDate()}`, '', ...(lines.length ? lines : ['(names and times here)']), ...(notes.length ? ['', ...notes] : []),
+    const notes = jobs.filter(j => j.note && j.kind !== 'refill').map(j => `📝 ${j.note}`), open = jobs.filter(j => j.cal).map(j => `Who: ${j.time} ${j.label}`);
+    const draft = [`📋 ${day} ${d.getUTCMonth() + 1}/${d.getUTCDate()}`, '', ...(lines.length || open.length ? [...lines, ...open] : ['(names and times here)']), ...(notes.length ? ['', ...notes] : []),
       ...(jobs.some(j => j.kind === 'refill') ? ['', `Swap-out photos are on the calendar. Refill checklist: ${PUBLIC_BASE.replace(/^https?:\/\//, '')}/sop/refill`] : [])].join('\n');
     res.json({ ok: true, date, day, jobs, people, plan: (s.plans || {})[date] || null, draft });
   } catch (e) { res.status(500).json({ error: e.message }); }
@@ -5246,7 +5252,7 @@ app.post('/public/showing', async (req, res) => {
     Object.keys(s.book).forEach(k => { if (s.book[k].start < Date.now() - 45 * 864e5) delete s.book[k]; });
     await kset(SHF_KEY, s); refreshGoogle().catch(() => {});
     const when = `${shfDay(date)} at ${slot.label}`;
-    sendText(phone, `Hi ${first}! You're booked to see couches ${when} at our showroom, 126 E Orleans St, Pacific. Can't make it? Text Billy at (314) 899-7503. - Billy's Couches`).catch(() => {});
+    sendText(phone, `Hi ${first}! You're booked to see couches ${when} at our showroom, 126 E Orleans St, Pacific. - Billy's Couches`).catch(() => {});
     pushAll(isBn ? '✨ New BRAND NEW showing' : 'New showing', `${name} · ${when}${couch ? ' · ' + couch.title : ''}${utm.src === 'new' ? ' · from the Brand New page' : ''}`, '/?tab=sched', 'showing').catch(() => {});   // HQ app notification only, no text
     res.json({ ok: true, when, first, couch: couch ? couch.title : '' });
   } catch (e) { console.log('Showing booking failed', e.message); res.status(500).json({ error: 'Could not book that time. Text Billy at (314) 899-7503.' }); }
