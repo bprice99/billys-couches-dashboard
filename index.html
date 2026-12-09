@@ -358,6 +358,7 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
     <a class="nav" data-tab="content">Content Plan</a>
     <a class="nav" data-tab="fit">Will It Fit<span class="obadge" id="nb-fit" hidden></span></a>
     <a class="nav" data-tab="openhouse">Open Houses</a>
+    <a class="nav" data-tab="giveaways">Giveaways</a>
     <a class="nav" href="/coach" style="margin-top:10px;border-top:1px solid rgba(255,255,255,.12);border-radius:0;padding-top:14px">Coaching &rarr;</a>
     <div class="foot"><span id="synced">Loading...</span><br><a href="#" id="pushBtn">🔔 Notifications</a> &middot; <a href="/security">Security</a> &middot; <a href="/logout">Log out</a></div>
   </nav>
@@ -547,6 +548,8 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
         <p class="empty" style="font-size:12.5px;margin-top:10px">Conversion = sales ÷ walk-ins. "Sales Log that day" is every order-app sale on that date, as a check on the count.</p></div>
       <div class="card" style="margin-top:16px"><h2 id="ohCheckTitle">Promo checklist</h2><div id="ohChecks"></div></div>
     </section>
+
+    <section id="tab-giveaways" hidden><div id="gwBody"><p class="empty">Loading…</p></div></section>
 
     <!-- COMPETITOR ADS -->
     <section id="tab-ads" hidden>
@@ -2036,6 +2039,76 @@ function renderSources(){
   renderWhy();
 }
 
+// ---------- Giveaways (1-3 a year): launch one with dates, entries by day, runner-up sales matched by phone, did it pay off ----------
+let GW = null;
+const GW_CHECKS = ['Giveaway page + popup live', 'Ad running', 'Runner-up text + email written and ready', 'Check the TextMagic sending limit',
+  'Pick the winners the morning after it ends', 'Film yourself calling or FaceTiming both winners (content)', 'Send the runner-up credit texts + email', 'Reminder text 3 days before the credit expires'];
+async function renderGiveaways(force){
+  const el = $('gwBody'); if (!el) return;
+  if (force || !GW) { try { GW = (await (await fetch('/api/giveaways', { cache: 'no-store' })).json()).list || []; } catch (e) { el.innerHTML = '<p class="empty">Could not load giveaways.</p>'; return; } }
+  const launch = `<button class="btn p" data-gwedit="">🎁 Launch giveaway</button>`;
+  if (!GW.length) { el.innerHTML = `<div class="card" style="text-align:center;padding:32px 18px"><div style="font-size:34px">🎁</div><h2 style="margin:8px 0 6px">No giveaways yet</h2><p class="empty" style="margin:0 0 16px">Set the start and end dates and it starts collecting entries and tracking runner-up sales.</p>${launch}</div>`; return; }
+  const list = GW.slice().sort((a, b) => b.start.localeCompare(a.start)), g = list[0], today = todayStr();
+  const md = d => d ? (+d.slice(5, 7)) + '/' + (+d.slice(8, 10)) : '–', dt = d => new Date(d + 'T12:00:00');
+  const days = []; for (let d = dt(g.start); d <= dt(g.end); d = addDays(d, 1)) days.push(ymd(d));
+  const live = today >= g.start && today <= g.end, done = today > g.end, dayN = live ? days.indexOf(today) + 1 : 0;
+  // Gross profit is estimated with your gross margin over the last 90 days (the Sales Log has no couch cost).
+  let margin = 0.45; try { const A = period({ from: addDays(new Date(), -90), to: new Date() }); if (A.gross > 0) margin = Math.max(0, A.gp / A.gross); } catch (e) {}
+  const stat = x => { const rev = x.sales.reduce((a, s) => a + s.rev, 0), gp = rev * margin; return { rev, gp, net: gp - (x.prizeCost || 0) - (x.adSpend || 0) }; };
+  const S = stat(g), max = Math.max(1, ...days.map(d => g.byDay[d] || 0));
+  const steps = [['Launch ' + md(g.start), today >= g.start], ['Ends ' + md(g.end), done], ['Winners + runner-up texts ' + md(ymd(addDays(dt(g.end), 1))), done],
+    ...(g.creditEnds ? [['Reminder ' + md(ymd(addDays(dt(g.creditEnds), -3))), today >= ymd(addDays(dt(g.creditEnds), -3))], ['Credit expires ' + md(g.creditEnds), today > g.creditEnds]] : [])];
+  const k = (v, l, c) => `<div style="background:var(--bg);border-radius:10px;padding:10px"><b style="display:block;font-size:22px;${c ? 'color:' + c : ''}">${v}</b><span style="font-size:12px;color:var(--muted)">${l}</span></div>`;
+  const row = (l, v, c) => `<div style="display:flex;justify-content:space-between;font-size:13.5px;padding:7px 0;border-top:1px solid var(--line)"><span>${l}</span><b${c ? ` style="color:${c}"` : ''}>${v}</b></div>`;
+  const bud = Object.entries(g.budget || {}).sort((a, b) => b[1] - a[1]);
+  el.innerHTML = `<div style="display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:12px"><div style="flex:1;min-width:220px"><h2 style="margin:0 0 4px;font-size:20px">${esc(g.name)}</h2>
+      <div style="font-size:13px;color:var(--muted)">${md(g.start)} → ${md(g.end)} · ${g.winners} winner${g.winners > 1 ? 's' : ''}${g.prize ? ' × ' + money(g.prize) + ' store credit' : ''}${g.credit ? ` · Runner-up: ${money(g.credit)} credit${g.creditEnds ? ', good through ' + md(g.creditEnds) : ''}` : ''}</div></div>
+      <button class="btn sm" data-gwedit="${esc(g.id)}">Edit</button>${launch.replace('btn p', 'btn sm p')}</div>
+    <div class="card" style="margin-bottom:14px"><h2 style="display:flex;justify-content:space-between">Timeline <span class="pill" style="font-size:11px;${live ? 'background:#e3f1e8;color:var(--green)' : ''}">${live ? `Live · day ${dayN} of ${days.length}` : done ? 'Ended' : 'Starts ' + md(g.start)}</span></h2>
+      <div style="display:flex;flex-wrap:wrap">${steps.map(([t, on]) => `<div style="flex:1;min-width:90px;text-align:center;font-size:12px;border-top:4px solid ${on ? 'var(--red)' : 'var(--cream,#efe9e2)'};padding-top:6px;color:${on ? 'var(--text)' : 'var(--muted)'};font-weight:${on ? 700 : 400}">${t}</div>`).join('')}</div></div>
+    <div class="card" style="margin-bottom:14px"><h2>Entries</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">${k(g.entries, 'entries')}${k(g.entries ? Math.round(g.referred / g.entries * 100) + '%' : '–', 'came from a referral')}${k(g.adSpend && g.entries ? money(g.adSpend / g.entries) : '–', 'ad cost per entry')}</div>
+      <div style="display:flex;gap:6px;align-items:flex-end;height:90px;margin:14px 0 22px">${days.map(d => `<div style="flex:1;position:relative;height:${Math.max(3, (g.byDay[d] || 0) / max * 100)}%;background:${g.byDay[d] ? 'var(--red)' : 'var(--line)'};border-radius:4px 4px 0 0"><i style="position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:11px;color:var(--muted);font-style:normal">${md(d)}</i>${g.byDay[d] ? `<i style="position:absolute;top:-16px;left:0;right:0;text-align:center;font-size:11px;font-style:normal">${g.byDay[d]}</i>` : ''}</div>`).join('')}</div>
+      ${bud.length ? `<div style="font-size:12.5px;color:var(--muted)">Budget: ${bud.map(([b, n]) => esc(b) + ' ' + n).join(' · ')}</div>` : ''}</div>
+    <div class="grid2" style="margin-top:0">
+      <div class="card"><h2>Runner-up sales</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${k(g.sales.length, 'sales from entrants', 'var(--green)')}${k(g.sales.filter(x => x.credit).length, 'used the ' + (g.credit ? money(g.credit) : '') + ' credit')}</div>
+        ${g.sales.length ? `<div style="margin-top:10px">${g.sales.map(x => row(md(x.date) + ' · ' + esc(x.name || 'Customer') + (x.credit ? ' · credit' : ''), money(x.rev))).join('')}</div>` : ''}
+        <p class="empty" style="font-size:12px;margin:10px 0 0">Matched automatically: any Sales Log order from an entrant's phone number, or one with the runner-up credit as its discount.</p></div>
+      <div class="card"><h2>Did it pay off?</h2>${row('Revenue from entrants', money(S.rev))}${row('Gross profit (est. ' + Math.round(margin * 100) + '% margin)', money(S.gp))}
+        ${row('Prizes at cost', g.prizeCost ? '−' + money(g.prizeCost) : 'add in Edit', g.prizeCost ? 'var(--red)' : '')}${row('Ad spend', g.adSpend ? '−' + money(g.adSpend) : 'add in Edit', g.adSpend ? 'var(--red)' : '')}
+        ${row('<b>Net</b>', (S.net >= 0 ? '+' : '−') + money(Math.abs(S.net)), S.net >= 0 ? 'var(--green)' : 'var(--red)')}</div></div>
+    <div class="card" style="margin-top:14px"><h2>Checklist <small>${GW_CHECKS.filter((_, i) => (g.checks || {})['c' + i]).length} of ${GW_CHECKS.length}</small></h2>
+      ${GW_CHECKS.map((t, i) => `<label class="chk"><input type="checkbox" data-gwchk="${esc(g.id)}:c${i}" ${(g.checks || {})['c' + i] ? 'checked' : ''}> ${esc(t)}</label>`).join('')}</div>
+    ${list.length > 1 ? `<div class="card" style="margin-top:14px"><h2>Past giveaways</h2><div style="overflow-x:auto"><table><tr><th>Giveaway</th><th>Dates</th><th class="n">Entries</th><th class="n">Sales</th><th class="n">Net (est.)</th></tr>
+      ${list.slice(1).map(x => { const t = stat(x); return `<tr><td>${esc(x.name)}</td><td>${md(x.start)}–${md(x.end)}/${x.end.slice(0, 4)}</td><td class="n">${x.entries}</td><td class="n">${x.sales.length}</td><td class="n" style="color:${t.net >= 0 ? 'var(--green)' : 'var(--red)'}">${(t.net >= 0 ? '+' : '−') + money(Math.abs(t.net))}</td></tr>`; }).join('')}</table></div></div>` : ''}`;
+}
+function gwForm(g){
+  g = g || {}; const f = (l, n, v, t, ph) => `<label>${l}<input name="${n}" type="${t || 'text'}" value="${esc(v ?? '')}" placeholder="${esc(ph || '')}"${t === 'number' ? ' inputmode="decimal" step="any" min="0"' : ''}></label>`;
+  document.body.insertAdjacentHTML('beforeend', `<div class="mask on" id="m-gw"><form class="modal" id="gwForm" style="max-width:480px"><button type="button" class="xbtn" data-gwclose aria-label="Close">&times;</button>
+    <h3>${g.id ? 'Edit giveaway' : 'Launch a giveaway'}</h3>
+    ${f('Name', 'name', g.name, 'text', '$3,000 Couch Giveaway')}
+    <div class="two">${f('Start date', 'start', g.start, 'date')}${f('End date', 'end', g.end, 'date')}</div>
+    <div class="two">${f('Winners', 'winners', g.winners || 2, 'number')}${f('Store credit per winner', 'prize', g.prize, 'number', '1500')}</div>
+    <div class="two">${f('Runner-up credit', 'credit', g.credit, 'number', '250')}${f('Runner-up credit expires', 'creditEnds', g.creditEnds, 'date')}</div>
+    <div class="two">${f('Prizes at your cost', 'prizeCost', g.prizeCost, 'number', '1800')}${f('Ad spend', 'adSpend', g.adSpend, 'number', '300')}</div>
+    <p class="empty" style="font-size:12.5px;margin:-4px 0 12px">Cost and ad spend can be added later. Entries go to whichever giveaway is running that day.</p>
+    <button class="btn p" style="width:100%">${g.id ? 'Save' : '🎁 Launch giveaway'}</button></form></div>`);
+  $('gwForm').dataset.id = g.id || '';
+}
+document.addEventListener('click', e => {
+  const ed = e.target.closest('[data-gwedit]'); if (ed) { gwForm((GW || []).find(x => x.id === ed.dataset.gwedit)); return; }
+  const m = $('m-gw'); if (m && (e.target === m || e.target.closest('[data-gwclose]'))) m.remove();
+});
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'gwForm') return; e.preventDefault();
+  const b = Object.fromEntries(new FormData(e.target)); b.id = e.target.dataset.id;
+  try { await post('/api/giveaway', b); $('m-gw').remove(); toast(b.id ? 'Saved' : 'Giveaway launched'); renderGiveaways(true); } catch (err) { toast(err.message); }
+});
+document.addEventListener('change', async e => {
+  const t = e.target; if (!t.dataset || !t.dataset.gwchk) return;
+  const [id, idx] = t.dataset.gwchk.split(':'), g = (GW || []).find(x => x.id === id);
+  try { const j = await post('/api/giveaway/check', { id, idx, on: t.checked }); if (g) g.checks = j.checks; renderGiveaways(); } catch (err) { toast(err.message); t.checked = !t.checked; }
+});
 // ---------- open houses ----------
 // One checklist, no recurring section. Checks are saved as 'b0', 'b1'... (older open houses used plain numbers for the old 23-item list).
 const PROMO = ['Put open house date and time in all bios', 'Edit announcement bar on website', 'Edit & enable open house page on website',
@@ -2618,7 +2691,7 @@ document.getElementById('adPull').addEventListener('click', async () => {
 
 // ---------- shell ----------
 window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.jbH) { const f = document.getElementById('jbFrame'); if (f) f.style.height = Math.max(400, e.data.jbH + 10) + 'px'; } });
-const TITLES = { hiring: 'Hiring', sops: 'SOPs', weekly: 'Weekly Cash', sales: 'Sales Tracker', goals: 'Goals', sources: 'Sales & Sourcing', upsells: 'Upsells', showings: 'Showing Tracker', openhouse: 'Open Houses', meta: 'Ad Performance', ads: 'Ad Library', bstock: 'B-Stock', payroll: 'Team', cash: 'Buying Power', ppl: 'Personal P&L', offers: 'Couch Offers', content: 'Content', thanks: 'Thank You Cards', drops: 'Drops', sched: 'Scheduling', cuts: 'Price Cuts', fit: 'Will It Fit' };
+const TITLES = { hiring: 'Hiring', sops: 'SOPs', weekly: 'Weekly Cash', sales: 'Sales Tracker', goals: 'Goals', sources: 'Sales & Sourcing', upsells: 'Upsells', showings: 'Showing Tracker', openhouse: 'Open Houses', giveaways: 'Giveaways', meta: 'Ad Performance', ads: 'Ad Library', bstock: 'B-Stock', payroll: 'Team', cash: 'Buying Power', ppl: 'Personal P&L', offers: 'Couch Offers', content: 'Content', thanks: 'Thank You Cards', drops: 'Drops', sched: 'Scheduling', cuts: 'Price Cuts', fit: 'Will It Fit' };
 DEFAULT_KIND.content = 'week'; DEFAULT_KIND.sources = 'month'; DEFAULT_KIND.upsells = 'month'; DEFAULT_KIND.goals = 'month'; DEFAULT_KIND.openhouse = 'all'; DEFAULT_KIND.ads = 'all';
 function syncRangeBar(){
   const R = getR(tab);
@@ -2771,8 +2844,8 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-pply
 function render(){
   if (!RAW) return;
   syncRangeBar();
-  $('monNav').hidden = tab === 'ads' || tab === 'offers' || tab === 'thanks' || tab === 'drops' || tab === 'cuts' || tab === 'ppl' || tab === 'cash' || tab === 'sched' || tab === 'content' || tab === 'fit' || tab === 'sops' || tab === 'hiring';
-  ({ fit: renderFit, cuts: renderCuts, sales: renderSales, goals: renderGoals, upsells: renderUpsells, sources: renderSources, showings: renderShowings, openhouse: renderOpenHouse, meta: renderMeta, ads: renderAds, bstock: renderBstock, payroll: renderPayroll, cash: renderCash, hiring: renderHiring, sops: renderSops, ppl: renderPpl, offers: renderOffers, content: renderContent, thanks: renderThanks, drops: renderDrops, sched: renderSched, weekly: renderWeekly })[tab]();
+  $('monNav').hidden = tab === 'ads' || tab === 'offers' || tab === 'thanks' || tab === 'drops' || tab === 'cuts' || tab === 'ppl' || tab === 'cash' || tab === 'sched' || tab === 'content' || tab === 'fit' || tab === 'sops' || tab === 'hiring' || tab === 'giveaways';
+  ({ fit: renderFit, cuts: renderCuts, sales: renderSales, goals: renderGoals, upsells: renderUpsells, sources: renderSources, showings: renderShowings, openhouse: renderOpenHouse, giveaways: renderGiveaways, meta: renderMeta, ads: renderAds, bstock: renderBstock, payroll: renderPayroll, cash: renderCash, hiring: renderHiring, sops: renderSops, ppl: renderPpl, offers: renderOffers, content: renderContent, thanks: renderThanks, drops: renderDrops, sched: renderSched, weekly: renderWeekly })[tab]();
 }
 // ---------- Will It Fit (sizing tool leads + usage) ----------
 let FIT = null, FITF = 'all';
@@ -2881,8 +2954,8 @@ $('payBtn').onclick = async () => {
 };
 document.querySelectorAll('.nav[data-tab]').forEach(n => n.onclick = () => setTab(n.dataset.tab));
 // ---------- Phone navigation: bottom bar (4 tabs + More) and a More sheet with every other tab ----------
-const MB_ICON = { sales: '\u{1F4B0}', showings: '\u{1F6CB}\u{FE0F}', fit: '\u{1F4CF}', drops: '\u{1F4E6}', content: '\u{1F3AC}', ppl: '\u{1F464}', openhouse: '\u{1F3E0}', cash: '\u{1F4B5}', goals: '\u{1F3AF}', payroll: '\u{1F9FE}', bstock: '\u{1F69A}', cuts: '✂\u{FE0F}', offers: '\u{1F91D}', sched: '\u{1F4C5}', upsells: '➕', sources: '\u{1F4CA}', thanks: '\u{1F48C}', meta: '\u{1F4C8}', ads: '\u{1F5BC}\u{FE0F}' };
-const MB_SHORT = { sales: 'Sales', showings: 'Showings', fit: 'Will It Fit', drops: 'Drops', content: 'Content', ppl: 'Personal', openhouse: 'Open House', cash: 'Buying Power', payroll: 'Team', sched: 'Scheduling', offers: 'Offers', cuts: 'Price Cuts', sources: 'Sourcing', thanks: 'Thank Yous', meta: 'Ads', ads: 'Ad Library' };
+const MB_ICON = { sales: '\u{1F4B0}', showings: '\u{1F6CB}\u{FE0F}', fit: '\u{1F4CF}', drops: '\u{1F4E6}', content: '\u{1F3AC}', ppl: '\u{1F464}', openhouse: '\u{1F3E0}', giveaways: '\u{1F381}', cash: '\u{1F4B5}', goals: '\u{1F3AF}', payroll: '\u{1F9FE}', bstock: '\u{1F69A}', cuts: '✂\u{FE0F}', offers: '\u{1F91D}', sched: '\u{1F4C5}', upsells: '➕', sources: '\u{1F4CA}', thanks: '\u{1F48C}', meta: '\u{1F4C8}', ads: '\u{1F5BC}\u{FE0F}' };
+const MB_SHORT = { sales: 'Sales', showings: 'Showings', fit: 'Will It Fit', drops: 'Drops', content: 'Content', ppl: 'Personal', openhouse: 'Open House', giveaways: 'Giveaways', cash: 'Buying Power', payroll: 'Team', sched: 'Scheduling', offers: 'Offers', cuts: 'Price Cuts', sources: 'Sourcing', thanks: 'Thank Yous', meta: 'Ads', ads: 'Ad Library' };
 // Live directly under <body> so iPhone keeps them pinned to the bottom while scrolling.
 document.body.append($('msheet'), $('mbar'));
 const MB_ALL = [...document.querySelectorAll('.side .nav[data-tab]')].map(n => n.dataset.tab);
