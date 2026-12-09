@@ -719,6 +719,7 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
   <div class="two"><label>Free Checking ··5908<span class="mwrap"><input type="text" inputmode="decimal" autocomplete="off" data-money name="personal5908"></span><span class="mlast" data-last="personal5908"></span></label><label>Stocks<span class="mwrap"><input type="text" inputmode="decimal" autocomplete="off" data-money name="stocks"></span><span class="mlast" data-last="stocks"></span></label></div>
   <div class="two"><label>Marcus ··6620 Travel<span class="mwrap"><input type="text" inputmode="decimal" autocomplete="off" data-money name="marcus6620"></span><span class="mlast" data-last="marcus6620"></span></label><label>Marcus ··6569 Online<span class="mwrap"><input type="text" inputmode="decimal" autocomplete="off" data-money name="marcus6569"></span><span class="mlast" data-last="marcus6569"></span></label></div>
   <div class="two"><label>Capital One ··8760 owed<span class="mwrap"><input type="text" inputmode="decimal" autocomplete="off" data-money name="capone8760"></span><span class="mlast" data-last="capone8760"></span></label><label>Discover ··6166 owed<span class="mwrap"><input type="text" inputmode="decimal" autocomplete="off" data-money name="discover6166"></span><span class="mlast" data-last="discover6166"></span></label></div>
+  <div class="two"><label>Chase Sapphire ··7828 owed<span class="mwrap"><input type="text" inputmode="decimal" autocomplete="off" data-money name="sapphire7828"></span><span class="mlast" data-last="sapphire7828"></span></label><label>Southwest ··3676 owed<span class="mwrap"><input type="text" inputmode="decimal" autocomplete="off" data-money name="southwest3676"></span><span class="mlast" data-last="southwest3676"></span></label></div>
   <div class="acts"><button type="button" class="btn" data-close>Cancel</button><button class="btn p">Save</button></div>
 </form></div>
 <div class="mask" id="m-txset"><div class="modal" style="max-width:640px">
@@ -2213,7 +2214,7 @@ const HEALTH = [[15000, 'Strong', 'g', 'Over a month of expenses on hand after b
   [0, 'Tight', '', 'Positive, but under half a month of expenses after bills'], [-Infinity, 'Danger', 'd', 'Cards and bills are more than the cash on hand']];
 function cashCalc(s){
   const v = k => Number(s[k]) || 0;
-  const bizCards = v('ink2078') + v('ink1602') + v('amex91000'), persCards = v('capone8760') + v('discover6166');
+  const bizCards = v('ink2078') + v('ink1602') + v('amex91000'), persCards = v('capone8760') + v('discover6166') + v('sapphire7828') + v('southwest3676');
   const netBiz = v('checking9926') + v('safe') + v('stripe') + v('venmo') + v('snap') - bizCards;
   const afterBills = netBiz - (s.bills == null || s.bills === '' ? 3000 : v('bills'));
   const netPers = v('personal5908') + v('marcus6620') + v('marcus6569') - persCards;
@@ -2516,11 +2517,11 @@ function renderPplCash(){
   const el = $('pplCash'); if (!el) return;
   if (!CASH) { fetch('/api/cash', { cache: 'no-store' }).then(r => r.json()).then(d => { if (!d.error) { CASH = d; renderPplCash(); } }).catch(() => {}); return; }
   const s = CASH.snaps.slice().sort((a, b) => a.date.localeCompare(b.date)).pop(); if (!s) { el.hidden = true; return; }
-  const v = k => Number(s[k]) || 0, cash = v('personal5908') + v('marcus6620') + v('marcus6569'), cards = v('capone8760') + v('discover6166');
+  const v = k => Number(s[k]) || 0, cash = v('personal5908') + v('marcus6620') + v('marcus6569'), cards = v('capone8760') + v('discover6166') + v('sapphire7828') + v('southwest3676');
   const row = (l, n, neg) => `<div class="row"><span>${l}</span><b style="${neg ? 'color:var(--bad)' : ''}">${neg ? '−' : ''}${money(n)}</b></div>`;
   el.hidden = false;
   el.innerHTML = `<h2>Personal accounts <small>as of ${toDate(s.date).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</small></h2><div class="grid2" style="margin-top:0"><div>
-    ${row('Free Checking ··5908', v('personal5908'))}${row('Marcus ··6620 (Travel)', v('marcus6620'))}${row('Marcus ··6569 (Online)', v('marcus6569'))}${row('Capital One ··8760', v('capone8760'), true)}${row('Discover ··6166', v('discover6166'), true)}</div><div>
+    ${row('Free Checking ··5908', v('personal5908'))}${row('Marcus ··6620 (Travel)', v('marcus6620'))}${row('Marcus ··6569 (Online)', v('marcus6569'))}${row('Capital One ··8760', v('capone8760'), true)}${row('Discover ··6166', v('discover6166'), true)}${row('Chase Sapphire ··7828', v('sapphire7828'), true)}${row('Southwest ··3676', v('southwest3676'), true)}</div><div>
     <div class="row"><span><b>Net personal</b></span><b>${money(cash - cards)}</b></div>${row('Stocks', v('stocks'))}<div class="row"><span><b>Net worth (cash + stocks)</b></span><b>${money(cash - cards + v('stocks'))}</b></div></div></div>`;
 }
 const fmtMoney = v => { const n = parseFloat(String(v).replace(/[^0-9.\-]/g, '')); return isNaN(n) ? '' : n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
@@ -2539,7 +2540,7 @@ function openCash(){
   if (cashDraft) { $('m-cash').classList.add('on'); return; }   // keep what you typed if you closed it by accident
   const m = $('m-cash'), f = m.querySelector('form').elements, last = CASH && CASH.snaps.length ? CASH.snaps.slice().sort((a, b) => a.date.localeCompare(b.date)).pop() : {};
   cashLast = last;
-  ['checking9926','taxReserve7229','profit0177','safe','venmo','ink2078','ink1602','amex91000','personal5908','marcus6620','marcus6569','capone8760','discover6166'].forEach(k => f[k].value = last[k] != null ? fmtMoney(last[k]) : '');
+  ['checking9926','taxReserve7229','profit0177','safe','venmo','ink2078','ink1602','amex91000','personal5908','marcus6620','marcus6569','capone8760','discover6166','sapphire7828','southwest3676'].forEach(k => f[k].value = last[k] != null ? fmtMoney(last[k]) : '');
   f.stocks.value = fmtMoney(last.stocks != null ? last.stocks : 40000); f.bills.value = fmtMoney(last.bills != null ? last.bills : 3000);
   f.date.value = todayStr(); f.stripe.value = ''; f.note.value = '';
   const sb = (CASH && CASH.stripe) || {};
@@ -2552,7 +2553,7 @@ function openCash(){
 // ---------- bank connections (Plaid) ----------
 let BANKS = null;
 const BANK_LABEL = { checking9926: 'Checking ··9926', taxReserve7229: 'Tax Reserve ··7229', profit0177: 'Profit / Emergency ··0177', personal5908: 'Free Checking ··5908', marcus6620: 'Marcus ··6620', marcus6569: 'Marcus ··6569',
-  ink2078: 'Ink ··2078', ink1602: 'Ink ··1602', amex91000: 'Amex ··91000', capone8760: 'Capital One ··8760', discover6166: 'Discover ··6166' };
+  ink2078: 'Ink ··2078', ink1602: 'Ink ··1602', amex91000: 'Amex ··91000', capone8760: 'Capital One ··8760', discover6166: 'Discover ··6166', sapphire7828: 'Chase Sapphire ··7828', southwest3676: 'Southwest ··3676' };
 async function loadBanks(fresh, live){
   try { const r = await fetch('/api/plaid/balances' + (live ? '?live=1' : fresh ? '?fresh=1' : ''), { cache: 'no-store' }); BANKS = await r.json(); }
   catch (e) { BANKS = { error: e.message, banks: [], fields: {} }; }
