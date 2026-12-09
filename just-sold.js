@@ -144,7 +144,12 @@
   addEventListener('message', function(e){ if (e.data && e.data.bcShowTop) flag = Date.now(); }, true);
   var orig = window.scrollTo.bind(window);
   window.scrollTo = function(a, b){
-    if (a && typeof a === 'object' && a.behavior === 'smooth' && Date.now() - flag < 300) a = Object.assign({}, a, { behavior: 'instant' });
+    // On iPhone the page's listener can run before ours, so also treat "Continue was tapped inside the form" (focus is in it) as the signal.
+    var inForm = document.activeElement && document.activeElement.id === 'bcShowFrame';
+    if (a && typeof a === 'object' && a.behavior === 'smooth' && (inForm || Date.now() - flag < 300)) {
+      var h = document.documentElement, was = h.style.scrollBehavior; h.style.scrollBehavior = 'auto';   // the site's CSS makes every scroll smooth
+      var r = orig(Object.assign({}, a, { behavior: 'auto' }), b); h.style.scrollBehavior = was; return r;
+    }
     return orig(a, b);
   };
 })();
