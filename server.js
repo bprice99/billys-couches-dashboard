@@ -974,7 +974,7 @@ async function stripeBalance(force) {
   return data;
 }
 const CASH_FIELDS = ['checking9926', 'taxReserve7229', 'safe', 'venmo', 'snap', 'ink2078', 'ink1602', 'amex91000',
-  'personal5908', 'marcus6620', 'marcus6569', 'capone8760', 'discover6166', 'stocks', 'bills', 'stripe', 'profit0177'];
+  'personal5908', 'marcus6620', 'marcus6569', 'capone8760', 'discover6166', 'stocks', 'bills', 'stripe', 'profit0177', 'sapphire7828', 'southwest3676'];
 // Balances from before the dashboard (imports.json "cash"), added once by date.
 async function getCash() {
   let snaps = await kget(KEYS.cash, []);
@@ -1232,7 +1232,7 @@ const PLAID = {
 };
 // Last 4 of each account -> the Daily Cash field it fills.
 const MASK_FIELD = { '9926': 'checking9926', '7229': 'taxReserve7229', '0177': 'profit0177', '5908': 'personal5908', '6620': 'marcus6620', '6569': 'marcus6569',
-  '2078': 'ink2078', '1602': 'ink1602', '1000': 'amex91000', '91000': 'amex91000', '8760': 'capone8760', '6166': 'discover6166' };
+  '2078': 'ink2078', '1602': 'ink1602', '1000': 'amex91000', '91000': 'amex91000', '8760': 'capone8760', '7828': 'sapphire7828', '3676': 'southwest3676', '6166': 'discover6166' };
 async function plaid(pathname, body) {
   if (!PLAID.ID || !PLAID.SECRET) throw new Error('Add PLAID_CLIENT_ID and PLAID_SECRET in Railway first.');
   const r = await fetch(`https://${PLAID.ENV}.plaid.com${pathname}`, {
