@@ -4749,8 +4749,9 @@ app.get('/api/daily', async (req, res) => {
       return { name: p.name, conf, free: conf ? avFree(a, date) : [], red }; });
     const jobs = b.jobs.map(j => ({ kind: j.kind, label: DP_LABEL[j.kind] || j.kind, start: j.start, end: j.end, time: jbTime(j.start), count: j.count, note: j.note || '', names: [...new Set(j.people.map(x => x.name).filter(Boolean))] }));
     // Everything else on the calendar that day (truckloads, unit swaps, warehouse work...), so nothing gets left off the plan.
-    (g.other || []).filter(([st, en, , allDay]) => allDay ? ctYmd(new Date(st)) <= date && ctYmd(new Date(Date.parse(en) - 1)) >= date : ctYmd(new Date(st)) === date).forEach(([st, en, title, allDay]) => {
-      const t = String(title || '').trim(), kind = /truck|pallet/i.test(t) ? 'truck' : /swap|refill/i.test(t) ? 'refill' : 'cal';
+    // (Swap Out & Refill events are skipped: HQ's swap-out tool already adds those as jobs.)
+    (g.other || []).filter(([st, en, title, allDay]) => !/swap out/i.test(title || '') && (allDay ? ctYmd(new Date(st)) <= date && ctYmd(new Date(Date.parse(en) - 1)) >= date : ctYmd(new Date(st)) === date)).forEach(([st, en, title, allDay]) => {
+      const t = String(title || '').trim(), kind = /truck|pallet/i.test(t) ? 'truck' : 'cal';
       jobs.push({ kind, cal: true, label: t, start: allDay ? Date.parse(date + 'T08:00:00-06:00') : Date.parse(st), end: Date.parse(en), time: allDay ? 'all day' : jbTime(Date.parse(st)), count: 1, note: '', names: [] });
     });
     jobs.sort((x, y) => x.start - y.start);
