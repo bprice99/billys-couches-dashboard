@@ -2191,7 +2191,8 @@ async function thumbOf(key, buf, w){
 }
 const dropPhotoUrl = ph => /^https?:/.test(ph) ? ph : `${PUBLIC_BASE}/public/dphoto/${ph}.jpg`;
 const getDrops = () => kget('bcd:drops', []);
-const setDrops = list => kset('bcd:drops', list);
+// While the Warehouse Overflow Sale runs, any couch that goes live gets the sale price too (old price kept in salePrev).
+const setDrops = list => { try { if (typeof ovfLive === 'function' && ovfLive()) { const now = Date.now(); list.forEach(d => { if ((d.status === 'live' || d.status === 'emailed') && !d.salePrev && d.price > 0 && !d.noSale) { d.salePrev = d.price; d.price = d.price - ovfOff(d.price); d.updatedAt = now; } }); } } catch (e) {} return kset('bcd:drops', list); };
 let dropsAt = 0;
 function cleanDrop(b, old) {
   const arr = (v, n) => (Array.isArray(v) ? v : String(v || '').split('\n')).map(x => clean(x, 160)).filter(Boolean).slice(0, n);
