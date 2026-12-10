@@ -342,6 +342,7 @@ window.bcLiveMore = liveMore;
       + '.bc-sb .ohm .tag{background:#c8463b;color:#fff;font-weight:800;font-size:11px;letter-spacing:.08em;padding:4px 8px;border-radius:4px}'
       + '.bc-sb .ohm u{text-decoration:none;border-bottom:1px solid rgba(255,255,255,.6)}.bc-sb .ohm .s{display:none}'
       + '.bc-sb.bc-hasoh .loc{opacity:.7}'
+      + '@media (max-width:359px){.bc-sb .ohm .s{display:none!important}}'
       + '@media (max-width:767px){.bc-sb.bc-hasoh .loc{display:none}.bc-sb .ohm .l{display:none}.bc-sb .ohm .s{display:inline}.bc-sb .ohm{gap:6px;font-size:12px}.bc-sb .ohm .tag{font-size:10px;padding:3px 6px}.bc-sb.bc-hasoh .bc-hc{font-size:12px;padding:5px 8px;gap:5px}.bc-sb.bc-hasoh .bc-sb-in{gap:6px;padding:7px 10px}}'
       + '@media (max-width:767px){.bc-sb-in{padding:7px 14px}.bc-show-in{grid-template-columns:1fr;padding:18px}.bc-show h2{font-size:25px}}';
     document.head.appendChild(s);
@@ -399,6 +400,25 @@ window.bcLiveMore = liveMore;
       + '<div><div class="r"><b>Walk-ins</b><span>Sat &amp; Sun · 11 AM – 3 PM</span></div><div class="r"><b>Appointments</b><span>Every day</span></div><div class="r"><b>Address</b><span>126 E Orleans St</span></div>' + BTNS + '</div></div>';
     return wire(c);
   }
+  // Warehouse Overflow Sale bar (12/10 - Sun 12/13 3 PM): sits right above the black status bar, with a live countdown.
+  var SALE_END = Date.parse('2026-12-13T15:00:00-06:00');
+  function saleBar(){
+    var sb = document.querySelector('.bc-sb'), have = document.querySelector('.bc-sale');
+    if (Date.now() >= SALE_END) { if (have) { have.remove(); window.dispatchEvent(new Event('resize')); } return; }
+    if (!sb || have) return;
+    if (!document.getElementById('bcSaleCss')) { var st = document.createElement('style'); st.id = 'bcSaleCss';
+      st.textContent = '.bc-sale,.bc-sale *{pointer-events:auto!important}.bc-sale{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;background:#f2c230;color:#1b1410!important;text-decoration:none!important;font:700 14px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;padding:9px 12px;text-align:center}'
+        + '.bc-sale b{font-weight:900;letter-spacing:.04em}.bc-sale .cd{background:#1b1410;color:#f2c230;border-radius:5px;padding:3px 7px;font-variant-numeric:tabular-nums;font-weight:800}.bc-sale u{text-decoration:none;border-bottom:1.5px solid #1b1410}'
+        + '@media (max-width:767px){.bc-sale{font-size:12.5px;gap:7px;padding:8px 10px;flex-wrap:nowrap;white-space:nowrap}.bc-sale .l{display:none}}';
+      document.head.appendChild(st); }
+    var a = document.createElement('a'); a.className = 'bc-sale'; a.href = '/currentinventory';
+    a.innerHTML = '<b><span class="l">WAREHOUSE </span>OVERFLOW SALE</b><span>Up to $400 off</span><span class="cd"></span><u class="l">Shop the sale &rarr;</u>';
+    sb.parentNode.insertBefore(a, sb); window.dispatchEvent(new Event('resize'));
+    var tick = function(){ var t = SALE_END - Date.now(), el = a.querySelector('.cd'); if (t <= 0) { a.remove(); window.dispatchEvent(new Event('resize')); return; }
+      var d = Math.floor(t / 864e5), h = Math.floor(t / 36e5) % 24, m = Math.floor(t / 6e4) % 60, x = Math.floor(t / 1e3) % 60, p = function(v){ return (v < 10 ? '0' : '') + v; };
+      el.innerHTML = '<span class="l">Ends in </span>' + (d ? d + 'd ' : '') + p(h) + ':' + p(m) + ':' + p(x); };
+    tick(); setInterval(tick, 1000);
+  }
   function render(){
     css();
     var header = document.querySelector('header#header, header.header, header'), added = false;
@@ -407,7 +427,7 @@ window.bcLiveMore = liveMore;
       if (oh && oh.parentNode) oh.parentNode.insertBefore(b, oh.nextSibling); else header.insertBefore(b, header.firstChild);
       added = true;
     }
-    mergeOH();
+    mergeOH(); saleBar();
     if (/^\/currentinventory/.test(location.pathname) && !document.querySelector('.bc-show')) {
       var first = document.querySelector('#sections > section, main section'), cw = first && (first.querySelector('.content-wrapper > .content') || first.querySelector('.content-wrapper'));
       if (cw) { cw.insertBefore(card(), cw.firstChild); added = true; }   // inside the first section, above its page content (no gap)
