@@ -1149,7 +1149,7 @@ const ctHour = () => Number(new Date().toLocaleString('en-US', { timeZone: 'Amer
 if (ADS.TOKEN) {
   setInterval(async () => {
     const s = await adsLoad();
-    if ((!s.lastRun || Date.now() - s.lastRun > 6.5 * 24 * 3600 * 1000) && ctHour() === ADS.HOUR_CT) adsRefresh().catch(e => console.error('Scheduled ads refresh failed:', e.message));
+    if ((!s.lastRun || Date.now() - s.lastRun > 2.5 * 24 * 3600 * 1000) && ctHour() === ADS.HOUR_CT) adsRefresh().catch(e => console.error('Scheduled ads refresh failed:', e.message));
   }, 10 * 60 * 1000);
 }
 app.get('/api/ads', async (req, res) => {
