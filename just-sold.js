@@ -298,6 +298,7 @@
     if (live && wknd && n.h < from) return { open: false, c: 'By appointment', t: 'By appointment · Walk-ins at ' + from + ' AM' };
     return { open: false, c: 'By appointment', t: n.date < LAUNCH ? 'By appointment · Walk-ins start Sun' : 'By appointment · Walk-ins Sat & Sun' };
   }
+  function st0(){ return state(); }
   function css(){
     if (document.getElementById('bcHoursCss')) return;
     var s = document.createElement('style'); s.id = 'bcHoursCss';
@@ -308,24 +309,37 @@
       + '.bc-show .bc-hc{color:#2b1d16!important;border-color:rgba(43,29,22,.25);background:#fff;font-size:14px;padding:8px 14px}.bc-show .bc-hd{left:0;right:auto}'
       + '.bc-hc b{font-size:9px;opacity:.7}.bc-dot{width:8px;height:8px;border-radius:50%;flex:none;background:#d99a2b;display:inline-block}.bc-on .bc-dot{background:#3fbf6b}'
       + '.bc-hd{display:none;position:absolute;right:0;top:calc(100% + 8px);width:260px;max-width:calc(100vw - 24px);background:#f6f0e8;border:1px solid #e2d8cb;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.2);padding:14px;z-index:99999;text-align:left;color:#2b1d16;font-size:13.5px;line-height:1.45}'
-      + '.bc-hw.open .bc-hd{display:block}.bc-hd .s{display:flex;align-items:center;gap:7px;font-weight:800;font-size:14.5px;margin-bottom:4px}.bc-hd .h{color:#6b5f57;margin-bottom:12px}'
-      + '.bc-btns{display:flex;gap:8px}.bc-btns a{flex:1;text-align:center;border-radius:8px;padding:11px 8px;font-weight:700;font-size:14px;text-decoration:none!important;border:1px solid #d6cabb;color:#2b1d16!important;background:#fff}.bc-btns a.p{background:#a3492e;border-color:#a3492e;color:#fff!important}'
+      + '.bc-hd.bc-pop{display:block;position:absolute;right:auto}.bc-hd .s{display:flex;align-items:center;gap:7px;font-weight:800;font-size:14.5px;margin-bottom:4px}.bc-hd .h{color:#6b5f57;margin-bottom:12px}'
+      + '.bch-btns{display:flex;gap:8px}.bch-btns a{flex:1;text-align:center;border-radius:8px;padding:11px 8px;font-weight:700;font-size:14px;text-decoration:none!important;border:1px solid #d6cabb;color:#2b1d16!important;background:#fff}.bch-btns a.p{background:#a3492e;border-color:#a3492e;color:#fff!important}'
       + '.bc-show{max-width:1100px;width:100%;box-sizing:border-box;margin:22px auto 24px;padding:0 4vw}.bc-show.bot{margin:48px auto}.bc-show-in{background:linear-gradient(rgba(243,236,227,.9),rgba(243,236,227,.82)),url(' + PHOTO + ') center/cover;border:1px solid #e6dccf;border-radius:16px;padding:22px;display:grid;grid-template-columns:1.1fr 1fr;gap:18px 28px;align-items:center;color:#2b1d16}'
       + '.bc-show .ey{color:#a3492e;font-weight:800;font-size:12px;letter-spacing:.1em}.bc-show h2{margin:4px 0 10px;font-size:30px;line-height:1.1;color:#2b1d16!important}.bc-show .st{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}'
-      + '.bc-show .r{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #e1d8cc;font-size:14.5px}.bc-show .r:first-child{border-top:1px solid #e1d8cc}.bc-show .r b{font-weight:700}.bc-show .bc-btns{margin-top:14px}'
+      + '.bc-show .r{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #e1d8cc;font-size:14.5px}.bc-show .r:first-child{border-top:1px solid #e1d8cc}.bc-show .r b{font-weight:700}.bc-show .bch-btns{margin-top:14px}'
       + '@media (max-width:767px){.bc-sb-in{padding:7px 14px}.bc-show-in{grid-template-columns:1fr;padding:18px}.bc-show h2{font-size:25px}}';
     document.head.appendChild(s);
   }
-  var BTNS = '<div class="bc-btns"><a class="p" href="' + MAPS + '" target="_blank" rel="noopener">Directions</a><a href="/visitshowroom">Book a time</a></div>';
+  var BTNS = '<div class="bch-btns"><a class="p" href="' + MAPS + '" target="_blank" rel="noopener">Directions</a><a href="/visitshowroom">Book a time</a></div>';
   var DROP = '<div class="bc-hw"><button type="button" class="bc-hc"><span class="bc-dot"></span><span class="c"></span><b>▾</b></button>'
     + '<div class="bc-hd"><div class="s"><span class="bc-dot"></span><span class="t"></span></div><div class="h">Walk-ins Sat &amp; Sun 11–3<br>By appointment every day<br>126 E Orleans St, Pacific</div>' + BTNS + '</div></div>';
+  // The dropdown opens in a layer on <body>, so the header on phones can't clip or hide it.
+  var pop = null, popFor = null;
+  function closePop(){ if (pop) { pop.remove(); pop = null; } if (popFor) popFor.classList.remove('open'); popFor = null; }
+  function openPop(w){
+    closePop(); popFor = w; w.classList.add('open');
+    pop = w.querySelector('.bc-hd').cloneNode(true); pop.className = 'bc-hd bc-pop' + (st0().open ? ' bc-on' : '');
+    pop.addEventListener('click', function(e){ e.stopPropagation(); });
+    document.body.appendChild(pop);
+    var r = w.querySelector('.bc-hc').getBoundingClientRect(), pw = pop.offsetWidth;
+    var left = w.closest('.bc-show') ? r.left : r.right - pw;
+    pop.style.top = (r.bottom + window.pageYOffset + 8) + 'px';
+    pop.style.left = Math.max(12, Math.min(left, window.innerWidth - pw - 12)) + 'px';
+  }
   function wire(root){
     root.querySelectorAll('.bc-hw').forEach(function(w){
-      w.querySelector('.bc-hc').addEventListener('click', function(e){ e.stopPropagation(); w.classList.toggle('open'); });
-      w.querySelector('.bc-hd').addEventListener('click', function(e){ e.stopPropagation(); });
+      w.querySelector('.bc-hc').addEventListener('click', function(e){ e.stopPropagation(); e.preventDefault(); if (popFor === w) closePop(); else openPop(w); });
     });
     return root;
   }
+  window.addEventListener('scroll', function(){ if (pop && popFor && popFor.closest('.bc-sb')) closePop(); }, { passive: true });
   function bar(){
     var b = document.createElement('div'); b.className = 'bc-sb';
     b.innerHTML = '<div class="bc-sb-in"><span class="loc">📍 Pacific, MO</span>' + DROP + '</div>';
@@ -337,7 +351,7 @@
       + '<div><div class="r"><b>Walk-ins</b><span>Sat &amp; Sun · 11 AM – 3 PM</span></div><div class="r"><b>Appointments</b><span>Every day</span></div><div class="r"><b>Address</b><span>126 E Orleans St</span></div>' + BTNS + '</div></div>';
     return wire(c);
   }
-  document.addEventListener('click', function(){ document.querySelectorAll('.bc-hw.open').forEach(function(w){ w.classList.remove('open'); }); });
+  document.addEventListener('click', closePop);
   function render(){
     css();
     var header = document.querySelector('header#header, header.header, header'), added = false;
