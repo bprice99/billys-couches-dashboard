@@ -308,7 +308,10 @@
       + '.bc-sb .loc{display:flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap}'
       + '.bc-hw{position:relative}.bc-hc{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(255,255,255,.28);background:transparent;color:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap;-webkit-text-fill-color:currentColor}.bc-sb .bc-hc{color:#fff!important}.bc-hc span{color:inherit!important}'
       + '.bc-show .bc-hc{color:#2b1d16!important;border-color:rgba(43,29,22,.25);background:#fff;font-size:14px;padding:8px 14px}.bc-show .bc-hd{left:0;right:auto}'
-      + '.bc-hc b{font-size:9px;opacity:.7}.bc-dot{width:8px;height:8px;border-radius:50%;flex:none;background:#d99a2b;display:inline-block}.bc-on .bc-dot{background:#3fbf6b}'
+      + '.bc-hc b{font-size:9px;opacity:.7}.bc-dot{width:8px;height:8px;border-radius:50%;flex:none;background:#e0483d;display:inline-block;animation:bcPulseR 1.6s ease-out infinite}.bc-on .bc-dot{background:#3fbf6b;animation-name:bcPulseG}'
+      + '@keyframes bcPulseR{0%{box-shadow:0 0 0 0 rgba(224,72,61,.6)}70%{box-shadow:0 0 0 7px rgba(224,72,61,0)}100%{box-shadow:0 0 0 0 rgba(224,72,61,0)}}@keyframes bcPulseG{0%{box-shadow:0 0 0 0 rgba(63,191,107,.6)}70%{box-shadow:0 0 0 7px rgba(63,191,107,0)}100%{box-shadow:0 0 0 0 rgba(63,191,107,0)}}'
+      + '.bc-hc .more{display:inline-flex;align-items:center;gap:4px;margin-left:4px;background:#fff;color:#161210!important;-webkit-text-fill-color:#161210;border-radius:999px;padding:4px 9px;font-size:11.5px;font-weight:700}'
+      + '.bc-show .st{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px}.bc-show .st .bc-dot{width:10px;height:10px}'
       + '.bc-hd{display:none;position:absolute;right:0;top:calc(100% + 8px);width:260px;max-width:calc(100vw - 24px);background:#f6f0e8;border:1px solid #e2d8cb;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.2);padding:14px;z-index:99999;text-align:left;color:#2b1d16;font-size:13.5px;line-height:1.45}'
       + '.bc-hd.bc-pop{display:block;position:absolute;right:auto}.bc-hd .s{display:flex;align-items:center;gap:7px;font-weight:800;font-size:14.5px;margin-bottom:4px}.bc-hd .h{color:#6b5f57;margin-bottom:12px}'
       + '.bch-btns{display:flex;gap:8px}.bch-btns a{flex:1;text-align:center;border-radius:8px;padding:11px 8px;font-weight:700;font-size:14px;text-decoration:none!important;border:1px solid #d6cabb;color:#2b1d16!important;background:#fff}.bch-btns a.p{background:#a3492e;border-color:#a3492e;color:#fff!important}'
@@ -319,7 +322,7 @@
     document.head.appendChild(s);
   }
   var BTNS = '<div class="bch-btns"><a class="p" href="' + MAPS + '" target="_blank" rel="noopener">Directions</a><a href="/visitshowroom">Book a time</a></div>';
-  var DROP = '<div class="bc-hw"><button type="button" class="bc-hc"><span class="bc-dot"></span><span class="c"></span><b>▾</b></button>'
+  var DROP = '<div class="bc-hw"><button type="button" class="bc-hc"><span class="bc-dot"></span><span class="c"></span><span class="more">Hours ▾</span></button>'
     + '<div class="bc-hd"><div class="s"><span class="bc-dot"></span><span class="t"></span></div><div class="h">Walk-ins Sat &amp; Sun 11–3<br>By appointment every day<br>126 E Orleans St, Pacific</div>' + BTNS + '</div></div>';
   // The dropdown opens in a layer on <body>, so the header on phones can't clip or hide it.
   var pop = null, popFor = null;
@@ -349,7 +352,7 @@
   }
   function card(bot){
     var c = document.createElement('section'); c.className = 'bc-show' + (bot ? ' bot' : '');
-    c.innerHTML = '<div class="bc-show-in"><div><div class="ey">PACIFIC, MO</div><h2>Billy’s Couches Showroom</h2>' + DROP + '</div>'
+    c.innerHTML = '<div class="bc-show-in"><div><div class="ey">PACIFIC, MO</div><h2>Billy’s Couches Showroom</h2><div class="st"><span class="bc-dot"></span><span class="t"></span></div></div>'
       + '<div><div class="r"><b>Walk-ins</b><span>Sat &amp; Sun · 11 AM – 3 PM</span></div><div class="r"><b>Appointments</b><span>Every day</span></div><div class="r"><b>Address</b><span>126 E Orleans St</span></div>' + BTNS + '</div></div>';
     return wire(c);
   }
