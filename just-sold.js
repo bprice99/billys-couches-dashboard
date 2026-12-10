@@ -405,15 +405,30 @@ window.bcLiveMore = liveMore;
   function saleBar(){
     var sb = document.querySelector('.bc-sb'), have = document.querySelector('.bc-sale');
     if (Date.now() >= SALE_END) { if (have) { have.remove(); window.dispatchEvent(new Event('resize')); } return; }
-    // Open house page: a gold sale callout right under the date in the hero.
-    var ohT = document.querySelector('#bcOH .bc-oh-title');
-    if (ohT && !document.querySelector('.bc-ohsale')) {
-      var o = document.createElement('a'); o.className = 'bc-ohsale'; o.href = '/currentinventory';
-      o.innerHTML = '<span class="tg">+ WAREHOUSE OVERFLOW SALE</span><span>Up to <b>$400 off</b> every like-new couch this weekend &rarr;</span>';
-      o.style.cssText = 'display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;margin:12px auto 4px;background:#f2c230;color:#1b1410;text-decoration:none;border-radius:999px;padding:7px 8px 7px 8px;font:600 14px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;position:relative;z-index:2;box-shadow:0 6px 18px rgba(0,0,0,.25)';
-      o.querySelector('.tg').style.cssText = 'background:#1b1410;color:#f2c230;border-radius:999px;padding:5px 10px;font-weight:900;font-size:12px;letter-spacing:.05em';
-      o.lastChild.style.paddingRight = '8px';
-      ohT.parentNode.insertBefore(o, ohT.nextSibling);
+    // Open house page: its own section under the hero that breaks the sale down.
+    var ohS = document.getElementById('bcOH');
+    if (ohS && !document.querySelector('.bc-ohsale')) {
+      var o = document.createElement('div'); o.className = 'bc-ohsale';
+      var tier = function(a, b){ return '<div class="tr"><span>' + a + '</span><b>' + b + '</b></div>'; };
+      o.innerHTML = '<style>.bc-ohsale{max-width:1100px;margin:28px auto 8px;padding:0 4vw;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;color:#1b1410}'
+        + '.bc-ohsale .in{background:#fff8e1;border:1px solid #f2c230;border-radius:18px;padding:28px;display:grid;grid-template-columns:1.1fr 1fr;gap:28px;align-items:center}'
+        + '.bc-ohsale .k{display:inline-block;background:#1b1410;color:#f2c230;font-weight:900;font-size:12px;letter-spacing:.08em;border-radius:999px;padding:6px 12px}'
+        + '.bc-ohsale h2{font-size:34px;line-height:1.1;margin:12px 0 10px;color:#1b1410!important}.bc-ohsale p{margin:0 0 14px;font-size:16px;line-height:1.5;color:#4a3d35}'
+        + '.bc-ohsale .cdw{font-size:14px;color:#4a3d35}.bc-ohsale .cdw b{font-variant-numeric:tabular-nums;color:#1b1410}'
+        + '.bc-ohsale .go{display:inline-block;margin-top:16px;background:#1b1410;color:#fff!important;text-decoration:none!important;font-weight:700;border-radius:999px;padding:13px 22px}'
+        + '.bc-ohsale .tb{background:#fff;border-radius:14px;padding:6px 18px;box-shadow:0 2px 10px rgba(0,0,0,.05)}.bc-ohsale .tr{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid #f0e6cf;font-size:16px}.bc-ohsale .tr:last-of-type{border-bottom:0}.bc-ohsale .tr b{font-weight:900}'
+        + '.bc-ohsale .nt{font-size:12.5px;color:#7a6b60;margin:8px 0 6px}'
+        + '@media (max-width:767px){.bc-ohsale .in{grid-template-columns:1fr;padding:22px;gap:18px}.bc-ohsale h2{font-size:27px}}</style>'
+        + '<div class="in"><div><span class="k">THIS WEEKEND ONLY</span><h2>Warehouse Overflow Sale</h2>'
+        + '<p>Our warehouse and showroom are completely full, so we&rsquo;re marking down every like-new couch to make room for the next truck. Come to the open house Saturday or walk in Sunday 11&ndash;3.</p>'
+        + '<div class="cdw">Ends Sunday at 3 PM &middot; <b class="cd"></b> left</div><a class="go" href="/currentinventory">See sale prices &rarr;</a></div>'
+        + '<div><div class="tb">' + tier('Under $500', '$50 off') + tier('$500 &ndash; $1,499', '$150 off') + tier('$1,500 &ndash; $2,499', '$250 off') + tier('$2,500 and up', '$400 off') + '</div>'
+        + '<div class="nt">Already taken off the price you see. Like-new couches only; brand-new Hazel and Ozark stay at their regular price.</div></div></div>';
+      ohS.parentNode.insertBefore(o, ohS.nextSibling);
+      var ot = function(){ var t = SALE_END - Date.now(), el = o.querySelector('.cd'); if (t <= 0) { o.remove(); return; }
+        var d = Math.floor(t / 864e5), h = Math.floor(t / 36e5) % 24, m = Math.floor(t / 6e4) % 60, x = Math.floor(t / 1e3) % 60, p = function(v){ return (v < 10 ? '0' : '') + v; };
+        el.textContent = (d ? d + 'd ' : '') + p(h) + ':' + p(m) + ':' + p(x); };
+      ot(); setInterval(ot, 1000);
     }
     var hdr = document.querySelector('header'), hidden = !!hdr && getComputedStyle(hdr).display === 'none';   // ad landing pages (Visit Showroom) hide the header
     if (have) { if (hidden && have.parentNode !== document.body) { have.classList.add('top'); document.body.insertBefore(have, document.body.firstChild); } return; }
