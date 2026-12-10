@@ -64,6 +64,26 @@
     setTimeout(show, FIRST_DELAY);
   }).catch(function(){});
 })();
+// Visit page floor grid: show the first 12 couches, then "Showing 12 of 25 · See all 25" opens the rest right there
+// (so people see everything without leaving the booking page).
+var LIVE_SHOW = 12, liveOpen = false;
+function liveMore(){
+  var g = document.getElementById('bcLiveGrid'); if (!g) return;
+  var cards = g.querySelectorAll('.bc-live-card'), n = cards.length;
+  for (var i = 0; i < n; i++) cards[i].style.display = liveOpen || i < LIVE_SHOW ? '' : 'none';
+  var f = document.getElementById('bcLiveMore');
+  if (n <= LIVE_SHOW) { if (f) f.remove(); return; }
+  if (!f) {
+    f = document.createElement('div'); f.id = 'bcLiveMore';
+    f.style.cssText = 'text-align:center;margin:22px auto 6px;grid-column:1/-1';
+    f.innerHTML = '<p style="margin:0 0 12px;font-size:15px;color:#6b5f57"></p><button type="button" style="border:0;cursor:pointer;background:#2b1d16;color:#fff;font:inherit;font-weight:700;font-size:15px;padding:13px 26px;border-radius:999px"></button>';
+    f.querySelector('button').addEventListener('click', function(){ liveOpen = true; liveMore(); });
+    g.parentNode.insertBefore(f, g.nextSibling);
+  }
+  f.querySelector('p').innerHTML = liveOpen ? 'Showing all <b style="color:#2b1d16">' + n + '</b> couches on the floor right now.' : 'Showing ' + LIVE_SHOW + ' of <b style="color:#2b1d16">' + n + '</b> couches on the floor right now.';
+  var b = f.querySelector('button'); b.textContent = 'See all ' + n + ' \u25BE'; b.style.display = liveOpen ? 'none' : '';
+}
+window.bcLiveMore = liveMore;
 // Floor previews on /firstdibs (#fdGrid) and /visitshowroom (#bcLiveGrid): filled from Billy's HQ inventory
 // (the Current Inventory page is now built by HQ, so the old page-scraping code finds nothing).
 (function(){
@@ -75,7 +95,7 @@
   fetch('https://hq.billyscouches.com/public/inventory', { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(d){
     var list = (d && d.couches) || []; if (!list.length) return;
     grids.forEach(function(g){
-      var el = g[0], fd = g[2] === 'fdGrid', items = list.slice(0, g[1]);
+      var el = g[0], fd = g[2] === 'fdGrid', items = fd ? list.slice(0, g[1]) : list;   // Visit page gets every couch; extras stay folded behind "See all"
       var html = items.map(function(c){
         var t = esc(c.title), ph = (c.photos || [])[0], pr = c.was ? '<span style="color:#8f2b23">' + money(c.price) + '</span><s style="color:#8a8078">' + money(c.was) + '</s> <span style="display:inline-block;background:#8f2b23;color:#fff;font-size:11px;font-weight:800;border-radius:99px;padding:2px 8px;vertical-align:middle">$' + c.saleOff + ' OFF</span>' : money(c.price) + (c.retail > c.price ? '<s>' + money(c.retail) + '</s>' : '');
         return fd
@@ -83,7 +103,7 @@
           : '<a class="bc-live-card" href="/currentinventory#couch-' + esc(c.id) + '"><div class="bc-live-img">' + (ph ? '<img loading="lazy" src="' + esc(img(ph, 750)) + '" alt="' + t + '">' : '') + '</div><div class="bc-live-body"><p class="bc-live-t">' + t + '</p><div class="bc-live-p">' + pr + '</div><span class="bc-live-cta">Book a time to sit on it &rarr;</span></div></a>';
       }).join('');
       var card = fd ? '.fd-card' : '.bc-live-card';
-      function fill(){ if (!el.querySelector(card)) el.innerHTML = html; el.style.display = ''; el.style.width = ''; }
+      function fill(){ if (!el.querySelector(card)) el.innerHTML = html; el.style.display = ''; el.style.width = ''; if (!fd) liveMore(); }
       fill(); setTimeout(fill, 1500); setTimeout(fill, 4000);   // the page's old script may overwrite it with "See everything..."
     });
   }).catch(function(){});
@@ -192,7 +212,7 @@
           + '<div class="bc-live-body"><p class="bc-live-t">' + name + ' 5-Piece Sectional (Brand New, ' + p.color + ')</p><div class="bc-live-p">$' + Number(p.price).toLocaleString('en-US') + '</div><span class="bc-live-cta">Book a time to sit on it →</span></div></a>';
       }).join('');
       g.insertAdjacentHTML('afterbegin', html);
-      for (var i = 0; i < ps.length && g.children.length > 12; i++) g.removeChild(g.lastElementChild);   // keep the grid's rows even
+      if (window.bcLiveMore) window.bcLiveMore();   // first 12 show, the rest fold behind "See all"
     }).catch(function(){});
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
