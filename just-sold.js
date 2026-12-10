@@ -405,6 +405,16 @@ window.bcLiveMore = liveMore;
   function saleBar(){
     var sb = document.querySelector('.bc-sb'), have = document.querySelector('.bc-sale');
     if (Date.now() >= SALE_END) { if (have) { have.remove(); window.dispatchEvent(new Event('resize')); } return; }
+    // Open house page: a gold sale callout right under the date in the hero.
+    var ohT = document.querySelector('#bcOH .bc-oh-title');
+    if (ohT && !document.querySelector('.bc-ohsale')) {
+      var o = document.createElement('a'); o.className = 'bc-ohsale'; o.href = '/currentinventory';
+      o.innerHTML = '<span class="tg">+ WAREHOUSE OVERFLOW SALE</span><span>Up to <b>$400 off</b> every like-new couch this weekend &rarr;</span>';
+      o.style.cssText = 'display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;margin:12px auto 4px;background:#f2c230;color:#1b1410;text-decoration:none;border-radius:999px;padding:7px 8px 7px 8px;font:600 14px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;position:relative;z-index:2;box-shadow:0 6px 18px rgba(0,0,0,.25)';
+      o.querySelector('.tg').style.cssText = 'background:#1b1410;color:#f2c230;border-radius:999px;padding:5px 10px;font-weight:900;font-size:12px;letter-spacing:.05em';
+      o.lastChild.style.paddingRight = '8px';
+      ohT.parentNode.insertBefore(o, ohT.nextSibling);
+    }
     var hdr = document.querySelector('header'), hidden = !!hdr && getComputedStyle(hdr).display === 'none';   // ad landing pages (Visit Showroom) hide the header
     if (have) { if (hidden && have.parentNode !== document.body) { have.classList.add('top'); document.body.insertBefore(have, document.body.firstChild); } return; }
     if (!sb && !hidden) return;
