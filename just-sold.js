@@ -424,7 +424,7 @@ window.bcLiveMore = liveMore;
         + '<div class="cdw">Ends Sunday at 3 PM &middot; <b class="cd"></b> left</div><a class="go" href="/currentinventory">See sale prices &rarr;</a></div>'
         + '<div><div class="tb">' + tier('Under $500', '$50 off') + tier('$500 &ndash; $1,499', '$150 off') + tier('$1,500 &ndash; $2,499', '$250 off') + tier('$2,500 and up', '$400 off') + '</div>'
         + '<div class="nt">Already taken off the price you see. Like-new couches only; brand-new Hazel and Ozark stay at their regular price.</div></div></div>';
-      ohS.parentNode.insertBefore(o, ohS.nextSibling);
+      var after = document.getElementById('bcSave') || ohS; after.parentNode.insertBefore(o, after.nextSibling);   // below the "Get a reminder text" section
       var ot = function(){ var t = SALE_END - Date.now(), el = o.querySelector('.cd'); if (t <= 0) { o.remove(); return; }
         var d = Math.floor(t / 864e5), h = Math.floor(t / 36e5) % 24, m = Math.floor(t / 6e4) % 60, x = Math.floor(t / 1e3) % 60, p = function(v){ return (v < 10 ? '0' : '') + v; };
         el.textContent = (d ? d + 'd ' : '') + p(h) + ':' + p(m) + ':' + p(x); };
