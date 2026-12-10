@@ -405,15 +405,18 @@ window.bcLiveMore = liveMore;
   function saleBar(){
     var sb = document.querySelector('.bc-sb'), have = document.querySelector('.bc-sale');
     if (Date.now() >= SALE_END) { if (have) { have.remove(); window.dispatchEvent(new Event('resize')); } return; }
-    if (!sb || have) return;
+    var hdr = document.querySelector('header'), hidden = !!hdr && getComputedStyle(hdr).display === 'none';   // ad landing pages (Visit Showroom) hide the header
+    if (have) { if (hidden && have.parentNode !== document.body) { have.classList.add('top'); document.body.insertBefore(have, document.body.firstChild); } return; }
+    if (!sb && !hidden) return;
     if (!document.getElementById('bcSaleCss')) { var st = document.createElement('style'); st.id = 'bcSaleCss';
       st.textContent = '.bc-sale,.bc-sale *{pointer-events:auto!important}.bc-sale{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;background:#f2c230;color:#1b1410!important;text-decoration:none!important;font:700 14px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;padding:9px 12px;text-align:center}'
-        + '.bc-sale b{font-weight:900;letter-spacing:.04em}.bc-sale .cd{background:#1b1410;color:#f2c230;border-radius:5px;padding:3px 7px;font-variant-numeric:tabular-nums;font-weight:800}.bc-sale u{text-decoration:none;border-bottom:1.5px solid #1b1410}'
+        + '.bc-sale b{font-weight:900;letter-spacing:.04em}.bc-sale .cd{background:#1b1410;color:#f2c230;border-radius:5px;padding:3px 7px;font-variant-numeric:tabular-nums;font-weight:800}.bc-sale u{text-decoration:none;border-bottom:1.5px solid #1b1410}.bc-sale.top{position:sticky;top:0;z-index:9999}'
         + '@media (max-width:767px){.bc-sale{font-size:12.5px;gap:7px;padding:8px 10px;flex-wrap:nowrap;white-space:nowrap}.bc-sale .l{display:none}}';
       document.head.appendChild(st); }
     var a = document.createElement('a'); a.className = 'bc-sale'; a.href = '/currentinventory';
     a.innerHTML = '<b><span class="l">WAREHOUSE </span>OVERFLOW SALE</b><span>Up to $400 off</span><span class="cd"></span><u class="l">Shop the sale &rarr;</u>';
-    sb.parentNode.insertBefore(a, sb); window.dispatchEvent(new Event('resize'));
+    if (hidden) { a.classList.add('top'); document.body.insertBefore(a, document.body.firstChild); } else sb.parentNode.insertBefore(a, sb);
+    window.dispatchEvent(new Event('resize'));
     var tick = function(){ var t = SALE_END - Date.now(), el = a.querySelector('.cd'); if (t <= 0) { a.remove(); window.dispatchEvent(new Event('resize')); return; }
       var d = Math.floor(t / 864e5), h = Math.floor(t / 36e5) % 24, m = Math.floor(t / 6e4) % 60, x = Math.floor(t / 1e3) % 60, p = function(v){ return (v < 10 ? '0' : '') + v; };
       el.innerHTML = '<span class="l">Ends in </span>' + (d ? d + 'd ' : '') + p(h) + ':' + p(m) + ':' + p(x); };
