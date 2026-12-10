@@ -22,7 +22,8 @@
   var css = ''
     + '#bc-inventory{--red:#a74d4a;--ink:#1f1a17;--mut:#6b5d54;--cream:#efe9e2;--line:#e7ded4;font-family:inherit;color:var(--ink);max-width:1180px;margin:0 auto;padding:0 0 40px}'
     + '#bc-inventory *{box-sizing:border-box}'
-    + '.bci-top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:center;font-size:14px;color:var(--mut);margin:6px 0 28px;text-align:center}'
+    + '.bci-top{display:flex;flex-wrap:nowrap;gap:0;align-items:center;justify-content:center;font-size:clamp(11px,3.1vw,14px);white-space:nowrap;color:var(--mut);margin:6px 0 28px;text-align:center}'
+    + '.bci-top span+span:before{content:"\\00b7";margin:0 .6em;opacity:.6}'   // all three on one line, dot between
     + '.bci-top b{color:var(--ink)}'
     + '.bci-fit{display:flex;align-items:center;gap:14px;max-width:820px;margin:8px auto 20px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:#faf7f3;color:var(--ink);text-decoration:none}'
     + '.bci-fit svg{flex:none;width:58px;height:42px}.bci-fit b{display:block;font-size:15px}.bci-fit span{font-size:13.5px;color:var(--mut)}.bci-fit i{margin-left:auto;font-style:normal;color:var(--red);font-weight:700;white-space:nowrap;font-size:14px}'
