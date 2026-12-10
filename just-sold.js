@@ -285,6 +285,8 @@
 (function(){
   var LAUNCH = '2026-12-13', OPEN = 11, CLOSE = 15, SPECIAL = {};
   var MAPS = 'https://maps.google.com/?q=126+E+Orleans+St,+Pacific,+MO+63069';
+  var PHOTO = 'https://static1.squarespace.com/static/65b2b6660bfff9596a76d72e/t/6b15ab8e95593873df4f0956/1796582286987/image.jpg?format=1500w';   // showroom floor (home hero photo)
+  var BOTTOM = /^\/(ways-to-pay|will-it-fit|ourstory|firstdibs)?\/?$/;   // pages that get the showroom card near the bottom
   function now(){
     var p = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
       .formatToParts(new Date()).forEach(function(x){ p[x.type] = x.value; });
@@ -308,7 +310,7 @@
       + '.bc-hd{display:none;position:absolute;right:0;top:calc(100% + 8px);width:260px;max-width:calc(100vw - 24px);background:#f6f0e8;border:1px solid #e2d8cb;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.2);padding:14px;z-index:99999;text-align:left;color:#2b1d16;font-size:13.5px;line-height:1.45}'
       + '.bc-hw.open .bc-hd{display:block}.bc-hd .s{display:flex;align-items:center;gap:7px;font-weight:800;font-size:14.5px;margin-bottom:4px}.bc-hd .h{color:#6b5f57;margin-bottom:12px}'
       + '.bc-btns{display:flex;gap:8px}.bc-btns a{flex:1;text-align:center;border-radius:8px;padding:11px 8px;font-weight:700;font-size:14px;text-decoration:none!important;border:1px solid #d6cabb;color:#2b1d16!important;background:#fff}.bc-btns a.p{background:#a3492e;border-color:#a3492e;color:#fff!important}'
-      + '.bc-show{max-width:1100px;width:100%;box-sizing:border-box;margin:0 auto 24px;padding:0 4vw}.bc-show-in{background:#f3ece3;border:1px solid #e6dccf;border-radius:16px;padding:22px;display:grid;grid-template-columns:1.1fr 1fr;gap:18px 28px;align-items:center;color:#2b1d16}'
+      + '.bc-show{max-width:1100px;width:100%;box-sizing:border-box;margin:22px auto 24px;padding:0 4vw}.bc-show.bot{margin:48px auto}.bc-show-in{background:linear-gradient(rgba(243,236,227,.9),rgba(243,236,227,.82)),url(' + PHOTO + ') center/cover;border:1px solid #e6dccf;border-radius:16px;padding:22px;display:grid;grid-template-columns:1.1fr 1fr;gap:18px 28px;align-items:center;color:#2b1d16}'
       + '.bc-show .ey{color:#a3492e;font-weight:800;font-size:12px;letter-spacing:.1em}.bc-show h2{margin:4px 0 10px;font-size:30px;line-height:1.1;color:#2b1d16!important}.bc-show .st{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}'
       + '.bc-show .r{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #e1d8cc;font-size:14.5px}.bc-show .r:first-child{border-top:1px solid #e1d8cc}.bc-show .r b{font-weight:700}.bc-show .bc-btns{margin-top:14px}'
       + '@media (max-width:767px){.bc-sb-in{padding:7px 14px}.bc-show-in{grid-template-columns:1fr;padding:18px}.bc-show h2{font-size:25px}}';
@@ -329,8 +331,8 @@
     b.innerHTML = '<div class="bc-sb-in"><span class="loc">📍 Pacific, MO</span>' + DROP + '</div>';
     return wire(b);
   }
-  function card(){
-    var c = document.createElement('section'); c.className = 'bc-show';
+  function card(bot){
+    var c = document.createElement('section'); c.className = 'bc-show' + (bot ? ' bot' : '');
     c.innerHTML = '<div class="bc-show-in"><div><div class="ey">PACIFIC, MO</div><h2>Billy’s Couches Showroom</h2>' + DROP + '</div>'
       + '<div><div class="r"><b>Walk-ins</b><span>Sat &amp; Sun · 11 AM – 3 PM</span></div><div class="r"><b>Appointments</b><span>Every day</span></div><div class="r"><b>Address</b><span>126 E Orleans St</span></div>' + BTNS + '</div></div>';
     return wire(c);
@@ -348,10 +350,12 @@
       var first = document.querySelector('#sections > section, main section'), cw = first && (first.querySelector('.content-wrapper > .content') || first.querySelector('.content-wrapper'));
       if (cw) { cw.insertBefore(card(), cw.firstChild); added = true; }   // inside the first section, above its page content (no gap)
     }
+    var foot = document.querySelector('footer');
+    if (BOTTOM.test(location.pathname) && foot && !document.querySelector('.bc-show')) { foot.parentNode.insertBefore(card(true), foot); added = true; }
     if (added) setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, 50);   // let Squarespace re-measure the header
     var st = state();
     document.querySelectorAll('.bc-sb, .bc-show').forEach(function(el){ el.classList.toggle('bc-on', st.open); el.querySelectorAll('.t').forEach(function(t){ t.textContent = st.t; }); });
-    return !!document.querySelector('.bc-sb') && (!/^\/currentinventory/.test(location.pathname) || !!document.querySelector('.bc-show'));
+    return !!document.querySelector('.bc-sb') && (!(/^\/currentinventory/.test(location.pathname) || BOTTOM.test(location.pathname)) || !!document.querySelector('.bc-show'));
   }
   var tries = 0, t = setInterval(function(){ if (render() || ++tries > 40) clearInterval(t); }, 250);
   setTimeout(render, 1500); setInterval(render, 60000);
