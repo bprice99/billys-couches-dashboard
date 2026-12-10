@@ -3001,7 +3001,26 @@ app.get('/api/ai-leads.csv', async (req, res) => {
 // Black Friday prices shown on the website: the 4 hand-priced couches show their pre-sale price crossed out and their real
 // discount; other sectionals/sofas get the $150; chairs and anything else stay full price.
 const BF_WAS = { e5da102a0294: 700, '2ffd0f1748de': 1670, cce09a3338ea: 1250, '56153d8a1b15': 930 };
+// Warehouse Overflow Sale (12/10-12/13/26): Drops prices are actually lowered (so every order app charges the sale price);
+// the old price is kept in d.salePrev and shown crossed out while the sale runs. POST /api/sale/overflow starts / ends it.
+let OVF = null; kget('bcd:saleOvf', null).then(v => { OVF = v; }).catch(() => {});
+const ovfLive = () => !!(OVF && OVF.on && Date.now() < OVF.end);
+const ovfOff = p => p < 500 ? 50 : p < 1500 ? 150 : p < 2500 ? 250 : 400;
+app.post('/api/sale/overflow', async (req, res) => {
+  try { const b = req.body || {}, list = await getDrops(), now = Date.now(); let n = 0;
+    if (b.action === 'start') {
+      list.filter(d => (d.status === 'live' || d.status === 'emailed') && !d.salePrev && d.price > 0).forEach(d => { d.salePrev = d.price; d.price = d.price - ovfOff(d.price); d.updatedAt = now; n++; });
+      OVF = { on: true, name: b.name || 'WAREHOUSE OVERFLOW SALE', start: now, end: Date.parse(b.end || '2026-12-13T15:00:00-06:00') };
+    } else if (b.action === 'revert' || b.action === 'keep') {   // revert = back to the old prices; keep = sale prices become the regular prices
+      list.filter(d => d.salePrev).forEach(d => { if (b.action === 'revert' && d.status !== 'sold') d.price = d.salePrev; delete d.salePrev; d.updatedAt = now; n++; });
+      OVF = { ...(OVF || {}), on: false };
+    } else return res.status(400).json({ error: 'action must be start, revert or keep' });
+    await setDrops(list); await kset('bcd:saleOvf', OVF); dropsAt = now; recentCache.at = 0;
+    res.json({ ok: true, changed: n, sale: OVF, prices: list.filter(d => d.salePrev).map(d => ({ title: d.title, was: d.salePrev, now: d.price })) });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
 function bfPrice(d) {
+  if (d.salePrev && ovfLive() && d.salePrev > d.price) return { price: d.price, was: d.salePrev, saleOff: d.salePrev - d.price, saleEnds: new Date(OVF.end).toISOString(), saleName: OVF.name };
   const was = BF_WAS[d.id];
   if (was && saleLive() && was > d.price) return { price: d.price, was, saleOff: was - d.price, saleEnds: new Date(saleShownEnd()).toISOString(), saleName: cyberOn() ? 'CYBER MONDAY' : 'BLACK FRIDAY' };
   if (SALE_SKIP.has(d.id) || !/sectional|sofa|loveseat|sleeper/i.test(d.title || '')) return { price: d.price };
