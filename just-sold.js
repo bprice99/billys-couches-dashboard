@@ -278,7 +278,8 @@
   setTimeout(show, FDTEST ? 1000 : DELAY);
 })();
 
-// ---- Weekend walk-in hours: one live status chip baked into the header (every page), tap for hours + directions ----
+// ---- Weekend walk-in hours: a slim black status bar above the header (every page, tap for hours + directions),
+// plus a "Billy's Couches Showroom" card at the top of the Current Inventory page.
 // Walk-in Sat & Sun 11 AM - 3 PM (Central), starting Sat 12/12/2026 (that day open from 10, right through the open house).
 // Otherwise it says "By appointment" (never "Closed"). The old "Open Every Day By Appointment" bar is hidden.
 (function(){
@@ -290,46 +291,61 @@
     return { date: p.year + '-' + p.month + '-' + p.day, wd: p.weekday, h: (+p.hour % 24) + (+p.minute) / 60 };
   }
   function state(){
-    var n = now(), from = SPECIAL[n.date] || OPEN, open = n.date >= LAUNCH && (n.wd === 'Sat' || n.wd === 'Sun') && n.h >= from && n.h < CLOSE;
-    return open ? { open: true, d: 'Open now · until 3 PM', m: 'Open now', t: 'Open now · until 3 PM' }
-                : { open: false, d: 'By appointment', m: 'By appt', t: 'By appointment today' };
+    var n = now(), wknd = n.wd === 'Sat' || n.wd === 'Sun', from = SPECIAL[n.date] || OPEN, live = n.date >= LAUNCH;
+    if (live && wknd && n.h >= from && n.h < CLOSE) return { open: true, t: 'Open now · Walk in until 3 PM' };
+    if (live && wknd && n.h < from) return { open: false, t: 'By appointment · Walk-ins at ' + from + ' AM' };
+    return { open: false, t: n.date < LAUNCH ? 'By appointment · Walk-ins start Sat' : 'By appointment · Walk-ins Sat & Sun' };
   }
   function css(){
     if (document.getElementById('bcHoursCss')) return;
     var s = document.createElement('style'); s.id = 'bcHoursCss';
     s.textContent = '.sqs-announcement-bar-dropzone{display:none!important}'
-      + '.bc-hw{position:relative;display:inline-flex;align-items:center;margin-right:12px}'
-      + '.bc-hc{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(43,29,22,.2);background:transparent;color:inherit;border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;line-height:1}'
-      + '.bc-hc i,.bc-hd i{width:8px;height:8px;border-radius:50%;flex:none;background:#d99a2b;display:inline-block}.bc-on i{background:#2fa85a}'
-      + '.bc-hd{display:none;position:absolute;right:0;top:calc(100% + 8px);width:260px;max-width:calc(100vw - 24px);background:#f6f0e8;border:1px solid #e2d8cb;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.15);padding:14px;z-index:9999;text-align:left;color:#2b1d16;font-size:13.5px;line-height:1.45}'
+      + '.bc-sb{background:#161210;color:#fff;font-size:13px;line-height:1}.bc-sb-in{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 3vw}'
+      + '.bc-sb .loc{display:flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap}'
+      + '.bc-hw{position:relative}.bc-hc{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(255,255,255,.28);background:transparent;color:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}'
+      + '.bc-hc b{font-size:9px;opacity:.7}.bc-dot{width:8px;height:8px;border-radius:50%;flex:none;background:#d99a2b;display:inline-block}.bc-on .bc-dot{background:#3fbf6b}'
+      + '.bc-hd{display:none;position:absolute;right:0;top:calc(100% + 8px);width:260px;max-width:calc(100vw - 24px);background:#f6f0e8;border:1px solid #e2d8cb;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.2);padding:14px;z-index:99999;text-align:left;color:#2b1d16;font-size:13.5px;line-height:1.45}'
       + '.bc-hw.open .bc-hd{display:block}.bc-hd .s{display:flex;align-items:center;gap:7px;font-weight:800;font-size:14.5px;margin-bottom:4px}.bc-hd .h{color:#6b5f57;margin-bottom:12px}'
-      + '.bc-hd .b{display:flex;gap:8px}.bc-hd .b a{flex:1;text-align:center;border-radius:8px;padding:10px 6px;font-weight:700;text-decoration:none;border:1px solid #d6cabb;color:#2b1d16;background:#fff}.bc-hd .b a.p{background:#a3492e;border-color:#a3492e;color:#fff}'
-      + '.header-display-mobile{position:relative}.header-display-mobile .bc-hw{position:absolute;right:64px;top:50%;transform:translateY(-50%);margin:0}.header-display-mobile .bc-hc{padding:6px 10px;font-size:12px}';   // floats left of the menu button, never pushes it
+      + '.bc-btns{display:flex;gap:8px}.bc-btns a{flex:1;text-align:center;border-radius:8px;padding:11px 8px;font-weight:700;font-size:14px;text-decoration:none!important;border:1px solid #d6cabb;color:#2b1d16!important;background:#fff}.bc-btns a.p{background:#a3492e;border-color:#a3492e;color:#fff!important}'
+      + '.bc-show{max-width:1100px;margin:28px auto 8px;padding:0 4vw}.bc-show-in{background:#f3ece3;border:1px solid #e6dccf;border-radius:16px;padding:22px;display:grid;grid-template-columns:1.1fr 1fr;gap:18px 28px;align-items:center;color:#2b1d16}'
+      + '.bc-show .ey{color:#a3492e;font-weight:800;font-size:12px;letter-spacing:.1em}.bc-show h2{margin:4px 0 10px;font-size:30px;line-height:1.1}.bc-show .st{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}'
+      + '.bc-show .r{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #e1d8cc;font-size:14.5px}.bc-show .r:first-child{border-top:1px solid #e1d8cc}.bc-show .r b{font-weight:700}.bc-show .bc-btns{margin-top:14px}'
+      + '@media (max-width:767px){.bc-sb-in{padding:7px 14px}.bc-show-in{grid-template-columns:1fr;padding:18px}.bc-show h2{font-size:25px}}';
     document.head.appendChild(s);
   }
-  function chip(mob){
-    var w = document.createElement('div'); w.className = 'bc-hw'; w.dataset.mob = mob ? '1' : '';
-    w.innerHTML = '<button type="button" class="bc-hc"><i></i><span></span></button><div class="bc-hd"><div class="s"><i></i><span></span></div>'
-      + '<div class="h">Walk-ins Sat &amp; Sun 11–3<br>126 E Orleans St, Pacific</div>'
-      + '<div class="b"><a class="p" href="' + MAPS + '" target="_blank" rel="noopener">Directions</a><a href="/visitshowroom">Book a time</a></div></div>';
-    w.firstChild.addEventListener('click', function(e){ e.stopPropagation(); w.classList.toggle('open'); });
-    w.lastChild.addEventListener('click', function(e){ e.stopPropagation(); });
-    return w;
+  var BTNS = '<div class="bc-btns"><a class="p" href="' + MAPS + '" target="_blank" rel="noopener">Directions</a><a href="/visitshowroom">Book a time</a></div>';
+  function bar(){
+    var b = document.createElement('div'); b.className = 'bc-sb';
+    b.innerHTML = '<div class="bc-sb-in"><span class="loc">📍 Pacific, MO</span><div class="bc-hw"><button type="button" class="bc-hc"><span class="bc-dot"></span><span class="t"></span><b>▾</b></button>'
+      + '<div class="bc-hd"><div class="s"><span class="bc-dot"></span><span class="t"></span></div><div class="h">Walk-ins Sat &amp; Sun 11–3<br>By appointment every day<br>126 E Orleans St, Pacific</div>' + BTNS + '</div></div></div>';
+    var w = b.querySelector('.bc-hw');
+    w.querySelector('.bc-hc').addEventListener('click', function(e){ e.stopPropagation(); w.classList.toggle('open'); });
+    w.querySelector('.bc-hd').addEventListener('click', function(e){ e.stopPropagation(); });
+    return b;
+  }
+  function card(){
+    var c = document.createElement('section'); c.className = 'bc-show';
+    c.innerHTML = '<div class="bc-show-in"><div><div class="ey">PACIFIC, MO</div><h2>Billy’s Couches Showroom</h2><div class="st"><span class="bc-dot"></span><span class="t"></span></div></div>'
+      + '<div><div class="r"><b>Walk-ins</b><span>Sat &amp; Sun · 11 AM – 3 PM</span></div><div class="r"><b>Appointments</b><span>Every day</span></div><div class="r"><b>Address</b><span>126 E Orleans St</span></div>' + BTNS + '</div></div>';
+    return c;
   }
   document.addEventListener('click', function(){ document.querySelectorAll('.bc-hw.open').forEach(function(w){ w.classList.remove('open'); }); });
   function render(){
     css();
-    var cta = document.querySelector('.header-display-desktop .header-actions--right .header-actions-action--cta');
-    if (cta && !cta.parentNode.querySelector('.bc-hw')) cta.parentNode.insertBefore(chip(false), cta);
-    var burger = document.querySelector('.header-display-mobile > .header-burger');
-    if (burger && !burger.parentNode.querySelector('.bc-hw')) burger.parentNode.insertBefore(chip(true), burger);
+    var header = document.querySelector('header#header, header.header, header'), added = false;
+    if (header && !document.querySelector('.bc-sb')) {
+      var oh = document.getElementById('bcOHBar'), b = bar();
+      if (oh && oh.parentNode) oh.parentNode.insertBefore(b, oh.nextSibling); else header.insertBefore(b, header.firstChild);
+      added = true;
+    }
+    if (/^\/currentinventory/.test(location.pathname) && !document.querySelector('.bc-show')) {
+      var first = document.querySelector('#sections > section, main section');
+      if (first) { first.parentNode.insertBefore(card(), first); added = true; }
+    }
+    if (added) setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, 50);   // let Squarespace re-measure the header
     var st = state();
-    document.querySelectorAll('.bc-hw').forEach(function(w){
-      w.classList.toggle('bc-on', st.open);
-      w.querySelector('.bc-hc span').textContent = w.dataset.mob ? st.m : st.d;
-      w.querySelector('.bc-hd .s span').textContent = st.t;
-    });
-    return !!cta && !!burger;
+    document.querySelectorAll('.bc-sb, .bc-show').forEach(function(el){ el.classList.toggle('bc-on', st.open); el.querySelectorAll('.t').forEach(function(t){ t.textContent = st.t; }); });
+    return !!document.querySelector('.bc-sb') && (!/^\/currentinventory/.test(location.pathname) || !!document.querySelector('.bc-show'));
   }
   var tries = 0, t = setInterval(function(){ if (render() || ++tries > 40) clearInterval(t); }, 250);
   setInterval(render, 60000);
