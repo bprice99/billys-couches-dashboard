@@ -277,3 +277,40 @@
   }
   setTimeout(show, FDTEST ? 1000 : DELAY);
 })();
+
+// ---- Weekend walk-in hours: live "Open now" / "By appointment today" pill on the home page hero ----
+// Walk-in Sat & Sun 11 AM - 3 PM (Central), starting Sat 12/12/2026 (that day open from 10, right through the open house).
+// Every other time we're by appointment, so it never says "Closed".
+(function(){
+  if (location.pathname !== '/') return;
+  var LAUNCH = '2026-12-12', OPEN = 11, CLOSE = 15, SPECIAL = { '2026-12-12': 10 };
+  function now(){
+    var p = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
+      .formatToParts(new Date()).forEach(function(x){ p[x.type] = x.value; });
+    return { date: p.year + '-' + p.month + '-' + p.day, wd: p.weekday, h: (+p.hour % 24) + (+p.minute) / 60 };
+  }
+  function state(){
+    var n = now(), wknd = n.wd === 'Sat' || n.wd === 'Sun', from = SPECIAL[n.date] || OPEN;
+    if (n.date < LAUNCH) return { open: false, t: 'By appointment today · Walk-in hours start Sat 12/12, 11 to 3' };
+    if (wknd && n.h >= from && n.h < CLOSE) return { open: true, t: 'Open now · Walk in until 3 PM' };
+    if (wknd && n.h < from) return { open: false, t: 'By appointment now · Walk-ins open at ' + (from === 10 ? '10' : '11') + ' AM today' };
+    return { open: false, t: 'By appointment today · Walk-in Sat & Sun 11 to 3' };
+  }
+  function css(){
+    if (document.getElementById('bcHoursCss')) return;
+    var s = document.createElement('style'); s.id = 'bcHoursCss';
+    s.textContent = '.bc-hours{display:inline-flex;align-items:center;gap:8px;background:rgba(20,16,14,.72);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px;line-height:1.2;text-decoration:none;margin:0 0 12px;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}'
+      + '.bc-hours i{width:9px;height:9px;border-radius:50%;flex:none;background:#e3a83b}.bc-hours.on i{background:#3fbf6b;box-shadow:0 0 0 4px rgba(63,191,107,.25)}';
+    document.head.appendChild(s);
+  }
+  function render(){
+    var hero = document.querySelector('.bc-hero-in'); if (!hero) return false;
+    css();
+    var a = document.getElementById('bcHours');
+    if (!a) { a = document.createElement('a'); a.id = 'bcHours'; a.href = '/visitshowroom'; hero.insertBefore(a, hero.firstChild); }
+    var st = state(); a.className = 'bc-hours' + (st.open ? ' on' : ''); a.innerHTML = '<i></i><span></span>'; a.lastChild.textContent = st.t;
+    return true;
+  }
+  var tries = 0, t = setInterval(function(){ if (render() || ++tries > 40) clearInterval(t); }, 250);
+  setInterval(render, 60000);
+})();
