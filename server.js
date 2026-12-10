@@ -463,6 +463,9 @@ app.get('/api/data', async (req, res) => {
     const photos = await kget('bcd:photos', {}).catch(() => ({}));
     const goals = await getGoals().catch(() => ({}));
     const walkins = await kget('bcd:walkins', {}).catch(() => ({}));
+    // Walk-in counts the hosts logged on the work log form (one host a day: take the biggest count, not a sum).
+    const walkinLog = {}; ((await kget(HQLOG_KEY, []).catch(() => [])) || []).forEach(e => { if (!e.walkins && !e.wsold) return; const w = walkinLog[e.date] = walkinLog[e.date] || { walk: 0, sold: 0, by: [] };
+      w.walk = Math.max(w.walk, e.walkins || 0); w.sold = Math.max(w.sold, e.wsold || 0); if (!w.by.includes(e.name)) w.by.push(e.name); });
     const extra = {}; await Promise.all(STORE_KEYS.map(async k => { extra[k] = await kget('bcd:store:' + k, null).catch(() => null); }));
     // Showings tracker tags (Hot/Warm/Cold): add the booking form's "How soon" answer to each showing it booked.
     let showings = g.showings;
@@ -470,7 +473,7 @@ app.get('/api/data', async (req, res) => {
       if (bk.length && Array.isArray(showings)) showings = showings.map(r => { const t = new Date(r[0]).getTime(), ph = String(r[3] || '').replace(/\D/g, '').slice(-10);
         const m = bk.find(b => b.soon && Math.abs(b.start - t) < 36e5 && ((ph && b.phone === ph) || String(r[1] || '').includes(b.name)));
         return m ? [r[0], r[1], r[2], r[3], m.soon, m.couch || ''] : r; }); } catch {}
-    res.json({ ...g, showings, purchases, expenses, loads, openhouses, walkins, photos, goals, store: extra, history: HISTORY, storage: CFG.REDIS_URL ? 'redis' : 'file' });
+    res.json({ ...g, showings, purchases, expenses, loads, openhouses, walkins, walkinLog, photos, goals, store: extra, history: HISTORY, storage: CFG.REDIS_URL ? 'redis' : 'file' });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -4541,7 +4544,7 @@ app.post('/public/worklog', async (req, res) => {
     const hours = Math.round(((z - a + (z <= a ? 1440 : 0)) / 60) * 100) / 100; if (hours > 16) return res.status(400).json({ error: 'That shift is over 16 hours. Check your start and end time.' });
     const c = k => Math.max(0, Math.min(50, parseInt(b[k], 10) || 0));
     const e = { id: 'hq' + crypto.randomBytes(5).toString('hex'), at: new Date().toISOString(), name, date, start: b.start, end: b.end, hours,
-      shows: c('shows'), sold: Math.min(c('sold'), c('shows') || c('sold')), deep: c('deep'), spot: c('spot'), pickups: c('pickups'), deliveries: c('deliveries'), tip: Math.max(0, Math.min(2000, Math.round((parseFloat(b.tip) || 0) * 100) / 100)) };
+      shows: c('shows'), sold: Math.min(c('sold'), c('shows') || c('sold')), deep: c('deep'), spot: c('spot'), pickups: c('pickups'), deliveries: c('deliveries'), walkins: Math.max(0, Math.min(300, parseInt(b.walkins, 10) || 0)), wsold: Math.min(c('wsold'), Math.max(0, Math.min(300, parseInt(b.walkins, 10) || 0)) || c('wsold')), tip: Math.max(0, Math.min(2000, Math.round((parseFloat(b.tip) || 0) * 100) / 100)) };
     const list = (await kget(HQLOG_KEY, [])) || []; list.push(e); await kset(HQLOG_KEY, list.slice(-5000));
     // Their week so far (same math as Payroll: hours x rate + $20 per showing sold + $20 once deep cleans hit 4).
     const log = await workLog(false), W = weekBounds(0), rates = { ...DEFAULT_RATES, ...((await kget(KEYS.rates, {})) || {}) }, k = name.toLowerCase();
