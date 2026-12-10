@@ -303,6 +303,7 @@
     if (document.getElementById('bcHoursCss')) return;
     var s = document.createElement('style'); s.id = 'bcHoursCss';
     s.textContent = '.sqs-announcement-bar-dropzone{display:none!important}'
+      + '.bc-sb,.bc-sb *{pointer-events:auto!important}'   // the phone header turns off taps for everything inside it
       + '.bc-sb{background:#161210;color:#fff;font-size:13px;line-height:1}.bc-sb-in{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 3vw}'
       + '.bc-sb .loc{display:flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap}'
       + '.bc-hw{position:relative}.bc-hc{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(255,255,255,.28);background:transparent;color:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap;-webkit-text-fill-color:currentColor}.bc-sb .bc-hc{color:#fff!important}.bc-hc span{color:inherit!important}'
