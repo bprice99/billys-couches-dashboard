@@ -41,7 +41,9 @@ h1{font-size:26px;margin:0 0 4px}.sub{font-size:14px;color:var(--mut);margin:0 0
   var K = new URLSearchParams(location.search).get('k') || '';
   var esc = function(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var money = function(n){ return '$' + (Math.round(n * 100) / 100).toLocaleString(undefined, { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
-  var S = { team: [], today: '', name: '', date: '', start: '', end: '', c: { shows: 0, sold: 0, deep: 0, spot: 0, pickups: 0, deliveries: 0 }, tip: '' };
+  var S = { team: [], today: '', name: '', date: '', start: '', end: '', c: { shows: 0, sold: 0, deep: 0, spot: 0, pickups: 0, deliveries: 0, walkins: 0, wsold: 0 }, tip: '' };
+  // Weekend walk-in hours (Sat & Sun 11-3, from 12/13/26): whoever hosted logs how many walked in and how many bought.
+  var isOH = function(d){ var w = new Date(d + 'T12:00:00').getDay(); return d >= '2026-12-13' && (w === 0 || w === 6); };
   try { S.name = localStorage.getItem('bcWlName') || ''; } catch (e) {}
   var nice = function(d){ return new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); };
   var head = function(right){ return '<div class="top"><img src="/logo.png" alt="Billy\'s Couches"><span>' + right + '</span></div>'; };
@@ -60,6 +62,7 @@ h1{font-size:26px;margin:0 0 4px}.sub{font-size:14px;color:var(--mut);margin:0 0
   function step2(){
     app.innerHTML = head(esc(S.name) + ' &middot; ' + nice(S.date)) + '<button class="back" id="bk">&larr; Change name or date</button>' +
       '<div class="card"><div class="lab">Your hours</div><div class="tm"><label><small>Start</small><input type="time" id="s" value="' + S.start + '"></label><label><small>End</small><input type="time" id="e" value="' + S.end + '"></label></div><div class="hrs" id="h"></div></div>' +
+      (isOH(S.date) ? '<div class="card" style="border:2px solid #2f8f5b"><div class="lab">Open hours 11&ndash;3 (only if you hosted)</div>' + row('walkins', 'People who walked in', 'Count every group that came in') + row('wsold', 'Walk-ins who bought') + '</div>' : '') +
       '<div class="card"><div class="lab">What you did (leave 0 if none)</div>' + row('shows', 'Showings') + row('sold', 'Showings that bought', '$20 bonus each') + row('deep', 'Deep cleans', '4+ this week = $20 bonus') + row('spot', 'Spot cleans') + row('pickups', 'Pickups') + row('deliveries', 'Deliveries') + '</div>' +
       '<div class="card"><div class="row"><span>Tips you got<small>Tracked only, not added to pay</small></span><div class="money">$<input id="tip" inputmode="decimal" placeholder="0" value="' + esc(S.tip) + '"></div></div></div>' +
       '<button class="btn" id="go">Submit</button><div class="err" id="err"></div>';
@@ -70,7 +73,8 @@ h1{font-size:26px;margin:0 0 4px}.sub{font-size:14px;color:var(--mut);margin:0 0
     app.querySelectorAll('[data-p],[data-m]').forEach(function(b){ b.onclick = function(){
       var k = b.getAttribute('data-p') || b.getAttribute('data-m'); S.c[k] = Math.max(0, S.c[k] + (b.hasAttribute('data-p') ? 1 : -1));
       if (k === 'sold' && S.c.sold > S.c.shows) S.c.shows = S.c.sold; if (k === 'shows' && S.c.sold > S.c.shows) S.c.sold = S.c.shows;
-      ['shows', 'sold'].concat([k]).forEach(function(x){ $('v-' + x).textContent = S.c[x]; }); }; });
+      if (k === 'wsold' && S.c.wsold > S.c.walkins) S.c.walkins = S.c.wsold; if (k === 'walkins' && S.c.wsold > S.c.walkins) S.c.wsold = S.c.walkins;
+      ['shows', 'sold'].concat(isOH(S.date) ? ['walkins', 'wsold'] : []).concat([k]).forEach(function(x){ $('v-' + x).textContent = S.c[x]; }); }; });
     $('go').onclick = submit;
   }
   function submit(){
