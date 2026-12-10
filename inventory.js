@@ -81,7 +81,9 @@
     + '.bci-gmr p{margin:0;font-size:13px;line-height:1.45;color:#3d3833}.bci-gmf{font-size:12px;color:#8a7f75;margin:10px 0 0}'
     + '.bci-pill{display:inline-flex;align-items:center;gap:8px;background:#2b211c;color:#fff;border-radius:99px;padding:7px 13px;font-size:13px;font-weight:600;margin:0 0 10px}.bci-pill i{width:8px;height:8px;border-radius:50%;background:#5bd17f}'
     + '.bci-pts{display:flex;flex-direction:column;gap:6px;margin:4px 0 12px}.bci-pts .bci-del{margin:0}.bci-pt{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#2e5c3e}.bci-pt .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}.bci-pt .bci-q{font-weight:500;color:var(--mut)}'
-    + '.bci-bf{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#2b211c;color:#fff;border-radius:12px;padding:10px 13px;font-size:13px;max-width:440px}.bci-bf b{color:#39ff14;letter-spacing:.03em}.bci-bf .cd{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}'
+    + '.bci-bf{display:flex;align-items:center;gap:12px;background:#fff8e1;border:1px solid #f2c230;border-radius:12px;padding:9px 12px 9px 9px;max-width:440px;color:#1b1410}'
+    + '.bci-bf .off{background:#1b1410;color:#f2c230;font-weight:900;font-size:15px;border-radius:8px;padding:8px 11px;white-space:nowrap;letter-spacing:.02em}'
+    + '.bci-bf .nm{font-weight:800;font-size:12px;letter-spacing:.06em;line-height:1.3}.bci-bf .nm small{display:block;font-weight:600;font-size:12.5px;letter-spacing:0;color:#6b5d54;margin-top:2px}.bci-bf .cd{font-variant-numeric:tabular-nums;font-weight:700;color:#1b1410;white-space:nowrap}'
     + '.bci-ways{border:1.5px solid var(--line);border-radius:14px;background:#fff;padding:2px 14px;margin:2px 0 12px}'
     + '.bci-wh{padding:10px 0;border-bottom:1px solid #eee3d6;font-size:12px;font-weight:800;letter-spacing:2px;color:#5d4637}'
     + '.bci-wr{display:grid;grid-template-columns:110px 1fr;gap:10px;padding:11px 0;font-size:13.5px;line-height:1.4}.bci-wr+.bci-wr{border-top:1px solid #eee3d6}.bci-wr a{color:var(--red)!important;font-weight:700;text-decoration:none!important;white-space:nowrap}.bci-wr small{display:block;font-size:11px;color:#8a7f75;margin-top:2px}'
@@ -125,7 +127,7 @@
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { gm.classList.remove('open'); sm.classList.remove('open'); } });
   function tick() { Array.prototype.forEach.call(document.querySelectorAll('.bci-bf .cd'), function (el) {
-    var t = Date.parse(el.getAttribute('data-end')) - Date.now(); if (!(t > 0)) { el.textContent = 'Ends today'; return; }
+    var t = Date.parse(el.getAttribute('data-end')) - Date.now(); if (!(t > 0)) { el.textContent = 'today'; return; }
     var d = Math.floor(t / 864e5), h = Math.floor(t / 36e5) % 24, m = Math.floor(t / 6e4) % 60, x = Math.floor(t / 1e3) % 60, p = function (v) { return (v < 10 ? '0' : '') + v; };
     el.textContent = (d ? d + 'd ' : '') + p(h) + ':' + p(m) + ':' + p(x); }); }
   setInterval(tick, 1000);
@@ -156,7 +158,7 @@
       + '<div class="bci-price">' + money(c.price) + (c.was ? '<s>' + money(c.was) + '</s>' : c.retail > c.price ? '<s>' + money(c.retail) + '</s>' : '') + '</div>'
       + (c.was && c.retail > c.price ? '<div class="bci-rt">Retail ' + money(c.retail) + ' &middot; You save ' + money(c.retail - c.price) + '</div>' : '')
       + '<div class="bci-pts">' + (g ? '<div class="bci-pt"><span class="dot" style="background:' + g[2] + '"></span>Grade ' + c.grade + ' &middot; ' + g[0] + ' <button type="button" class="bci-q">what&rsquo;s this?</button></div>' : '') + '<div class="bci-del"></div></div>'
-      + (c.was ? '<div class="bci-bf"><span><b>' + esc(c.saleName || 'BLACK FRIDAY') + '</b> &middot; $' + c.saleOff + ' off applied</span><span class="cd" data-end="' + esc(c.saleEnds || '') + '"></span></div>' : '')
+      + (c.was ? '<div class="bci-bf"><span class="off">$' + c.saleOff + ' OFF</span><span class="nm">' + esc(c.saleName || 'BLACK FRIDAY') + '<small>Ends in <span class="cd" data-end="' + esc(c.saleEnds || '') + '"></span></small></span></div>' : '')
       + '</div><div class="bci-accw"><div class="bci-acc"><details><summary>Details</summary><div class="in">' + details + '</div></details>'
       + '<details><summary>Imperfections</summary><div class="in">' + (c.imperfections.length ? (c.imperfections.length > 1 ? '<ul>' + c.imperfections.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '<p>' + esc(c.imperfections[0]) + '</p>') : '<p>None</p>') + '</div></details>'
       + '<details><summary>Dimensions</summary><div class="in"><p>' + (esc(c.dimensions) || 'Ask Billy for exact measurements.') + '</p><a class="bci-fitl" href="' + FIT_URL + '?couch=' + encodeURIComponent(c.id) + '">Will it fit your room? See it to scale &rarr;</a></div></details></div>'
