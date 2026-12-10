@@ -294,9 +294,9 @@
   }
   function state(){
     var n = now(), wknd = n.wd === 'Sat' || n.wd === 'Sun', from = SPECIAL[n.date] || OPEN, live = n.date >= LAUNCH;
-    if (live && wknd && n.h >= from && n.h < CLOSE) return { open: true, t: 'Open now · Walk in until 3 PM' };
-    if (live && wknd && n.h < from) return { open: false, t: 'By appointment · Walk-ins at ' + from + ' AM' };
-    return { open: false, t: n.date < LAUNCH ? 'By appointment · Walk-ins start Sun' : 'By appointment · Walk-ins Sat & Sun' };
+    if (live && wknd && n.h >= from && n.h < CLOSE) return { open: true, c: 'Open now', t: 'Open now · Walk in until 3 PM' };
+    if (live && wknd && n.h < from) return { open: false, c: 'By appointment', t: 'By appointment · Walk-ins at ' + from + ' AM' };
+    return { open: false, c: 'By appointment', t: n.date < LAUNCH ? 'By appointment · Walk-ins start Sun' : 'By appointment · Walk-ins Sat & Sun' };
   }
   function css(){
     if (document.getElementById('bcHoursCss')) return;
@@ -317,7 +317,7 @@
     document.head.appendChild(s);
   }
   var BTNS = '<div class="bc-btns"><a class="p" href="' + MAPS + '" target="_blank" rel="noopener">Directions</a><a href="/visitshowroom">Book a time</a></div>';
-  var DROP = '<div class="bc-hw"><button type="button" class="bc-hc"><span class="bc-dot"></span><span class="t"></span><b>▾</b></button>'
+  var DROP = '<div class="bc-hw"><button type="button" class="bc-hc"><span class="bc-dot"></span><span class="c"></span><b>▾</b></button>'
     + '<div class="bc-hd"><div class="s"><span class="bc-dot"></span><span class="t"></span></div><div class="h">Walk-ins Sat &amp; Sun 11–3<br>By appointment every day<br>126 E Orleans St, Pacific</div>' + BTNS + '</div></div>';
   function wire(root){
     root.querySelectorAll('.bc-hw').forEach(function(w){
@@ -354,7 +354,7 @@
     if (BOTTOM.test(location.pathname) && foot && !document.querySelector('.bc-show')) { foot.parentNode.insertBefore(card(true), foot); added = true; }
     if (added) setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, 50);   // let Squarespace re-measure the header
     var st = state();
-    document.querySelectorAll('.bc-sb, .bc-show').forEach(function(el){ el.classList.toggle('bc-on', st.open); el.querySelectorAll('.t').forEach(function(t){ t.textContent = st.t; }); });
+    document.querySelectorAll('.bc-sb, .bc-show').forEach(function(el){ el.classList.toggle('bc-on', st.open); el.querySelectorAll('.t').forEach(function(t){ t.textContent = st.t; }); el.querySelectorAll('.c').forEach(function(t){ t.textContent = st.c; }); });
     return !!document.querySelector('.bc-sb') && (!(/^\/currentinventory/.test(location.pathname) || BOTTOM.test(location.pathname)) || !!document.querySelector('.bc-show'));
   }
   var tries = 0, t = setInterval(function(){ if (render() || ++tries > 40) clearInterval(t); }, 250);
