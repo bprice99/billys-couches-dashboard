@@ -383,6 +383,8 @@ window.bcLiveMore = liveMore;
     var m = head.match(/^([A-Za-z]{3})[a-z]*,?\s+([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2})/), MO = 'janfebmaraprmayjunjulaugsepoctnovdec';
     var day = m ? m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase() : head;
     var date = m && MO.indexOf(m[2].toLowerCase()) >= 0 ? day + ' ' + (MO.indexOf(m[2].toLowerCase()) / 3 + 1) + '/' + m[3] : head;
+    var rel = head.match(/today|tomorrow|happening now/i);   // the injected bar switches to TOMORROW / TODAY / HAPPENING NOW
+    if (rel) { day = date = rel[0].charAt(0).toUpperCase() + rel[0].slice(1).toLowerCase(); }
     var tm = (oh.textContent.match(/\d{1,2}(:\d\d)?\s*[AP]M\s*[–-]\s*\d{1,2}(:\d\d)?\s*[AP]M/i) || [''])[0];
     var short = tm.replace(/\s*[AP]M/gi, '').replace(/\s+/g, '');
     var a = document.createElement('a'); a.className = 'ohm'; a.href = oh.getAttribute('href') || '/openhouse';
