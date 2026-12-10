@@ -197,10 +197,10 @@
   var mod = document.createElement('div'); mod.className = 'bci-mod';
   mod.innerHTML = '<div class="bci-modb" role="dialog" aria-modal="true"><button type="button" class="bci-modx" aria-label="Close">&times;</button><div class="bci-modc"></div></div>';
   document.body.appendChild(mod);
-  var LIST = [], FEE = 150, DEL = '';
+  var LIST = [], DFEE = 150, DEL = '';
   function openCouch(id) {
     var c = LIST.filter(function (x) { return String(x.id) === String(id); })[0]; if (!c) return;
-    var box = mod.querySelector('.bci-modc'); box.innerHTML = item(c, FEE).replace(' id="couch-', ' data-cid="');
+    var box = mod.querySelector('.bci-modc'); box.innerHTML = item(c, DFEE).replace(' id="couch-', ' data-cid="');
     Array.prototype.forEach.call(box.querySelectorAll('.bci-gal'), slider); tick();
     if (DEL) Array.prototype.forEach.call(box.querySelectorAll('.bci-del'), function (el) { el.innerHTML = DEL; el.style.display = 'flex'; });
     mod.classList.add('open'); mod.scrollTop = 0; document.documentElement.classList.add('bci-lock');
@@ -266,7 +266,7 @@
   // Preload Brand New once the page has settled, so the first tap is instant.
   if (document.readyState === 'complete') setTimeout(loadNew, 1200); else window.addEventListener('load', function () { setTimeout(loadNew, 1200); });
   fetch(FEED, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
-    var list = (d && d.couches) || [], fee = d.deliveryFee || 150; LIST = list; FEE = fee;
+    var list = (d && d.couches) || [], fee = d.deliveryFee || 150; LIST = list; DFEE = fee;
     var upd = d.updated ? new Date(d.updated).toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: '2-digit' }) : '';
     if (!list.length) { root.innerHTML = '<div class="bci-empty">Everything sold! New couches drop to the First Dibs list first. <a href="/firstdibs">Join First Dibs</a></div>'; return; }
     root.innerHTML = '<div class="bci-top"><span><b>' + list.length + '</b> couches available</span>' + (upd ? '<span>Last updated: ' + upd + '</span>' : '') + '<span>Sales tax applicable.</span></div>'
