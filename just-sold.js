@@ -304,7 +304,7 @@
       + '.bc-hd{display:none;position:absolute;right:0;top:calc(100% + 8px);width:260px;max-width:calc(100vw - 24px);background:#f6f0e8;border:1px solid #e2d8cb;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.15);padding:14px;z-index:9999;text-align:left;color:#2b1d16;font-size:13.5px;line-height:1.45}'
       + '.bc-hw.open .bc-hd{display:block}.bc-hd .s{display:flex;align-items:center;gap:7px;font-weight:800;font-size:14.5px;margin-bottom:4px}.bc-hd .h{color:#6b5f57;margin-bottom:12px}'
       + '.bc-hd .b{display:flex;gap:8px}.bc-hd .b a{flex:1;text-align:center;border-radius:8px;padding:10px 6px;font-weight:700;text-decoration:none;border:1px solid #d6cabb;color:#2b1d16;background:#fff}.bc-hd .b a.p{background:#a3492e;border-color:#a3492e;color:#fff}'
-      + '.header-display-mobile .bc-hw{margin:0 10px 0 auto}.header-display-mobile .bc-hc{padding:6px 10px;font-size:12px}';
+      + '.header-display-mobile{position:relative}.header-display-mobile .bc-hw{position:absolute;right:64px;top:50%;transform:translateY(-50%);margin:0}.header-display-mobile .bc-hc{padding:6px 10px;font-size:12px}';   // floats left of the menu button, never pushes it
     document.head.appendChild(s);
   }
   function chip(mob){
