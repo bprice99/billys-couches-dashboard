@@ -733,7 +733,7 @@ const HQLOG_KEY = 'bcd:workLogHQ';
 const TEAM = ['Zach', 'Luke', 'Collin', 'Finley', 'Gunnarr', 'Joey'];
 async function workLog(force) {
   const jf = await jotformWorkLog(force).catch(e => ({ entries: [], fieldsSeen: {}, error: e.message }));
-  const mine = ((await kget(HQLOG_KEY, [])) || []).map(e => ({ id: e.id, date: e.date, name: e.name, hours: e.hours, deep: e.deep, spot: e.spot, sold: e.sold, shows: e.shows, tip: e.tip, pickups: e.pickups, deliveries: e.deliveries, start: e.start, end: e.end, src: 'hq' }));
+  const mine = ((await kget(HQLOG_KEY, [])) || []).map(e => ({ id: e.id, date: e.date, name: e.name, hours: e.hours, deep: e.deep, spot: e.spot, sold: (e.sold || 0) + (e.wsold || 0), shows: e.shows, tip: e.tip, pickups: e.pickups, deliveries: e.deliveries, start: e.start, end: e.end, src: 'hq' }));
   const hid = new Set(((await kget('bcd:wlHidden', [])) || []).map(String));
   return { ...jf, entries: (jf.entries || []).filter(e => !hid.has(String(e.id))).concat(mine), error: mine.length && jf.error && /JOTFORM_API_KEY/.test(jf.error) ? undefined : jf.error };
 }
