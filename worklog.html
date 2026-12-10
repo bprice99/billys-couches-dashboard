@@ -62,7 +62,7 @@ h1{font-size:26px;margin:0 0 4px}.sub{font-size:14px;color:var(--mut);margin:0 0
   function step2(){
     app.innerHTML = head(esc(S.name) + ' &middot; ' + nice(S.date)) + '<button class="back" id="bk">&larr; Change name or date</button>' +
       '<div class="card"><div class="lab">Your hours</div><div class="tm"><label><small>Start</small><input type="time" id="s" value="' + S.start + '"></label><label><small>End</small><input type="time" id="e" value="' + S.end + '"></label></div><div class="hrs" id="h"></div></div>' +
-      (isOH(S.date) ? '<div class="card" style="border:2px solid #2f8f5b"><div class="lab">Open hours 11&ndash;3 (only if you hosted)</div>' + row('walkins', 'People who walked in', 'Count every group that came in') + row('wsold', 'Walk-ins who bought') + '</div>' : '') +
+      (isOH(S.date) ? '<div class="card" style="border:2px solid #2f8f5b"><div class="lab">Open hours (only if you hosted)</div>' + row('walkins', 'People who walked in', 'Count every group that came in') + row('wsold', 'Walk-ins who bought', '$20 bonus each') + '</div>' : '') +
       '<div class="card"><div class="lab">What you did (leave 0 if none)</div>' + row('shows', 'Showings') + row('sold', 'Showings that bought', '$20 bonus each') + row('deep', 'Deep cleans', '4+ this week = $20 bonus') + row('spot', 'Spot cleans') + row('pickups', 'Pickups') + row('deliveries', 'Deliveries') + '</div>' +
       '<div class="card"><div class="row"><span>Tips you got<small>Tracked only, not added to pay</small></span><div class="money">$<input id="tip" inputmode="decimal" placeholder="0" value="' + esc(S.tip) + '"></div></div></div>' +
       '<button class="btn" id="go">Submit</button><div class="err" id="err"></div>';
