@@ -343,10 +343,12 @@
       if (first) { first.parentNode.insertBefore(card(), first); added = true; }
     }
     if (added) setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, 50);   // let Squarespace re-measure the header
+    var sh = document.querySelector('.bc-show'), hd = document.querySelector('header');   // keep the showroom card clear of the fixed header
+    if (sh && hd && window.pageYOffset < 5) { sh.style.marginTop = '0px'; var gap = hd.getBoundingClientRect().bottom + window.pageYOffset + 16 - (sh.getBoundingClientRect().top + window.pageYOffset); if (gap > 0) sh.style.marginTop = gap + 'px'; }
     var st = state();
     document.querySelectorAll('.bc-sb, .bc-show').forEach(function(el){ el.classList.toggle('bc-on', st.open); el.querySelectorAll('.t').forEach(function(t){ t.textContent = st.t; }); });
     return !!document.querySelector('.bc-sb') && (!/^\/currentinventory/.test(location.pathname) || !!document.querySelector('.bc-show'));
   }
   var tries = 0, t = setInterval(function(){ if (render() || ++tries > 40) clearInterval(t); }, 250);
-  setInterval(render, 60000);
+  setTimeout(render, 1500); setInterval(render, 60000);
 })();
