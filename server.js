@@ -301,6 +301,14 @@ async function getOpenHouses() {
   return list;
 }
 const optNum = v => v === '' || v == null ? null : Number(v);
+// Weekend walk-in hours test (Sat & Sun 11-3, from 12/13/26): walk-in count per day, typed in on the Open Houses tab.
+app.post('/api/walkins', async (req, res) => {
+  try { const d = req.body || {}; if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date)) return res.status(400).json({ error: 'Date is required' });
+    const m = (await kget('bcd:walkins', {})) || {}, n = optNum(d.count);
+    if (n == null) delete m[d.date]; else m[d.date] = n;
+    await kset('bcd:walkins', m); res.json({ ok: true, walkins: m });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
 app.post('/api/openhouse', async (req, res) => {
   try {
     const d = req.body || {};
@@ -454,6 +462,7 @@ app.get('/api/data', async (req, res) => {
     ]);
     const photos = await kget('bcd:photos', {}).catch(() => ({}));
     const goals = await getGoals().catch(() => ({}));
+    const walkins = await kget('bcd:walkins', {}).catch(() => ({}));
     const extra = {}; await Promise.all(STORE_KEYS.map(async k => { extra[k] = await kget('bcd:store:' + k, null).catch(() => null); }));
     // Showings tracker tags (Hot/Warm/Cold): add the booking form's "How soon" answer to each showing it booked.
     let showings = g.showings;
@@ -461,7 +470,7 @@ app.get('/api/data', async (req, res) => {
       if (bk.length && Array.isArray(showings)) showings = showings.map(r => { const t = new Date(r[0]).getTime(), ph = String(r[3] || '').replace(/\D/g, '').slice(-10);
         const m = bk.find(b => b.soon && Math.abs(b.start - t) < 36e5 && ((ph && b.phone === ph) || String(r[1] || '').includes(b.name)));
         return m ? [r[0], r[1], r[2], r[3], m.soon, m.couch || ''] : r; }); } catch {}
-    res.json({ ...g, showings, purchases, expenses, loads, openhouses, photos, goals, store: extra, history: HISTORY, storage: CFG.REDIS_URL ? 'redis' : 'file' });
+    res.json({ ...g, showings, purchases, expenses, loads, openhouses, walkins, photos, goals, store: extra, history: HISTORY, storage: CFG.REDIS_URL ? 'redis' : 'file' });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -4602,6 +4611,7 @@ app.get('/public/team-pay', async (req, res) => {
 // Telegram posting turns on when TG_BOT_TOKEN + TG_TEAM_CHAT (+ TG_BILLY_CHAT for the 7pm DM) are in Railway.
 // ===================================================================
 const JB_KEY = 'bcd:jobBoard';
+const WALKIN_START = '2026-12-13';
 const JB_TEAM = {
   // core: gets hours first. Flex guys (core: false) only get a job when no core guy can do it.
   Zach: { full: 'Zach Pierce', core: true, target: 22, can: ['drive', 'host', 'warehouse', 'refill'] },
@@ -4611,7 +4621,7 @@ const JB_TEAM = {
   Finley: { full: 'Finley Lotzin', core: true, target: 12, can: ['clean', 'help'] },
   Gunnarr: { full: 'Gunnarr Caldwell', core: false, target: 10, can: ['help'] },   // deliveries only
 };
-const JB_ROLES = { drive: 'Driver', help: 'Helper', host: 'Host', clean: 'Cleaner', truck: 'Truckload Help', warehouse: 'Warehouse', refill: 'Swap Out & Refill' };
+const JB_ROLES = { walkin: 'Walk-in Host', drive: 'Driver', help: 'Helper', host: 'Host', clean: 'Cleaner', truck: 'Truckload Help', warehouse: 'Warehouse', refill: 'Swap Out & Refill' };
 const JB_MANUAL = { clean: { label: 'CLEANINGS', icon: '🧽', role: 'clean' }, truck: { label: 'TRUCKLOAD', icon: '🚛', role: 'truck' }, warehouse: { label: 'WAREHOUSE WORK', icon: '🏭', role: 'warehouse' }, refill: { label: 'COUCH SWAP OUT & STORE REFILL', icon: '🔄', role: 'refill', sop: '/sop/refill' } };
 async function jbState() { const s = (await kget(JB_KEY, {})) || {}; s.team = s.team || {}; s.jobs = s.jobs || {}; s.boards = s.boards || {}; s.helpers = s.helpers || 1; return s; }
 const jbTeam = s => Object.keys(JB_TEAM).map(n => ({ name: n, ...JB_TEAM[n], ...(s.team[n] || {}) }));
@@ -4637,6 +4647,9 @@ async function jbJobs(date, s) {
   }
   const loose = picks;   // "Pick up" on the calendar = a customer picking up at the warehouse (its own job, not part of the run)
   if (loose.length) jobs.push({ id: 'pick', kind: 'pick', start: Math.min(...loose.map(r => Date.parse(r[0]))) - 15 * 60e3, end: Math.max(...loose.map(r => Date.parse(r[1]))), count: loose.length, slots: ['warehouse'] });
+  // Weekend walk-in hours: Sat & Sun 11-3 from 12/13/26. A core guy hosts (open house Saturdays are planned by hand).
+  const dow = new Date(date + 'T12:00:00Z').getUTCDay();
+  if ((dow === 0 || dow === 6) && date >= WALKIN_START && !(s.noWalkin || {})[date]) jobs.push({ id: 'walkin', kind: 'walkin', start: ctAt(date, 11 * 60).getTime() - 15 * 60e3, end: ctAt(date, 15 * 60).getTime(), count: 1, slots: ['walkin'] });
   const shows = (g.showings || []).filter(r => on(r[0]) && !/cancel|no.?show/i.test(r[1] || ''));
   if (shows.length) jobs.push({ id: 'show', kind: 'show', start: Math.min(...shows.map(r => Date.parse(r[0]))), end: Math.max(...shows.map(r => Date.parse(r[0]))) + 20 * 60e3, count: shows.length, slots: ['host'] });
   (s.jobs[date] || []).forEach(j => {
@@ -4681,7 +4694,7 @@ async function jbBuild(date) {
   for (const j of jobs) {
     j.people = j.slots.map((role, i) => {
       const key = j.id + ':' + i, hrs = (j.end - j.start) / 3600e3;
-      const free = team.filter(p => (p.can.includes(role) || (role === 'host' && shc.hosts.includes(p.name))) && !blocked2(p.name, j.availFrom || j.start, j.end) && !(busy[p.name] || []).some(([a, b]) => a < j.end && b > j.start));
+      const free = team.filter(p => (role === 'walkin' || p.can.includes(role) || (role === 'host' && shc.hosts.includes(p.name))) && !blocked2(p.name, j.availFrom || j.start, j.end) && !(busy[p.name] || []).some(([a, b]) => a < j.end && b > j.start));
       const score = p => ((hours[p.name].total + (add[p.name] || 0)) / Math.max(1, p.target));
       free.sort((a, b) => (b.core ? 1 : 0) - (a.core ? 1 : 0) || score(a) - score(b) || hours[a.name].recent - hours[b.name].recent || a.name.localeCompare(b.name));
       if (role === 'host') free.sort((a, b) => (shc.hosts.indexOf(a.name) + 1 || 99) - (shc.hosts.indexOf(b.name) + 1 || 99));
@@ -4700,6 +4713,8 @@ async function jbBuild(date) {
   if (run) { run.people.forEach(x => L.push(`👤 ${x.label}: ${full(x.name)}`)); L.push(`⏰ Start Time: ${jbTime(run.start)}`); }
   if (!run) L.push('👤 Driver:', '⏰ Start Time:');
   if (pk) { L.push(line, `🙋 CUSTOMER PICKUPS: ${pk.count}`); pk.people.forEach(x => L.push(`👤 Host: ${full(x.name)}`)); L.push(`⏰ Pickup Time: ${jbTime(pk.start + 15 * 60e3)}`); }
+  const wk = jobs.find(j => j.kind === 'walkin');
+  if (wk) { L.push(line, `🚪 WALK-IN HOURS: 11am-3pm`); wk.people.forEach(x => L.push(`👤 Host: ${full(x.name)}`)); L.push(`⏰ Start Time: ${jbTime(wk.start)}`); }
   L.push(line, `🏠 WAREHOUSE SHOWINGS: ${sh ? sh.count : ''}`);
   if (sh) { L.push(`👤 Host: ${full(sh.people[0].name)}`, `⏰ Start Time: ${jbTime(sh.start)}`); } else L.push('👤 Host:', '⏰ Start Time:');
   Object.entries(JB_MANUAL).forEach(([k, m]) => {
@@ -4711,7 +4726,7 @@ async function jbBuild(date) {
     if (list.length && m.sop) L.push(`📋 Checklist: ${PUBLIC_BASE}${m.sop}`);
   });
   // One start time per person at the top: someone on the swap-out and then the delivery run starts once, at the swap-out.
-  const short = { run: 'Deliveries', pick: 'Customer pickups', show: 'Showings', clean: 'Cleaning', truck: 'Truckload', warehouse: 'Warehouse', refill: 'Swap out & refill' }, mine = {};
+  const short = { walkin: 'Walk-in hours', run: 'Deliveries', pick: 'Customer pickups', show: 'Showings', clean: 'Cleaning', truck: 'Truckload', warehouse: 'Warehouse', refill: 'Swap out & refill' }, mine = {};
   jobs.forEach(j => j.people.forEach(x => { if (x.name && x.name !== 'Billy') (mine[x.name] = mine[x.name] || []).push(j); }));
   const starts = Object.entries(mine).map(([n, js]) => { js = [...new Set(js)].sort((a, b) => a.start - b.start); return [js[0].start, `👤 ${full(n)}: ${jbTime(js[0].start)} (${js.map(j => short[j.kind] || j.kind).join(' → ')})`]; }).sort((a, b) => a[0] - b[0]).map(x => x[1]);
   if (starts.length) L.splice(3, 0, '⏰ YOUR START TIME', ...starts, line);
@@ -4741,7 +4756,7 @@ const jbDate = q => /^\d{4}-\d{2}-\d{2}$/.test(q || '') ? q : jbTomorrow();
 // ---------- Daily plan (simple job board) ----------
 // One screen for a day: what's on the calendar, who can work when (availability app + red calendar events), and a plan
 // Billy types himself (a draft is written from the calendar to start from), then copies to Telegram.
-const DP_LABEL = { run: 'deliveries', pick: 'customer pickups', show: 'showing', clean: 'cleaning', truck: 'truckload', warehouse: 'warehouse work', refill: 'swap out & refill' };
+const DP_LABEL = { walkin: 'walk-in hours host (11-3)', run: 'deliveries', pick: 'customer pickups', show: 'showing', clean: 'cleaning', truck: 'truckload', warehouse: 'warehouse work', refill: 'swap out & refill' };
 app.get('/api/daily', async (req, res) => {
   try { const date = jbDate(req.query.date), s = await jbState(), b = await jbBuild(date), av = await avState(), g = await google(false).catch(() => ({}));
     const team = jbTeam(s).filter(p => !p.off), mon = jbMon(date);
