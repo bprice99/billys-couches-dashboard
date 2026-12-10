@@ -4603,12 +4603,13 @@ app.get('/public/team-pay', async (req, res) => {
 // ===================================================================
 const JB_KEY = 'bcd:jobBoard';
 const JB_TEAM = {
-  Zach: { full: 'Zach Pierce', target: 22, can: ['drive', 'host', 'warehouse', 'refill'] },
-  Luke: { full: 'Luke Peters', target: 10, can: ['help', 'truck', 'warehouse', 'refill'] },
-  Joey: { full: 'Joey Menendez', target: 10, can: ['help', 'truck', 'warehouse', 'refill'] },
-  Collin: { full: 'Collin Comer', target: 10, can: ['clean', 'help'] },
-  Finley: { full: 'Finley Lotzin', target: 12, can: ['clean', 'help'] },
-  Gunnarr: { full: 'Gunnarr Caldwell', target: 10, can: ['help', 'clean'] },
+  // core: gets hours first. Flex guys (core: false) only get a job when no core guy can do it.
+  Zach: { full: 'Zach Pierce', core: true, target: 22, can: ['drive', 'host', 'warehouse', 'refill'] },
+  Luke: { full: 'Luke Peters', core: false, target: 10, can: ['help', 'truck', 'warehouse', 'refill'] },
+  Joey: { full: 'Joey Menendez', core: false, target: 10, can: ['help', 'truck', 'warehouse', 'refill'] },
+  Collin: { full: 'Collin Comer', core: true, target: 10, can: ['clean', 'help'] },
+  Finley: { full: 'Finley Lotzin', core: true, target: 12, can: ['clean', 'help'] },
+  Gunnarr: { full: 'Gunnarr Caldwell', core: false, target: 10, can: ['help'] },   // deliveries only
 };
 const JB_ROLES = { drive: 'Driver', help: 'Helper', host: 'Host', clean: 'Cleaner', truck: 'Truckload Help', warehouse: 'Warehouse', refill: 'Swap Out & Refill' };
 const JB_MANUAL = { clean: { label: 'CLEANINGS', icon: '🧽', role: 'clean' }, truck: { label: 'TRUCKLOAD', icon: '🚛', role: 'truck' }, warehouse: { label: 'WAREHOUSE WORK', icon: '🏭', role: 'warehouse' }, refill: { label: 'COUCH SWAP OUT & STORE REFILL', icon: '🔄', role: 'refill', sop: '/sop/refill' } };
@@ -4682,7 +4683,7 @@ async function jbBuild(date) {
       const key = j.id + ':' + i, hrs = (j.end - j.start) / 3600e3;
       const free = team.filter(p => (p.can.includes(role) || (role === 'host' && shc.hosts.includes(p.name))) && !blocked2(p.name, j.availFrom || j.start, j.end) && !(busy[p.name] || []).some(([a, b]) => a < j.end && b > j.start));
       const score = p => ((hours[p.name].total + (add[p.name] || 0)) / Math.max(1, p.target));
-      free.sort((a, b) => score(a) - score(b) || hours[a.name].recent - hours[b.name].recent || a.name.localeCompare(b.name));
+      free.sort((a, b) => (b.core ? 1 : 0) - (a.core ? 1 : 0) || score(a) - score(b) || hours[a.name].recent - hours[b.name].recent || a.name.localeCompare(b.name));
       if (role === 'host') free.sort((a, b) => (shc.hosts.indexOf(a.name) + 1 || 99) - (shc.hosts.indexOf(b.name) + 1 || 99));
       // Fixed defaults: Zach always drives, Billy hosts showings and does loose warehouse pickups (swap still overrides).
       const fixed = role === 'drive' ? 'Zach' : (role === 'host' || j.kind === 'pick') ? (billyIn ? 'Billy' : '') : '';
