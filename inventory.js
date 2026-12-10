@@ -156,6 +156,7 @@
     return '<div class="bci-chips">' + b('all', 'All', list.length) + b('sectional', 'Sectionals', n.sectional) + b('sofa', 'Sofas', n.sofa) + b('chair', 'Chairs', n.chair) + '</div>'; }
   function item(c, fee) {
     var per = Math.ceil(c.price * (1 + TAX) * (1 + FEE) / 4);
+    var buy = ORDER_URL + '?couch=' + encodeURIComponent(c.title);   // the order app opens with this couch already picked
     var g = GRADE[c.grade];
     var photos = (c.photos || []).length ? c.photos : [];
     var details = '<p>Delivery Pricing<br>&bull; Delivery within 50 miles of Pacific, MO: $' + fee + '<br>Further out? <a href="/contact">Contact Billy</a> for a quote.</p>'
@@ -178,10 +179,10 @@
       + '<details><summary>Imperfections</summary><div class="in">' + (c.imperfections.length ? (c.imperfections.length > 1 ? '<ul>' + c.imperfections.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '<p>' + esc(c.imperfections[0]) + '</p>') : '<p>None</p>') + '</div></details>'
       + '<details><summary>Dimensions</summary><div class="in"><p>' + (esc(c.dimensions) || 'Ask Billy for exact measurements.') + '</p><a class="bci-fitl" href="' + FIT_URL + '?couch=' + encodeURIComponent(c.id) + '">Will it fit your room? See it to scale &rarr;</a></div></details></div>'
       + '</div><div class="bci-right">'
-      + '<a class="bci-btn bci-buy" href="' + ORDER_URL + '">Buy Now</a>'
+      + '<a class="bci-btn bci-buy" href="' + esc(buy) + '">Buy Now</a>'
       + '<a class="bci-btn bci-show" href="' + SHOWING_URL + '">Schedule a Showing</a>'
       + '<div class="bci-ways"><div class="bci-wh">WAYS TO PAY</div>'
-      + '<div class="bci-wr"><b>Pay in 4</b><span>4 payments of $' + per + ' with <b>Klarna</b>. <a href="' + ORDER_URL + '">Pay with Klarna &rarr;</a><small>Incl. tax + 6% fee. Subject to approval.</small></span></div>'
+      + '<div class="bci-wr"><b>Pay in 4</b><span>4 payments of $' + per + ' with <b>Klarna</b>. <a href="' + esc(buy) + '">Pay with Klarna &rarr;</a><small>Incl. tax + 6% fee. Subject to approval.</small></span></div>'
       + '<div class="bci-wr"><b>No credit needed*</b><span>Lease-to-own. <a href="https://bk.snapfinance.com/origination?paramId=3w%2FEWVFzVGcQioSdKn1vuqdr2hNr3A1xiMt4CtG%2BqOUszvGSlDph262lEkK1hZ0tog9ZSjNG2GyQln5HQrzShOzYiaK%2FnFnEZXfXtyBXVEw%3D" target="_blank" rel="noopener noreferrer">Apply with Snap &rarr;</a><small>*Lease-to-own with Snap, not a loan. Not all applicants approved.</small></span></div></div>'
       + '<button type="button" class="bci-sw">&#128260; <b>7-Day Swap</b> &middot; Doesn&rsquo;t fit? Swap it. <u>How it works</u></button>'
       + '</div></div></article>';
