@@ -338,6 +338,11 @@ window.bcLiveMore = liveMore;
       + '.bc-show{max-width:1100px;width:100%;box-sizing:border-box;margin:22px auto 24px;padding:0 4vw}.bc-show.bot{margin:48px auto}.bc-show-in{background:linear-gradient(rgba(243,236,227,.9),rgba(243,236,227,.82)),url(' + PHOTO + ') center/cover;border:1px solid #e6dccf;border-radius:16px;padding:22px;display:grid;grid-template-columns:1.1fr 1fr;gap:18px 28px;align-items:center;color:#2b1d16}'
       + '.bc-show .ey{color:#a3492e;font-weight:800;font-size:12px;letter-spacing:.1em}.bc-show h2{margin:4px 0 10px;font-size:30px;line-height:1.1;color:#2b1d16!important}.bc-show .st{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}'
       + '.bc-show .r{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #e1d8cc;font-size:14.5px}.bc-show .r:first-child{border-top:1px solid #e1d8cc}.bc-show .r b{font-weight:700}.bc-show .bch-btns{margin-top:14px}'
+      + '.bc-sb .ohm{display:flex;align-items:center;gap:9px;color:#fff!important;text-decoration:none!important;font-weight:500;white-space:nowrap;min-width:0}'
+      + '.bc-sb .ohm .tag{background:#c8463b;color:#fff;font-weight:800;font-size:11px;letter-spacing:.08em;padding:4px 8px;border-radius:4px}'
+      + '.bc-sb .ohm u{text-decoration:none;border-bottom:1px solid rgba(255,255,255,.6)}.bc-sb .ohm .s{display:none}'
+      + '.bc-sb.bc-hasoh .loc{opacity:.7}'
+      + '@media (max-width:767px){.bc-sb.bc-hasoh .loc{display:none}.bc-sb .ohm .l{display:none}.bc-sb .ohm .s{display:inline}.bc-sb .ohm{gap:6px;font-size:12px}.bc-sb .ohm .tag{font-size:10px;padding:3px 6px}.bc-sb.bc-hasoh .bc-hc{font-size:12px;padding:5px 8px;gap:5px}.bc-sb.bc-hasoh .bc-sb-in{gap:6px;padding:7px 10px}}'
       + '@media (max-width:767px){.bc-sb-in{padding:7px 14px}.bc-show-in{grid-template-columns:1fr;padding:18px}.bc-show h2{font-size:25px}}';
     document.head.appendChild(s);
   }
@@ -370,6 +375,22 @@ window.bcLiveMore = liveMore;
     b.innerHTML = '<div class="bc-sb-in"><span class="loc">📍 Pacific, MO</span>' + DROP + '</div>';
     return wire(b);
   }
+  // Fold the red open house bar (from Squarespace) into the middle of the black bar
+  function mergeOH(){
+    var oh = document.getElementById('bcOHBar'), sb = document.querySelector('.bc-sb');
+    if (!oh || !sb || sb.querySelector('.ohm')) return;
+    var head = ((oh.querySelector('b') || {}).textContent || '').replace(/open house/i, '').trim();   // "SAT, DEC 12"
+    var m = head.match(/^([A-Za-z]{3})[a-z]*,?\s+([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2})/), MO = 'janfebmaraprmayjunjulaugsepoctnovdec';
+    var day = m ? m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase() : head;
+    var date = m && MO.indexOf(m[2].toLowerCase()) >= 0 ? day + ' ' + (MO.indexOf(m[2].toLowerCase()) / 3 + 1) + '/' + m[3] : head;
+    var tm = (oh.textContent.match(/\d{1,2}(:\d\d)?\s*[AP]M\s*[–-]\s*\d{1,2}(:\d\d)?\s*[AP]M/i) || [''])[0];
+    var short = tm.replace(/\s*[AP]M/gi, '').replace(/\s+/g, '');
+    var a = document.createElement('a'); a.className = 'ohm'; a.href = oh.getAttribute('href') || '/openhouse';
+    a.innerHTML = '<span class="tag">OPEN HOUSE</span><span class="l">' + date + (tm ? ' · ' + tm : '') + ' · <u>Save my spot →</u></span><span class="s">' + day + (short ? ' ' + short : '') + '</span>';
+    var inn = sb.querySelector('.bc-sb-in'); inn.insertBefore(a, inn.querySelector('.loc').nextSibling);
+    sb.classList.add('bc-hasoh'); oh.style.setProperty('display', 'none', 'important');
+    window.dispatchEvent(new Event('resize'));
+  }
   function card(bot){
     var c = document.createElement('section'); c.className = 'bc-show' + (bot ? ' bot' : '');
     c.innerHTML = '<div class="bc-show-in"><div><div class="ey">PACIFIC, MO</div><h2>Billy’s Couches Showroom</h2><div class="st"><span class="bc-dot"></span><span class="t"></span></div></div>'
@@ -384,6 +405,7 @@ window.bcLiveMore = liveMore;
       if (oh && oh.parentNode) oh.parentNode.insertBefore(b, oh.nextSibling); else header.insertBefore(b, header.firstChild);
       added = true;
     }
+    mergeOH();
     if (/^\/currentinventory/.test(location.pathname) && !document.querySelector('.bc-show')) {
       var first = document.querySelector('#sections > section, main section'), cw = first && (first.querySelector('.content-wrapper > .content') || first.querySelector('.content-wrapper'));
       if (cw) { cw.insertBefore(card(), cw.firstChild); added = true; }   // inside the first section, above its page content (no gap)
