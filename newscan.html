@@ -99,6 +99,7 @@ function detail(p){
       ${other ? `<div class="card"><h3>COMPARE WITH THE OTHER ONE ON THE FLOOR</h3><div class="vs">
         <div class="me"><b>${esc(short(p))}</b>${money(p.now)}<br>${esc(p.color)} · ${esc(perks[p.id] || '')}</div>
         <a href="#${slug(other)}"><b>${esc(short(other))}</b>${money(other.now)}<br>${esc(other.color)} · ${esc(perks[other.id] || '')}<br><em>View ${esc(short(other))} →</em></a></div></div>` : ''}
+      <div class="card"><h3>1-YEAR MANUFACTURER WARRANTY</h3><div style="font-size:14px;line-height:1.55">Starts the day you buy it. Covers defects in materials and how it was made. Replacement parts at no cost, and we'll help you get them installed.<div style="color:#7a6b60;font-size:12.5px;margin-top:6px">Not covered: normal wear, accidents or misuse after delivery, commercial use, and fabric-protectant treatments.</div></div></div>
       <div class="card"><h3>EASY TO PAY</h3><div style="font-size:14px;line-height:1.7">💳 Card, cash or Zelle<br>🗓️ Pay over time with Affirm, Klarna or Snap</div></div>
       <a class="btn ghost" href="${SMS}&body=${encodeURIComponent('Hi Billy, question about the ' + short(p) + ' sectional: ')}">💬 Text Billy a question</a>
       <div class="small">Questions? Wave us down or text (314) 899-7503</div>
