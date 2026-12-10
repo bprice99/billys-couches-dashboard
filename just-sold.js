@@ -326,20 +326,21 @@
   function openPop(w){
     closePop(); popFor = w; w.classList.add('open');
     pop = w.querySelector('.bc-hd').cloneNode(true); pop.className = 'bc-hd bc-pop' + (st0().open ? ' bc-on' : '');
-    pop.addEventListener('click', function(e){ e.stopPropagation(); });
     document.body.appendChild(pop);
     var r = w.querySelector('.bc-hc').getBoundingClientRect(), pw = pop.offsetWidth;
     var left = w.closest('.bc-show') ? r.left : r.right - pw;
     pop.style.top = (r.bottom + window.pageYOffset + 8) + 'px';
     pop.style.left = Math.max(12, Math.min(left, window.innerWidth - pw - 12)) + 'px';
   }
-  function wire(root){
-    root.querySelectorAll('.bc-hw').forEach(function(w){
-      w.querySelector('.bc-hc').addEventListener('click', function(e){ e.stopPropagation(); e.preventDefault(); if (popFor === w) closePop(); else openPop(w); });
-    });
-    return root;
-  }
-  window.addEventListener('scroll', function(){ if (pop && popFor && popFor.closest('.bc-sb')) closePop(); }, { passive: true });
+  function wire(root){ return root; }
+  // One listener on the whole page (works even if the phone header copies or re-renders the bar).
+  var openedAt = 0, openY = 0;
+  document.addEventListener('click', function(e){
+    var hc = e.target.closest && e.target.closest('.bc-hc');
+    if (hc) { e.preventDefault(); var w = hc.closest('.bc-hw'); if (popFor === w) closePop(); else { openPop(w); openedAt = Date.now(); openY = window.pageYOffset; } return; }
+    if (pop && !e.target.closest('.bc-pop')) closePop();
+  }, true);
+  window.addEventListener('scroll', function(){ if (pop && popFor && popFor.closest('.bc-sb') && Date.now() - openedAt > 600 && Math.abs(window.pageYOffset - openY) > 40) closePop(); }, { passive: true });
   function bar(){
     var b = document.createElement('div'); b.className = 'bc-sb';
     b.innerHTML = '<div class="bc-sb-in"><span class="loc">📍 Pacific, MO</span>' + DROP + '</div>';
@@ -351,7 +352,6 @@
       + '<div><div class="r"><b>Walk-ins</b><span>Sat &amp; Sun · 11 AM – 3 PM</span></div><div class="r"><b>Appointments</b><span>Every day</span></div><div class="r"><b>Address</b><span>126 E Orleans St</span></div>' + BTNS + '</div></div>';
     return wire(c);
   }
-  document.addEventListener('click', closePop);
   function render(){
     css();
     var header = document.querySelector('header#header, header.header, header'), added = false;
