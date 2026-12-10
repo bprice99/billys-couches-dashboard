@@ -133,7 +133,7 @@ function stockBar(p){
   return `<div class="left"><span>${!p.left ? 'All reserved' : p.left < p.units ? 'Only ' + p.left + ' left' : p.left + ' left'}</span><span>Arriving Dec 4</span></div>`;
 }
 function ctas(p, big){
-  if (D.live) return p.left ? `<a class="btn" href="${BUY}" target="_top">Buy now</a><a class="btn o" href="${SHOWING}" target="_top">Come sit on it</a>` : `<a class="btn o" href="sms:+13148997503" target="_top">Text Billy for the waitlist</a>`;
+  if (D.live) return p.left ? `<a class="btn" href="${BUY}?couch=${encodeURIComponent(p.name + ' (Brand New, ' + p.color + ')')}" target="_top">Buy now</a><a class="btn o" href="${SHOWING}" target="_top">Come sit on it</a>` : `<a class="btn o" href="sms:+13148997503" target="_top">Text Billy for the waitlist</a>`;
   return p.left ? `<button class="btn" data-res="${p.id}">Reserve ${big ? 'mine ' : ''}with $${D.deposit}</button>${big ? '<a class="btn o" href="sms:+13148997503" target="_top">Text Billy a question</a>' : `<button class="btn o" data-view="${p.id}">Full details</button>`}`
     : `<a class="btn o" href="sms:+13148997503" target="_top">All reserved. Text Billy for the waitlist</a>`;
 }
