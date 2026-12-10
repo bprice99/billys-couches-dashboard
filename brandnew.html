@@ -120,6 +120,9 @@ const shortName = p => p.name.replace(' 5-Piece Sectional', '');
 const SNAP_LINE = '<div class="snapl">Or lease-to-own with <b>Snap</b> &middot; <a href="https://bk.snapfinance.com/origination?paramId=3w%2FEWVFzVGcQioSdKn1vuqdr2hNr3A1xiMt4CtG%2BqOUszvGSlDph262lEkK1hZ0tog9ZSjNG2GyQln5HQrzShOzYiaK%2FnFnEZXfXtyBXVEw%3D" target="_blank" rel="noopener noreferrer">Apply</a></div>';
 // Matching ottoman: optional add-on, starts checked. OTT[id] === false means they took it off.
 const OTT = {}, ottOn = p => !!p.ottoman && OTT[p.id] !== false, tot = p => p.now + (ottOn(p) ? p.ottoman : 0);
+// Order app link with the sectional picked, plus the matching ottoman while its box is checked (the order app takes several ?couch=).
+const buyUrl = p => BUY + '?couch=' + encodeURIComponent(p.name + ' (Brand New, ' + p.color + ')') + (ottOn(p) ? '&couch=' + encodeURIComponent(p.name.split(' ')[0] + ' Matching Ottoman (Brand New, ' + p.color + ')') : '');
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[data-buy]'); if (!a) return; const p = (D.products || []).find(x => x.id === a.dataset.buy); if (p) a.href = buyUrl(p); }, true);
 function ottRow(p){ if (!p.ottoman || !p.left) return '';
   return `<button type="button" class="ot${ottOn(p) ? ' on' : ''}" data-ott="${p.id}"><i>${ottOn(p) ? '✓' : ''}</i><span><b>Add the matching ottoman</b><small>43" x 43", same fabric</small></span><em>+${money(p.ottoman)}</em></button>`; }
 function priceRow(p){ return priceRow0(p) + ottRow(p) + SNAP_LINE; }
@@ -133,7 +136,7 @@ function stockBar(p){
   return `<div class="left"><span>${!p.left ? 'All reserved' : p.left < p.units ? 'Only ' + p.left + ' left' : p.left + ' left'}</span><span>Arriving Dec 4</span></div>`;
 }
 function ctas(p, big){
-  if (D.live) return p.left ? `<a class="btn" href="${BUY}?couch=${encodeURIComponent(p.name + ' (Brand New, ' + p.color + ')')}" target="_top">Buy now</a><a class="btn o" href="${SHOWING}" target="_top">Come sit on it</a>` : `<a class="btn o" href="sms:+13148997503" target="_top">Text Billy for the waitlist</a>`;
+  if (D.live) return p.left ? `<a class="btn" data-buy="${p.id}" href="${buyUrl(p)}" target="_top">Buy now</a><a class="btn o" href="${SHOWING}" target="_top">Come sit on it</a>` : `<a class="btn o" href="sms:+13148997503" target="_top">Text Billy for the waitlist</a>`;
   return p.left ? `<button class="btn" data-res="${p.id}">Reserve ${big ? 'mine ' : ''}with $${D.deposit}</button>${big ? '<a class="btn o" href="sms:+13148997503" target="_top">Text Billy a question</a>' : `<button class="btn o" data-view="${p.id}">Full details</button>`}`
     : `<a class="btn o" href="sms:+13148997503" target="_top">All reserved. Text Billy for the waitlist</a>`;
 }
