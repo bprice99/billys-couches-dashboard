@@ -39,7 +39,7 @@ textarea{width:100%;border:1px solid #e3dad0;border-radius:12px;padding:12px;fon
 <script>
 if (window.top !== window || /[?&]emb=1/.test(location.search)) document.body.classList.add('emb');
 const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const ICON = { run: '🚚', pick: '🙋', show: '🏠', clean: '🧽', truck: '🚛', warehouse: '🏭', refill: '🔄', cal: '📌' };
+const ICON = { walkin: '🚪', run: '🚚', pick: '🙋', show: '🏠', clean: '🧽', truck: '🚛', warehouse: '🏭', refill: '🔄', cal: '📌' };
 let D = null, tmr = null;
 const tomorrow = () => { const t = new Date(Date.now() + 864e5); return t.toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }); };
 const hm = ms => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Chicago' }).replace(':00', '').replace(' ', '').toLowerCase();
