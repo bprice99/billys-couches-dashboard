@@ -34,6 +34,21 @@
     + '.bci-chips button i{font-style:normal;color:#8a7d73;font-weight:500;margin-left:4px}.bci-chips button.on{background:var(--ink);border-color:var(--ink);color:#fff}.bci-chips button.on i{color:#cfc4ba}'
     + '@media(max-width:600px){.bci-chips{margin:-16px 0 28px;gap:5px}.bci-chips button{padding:5px 11px;font-size:12.5px}}'
     + '.bci-item{padding:0 0 56px;margin:0 0 56px;border-bottom:1px solid var(--line)}'
+    // Grid of compact cards (photo, title, price); tapping one opens the full couch in a pop-up.
+    + '.bci-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 22px;margin:0 auto 48px}'
+    + '@media (max-width:900px){.bci-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (max-width:600px){.bci-grid{gap:22px 10px;margin-bottom:32px}}'
+    + '.bci-grid .bci-card{margin:0;padding:0;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}'
+    + '.bci-card .bci-gal{aspect-ratio:1/1;margin:0 0 10px;max-width:none;border-radius:10px;background:#f4efe9}.bci-card .bci-track img{object-fit:cover}'
+    + '.bci-card .bci-arr{width:30px;height:30px;line-height:30px;font-size:17px;opacity:0;transition:opacity .15s}.bci-card:hover .bci-arr{opacity:1}.bci-card .bci-dots{bottom:8px}.bci-card .bci-dots i{width:6px;height:6px}'
+    + '@media (hover:none){.bci-card .bci-arr{display:none}}'
+    + '.bci-tag{position:absolute;left:8px;top:8px;z-index:2;background:#1b1410;color:#f2c230;font-weight:900;font-size:12px;letter-spacing:.02em;border-radius:6px;padding:5px 8px}'
+    + '.bci-ct{font-size:15px;font-weight:500;line-height:1.35;margin:0 0 4px;color:var(--ink)}.bci-cp{font-size:17px;font-weight:700;color:var(--ink)}.bci-cp s{color:var(--red);font-weight:400;font-size:14px;margin-left:6px}'
+    + '@media (max-width:600px){.bci-ct{font-size:13px}.bci-cp{font-size:15px}.bci-cp s{font-size:12.5px;margin-left:4px}.bci-tag{font-size:10.5px;padding:4px 6px;left:6px;top:6px}}'
+    + '.bci-mod{--red:#a74d4a;--ink:#1f1a17;--mut:#6b5d54;--cream:#efe9e2;--line:#e7ded4;position:fixed;inset:0;z-index:100000;background:rgba(20,15,12,.55);display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;color:var(--ink)}.bci-mod.open{display:block}'
+    + '.bci-modb{position:relative;background:#fff;max-width:1000px;margin:40px auto;border-radius:16px;padding:52px 28px 32px}.bci-mod .bci-item{margin:0;padding:0;border:0}'
+    + '.bci-modx{position:absolute;top:12px;right:12px;z-index:5;width:38px;height:38px;border-radius:50%;border:0;background:#f1ebe4;color:var(--ink);font-size:24px;line-height:38px;cursor:pointer}'
+    + '@media (max-width:767px){.bci-modb{margin:0;border-radius:0;min-height:100%;padding:52px 0 28px}.bci-mod .bci-body{padding:0 16px}.bci-modx{position:fixed}}'
+    + 'html.bci-lock,html.bci-lock body{overflow:hidden}'
     + '.bci-item:last-child{border-bottom:0}'
     + '.bci-gal{position:relative;max-width:820px;margin:0 auto 28px;aspect-ratio:4/3;background:#f4efe9;border-radius:6px;overflow:hidden;touch-action:pan-y}'
     + '.bci-track{display:flex;height:100%;transition:transform .35s ease}'
@@ -172,6 +187,30 @@
       + '</div></div></article>';
   }
 
+  function card(c, fee) {
+    var full = item(c, fee), g0 = full.indexOf('<div class="bci-gal"'), g1 = full.indexOf('<div class="bci-body">');
+    var gal = g0 > -1 && g1 > g0 ? full.slice(g0, g1) : '';
+    if (gal && c.was) gal = gal.replace('<div class="bci-track">', '<span class="bci-tag">$' + c.saleOff + ' OFF</span><div class="bci-track">');
+    return '<article class="bci-item bci-card" data-type="' + kind(c) + '" id="couch-' + esc(c.id) + '" data-id="' + esc(c.id) + '">' + gal
+      + '<h2 class="bci-ct">' + esc(c.title) + '</h2><div class="bci-cp">' + money(c.price) + (c.was ? '<s>' + money(c.was) + '</s>' : c.retail > c.price ? '<s>' + money(c.retail) + '</s>' : '') + '</div></article>';
+  }
+  var mod = document.createElement('div'); mod.className = 'bci-mod';
+  mod.innerHTML = '<div class="bci-modb" role="dialog" aria-modal="true"><button type="button" class="bci-modx" aria-label="Close">&times;</button><div class="bci-modc"></div></div>';
+  document.body.appendChild(mod);
+  var LIST = [], FEE = 150, DEL = '';
+  function openCouch(id) {
+    var c = LIST.filter(function (x) { return String(x.id) === String(id); })[0]; if (!c) return;
+    var box = mod.querySelector('.bci-modc'); box.innerHTML = item(c, FEE).replace(' id="couch-', ' data-cid="');
+    Array.prototype.forEach.call(box.querySelectorAll('.bci-gal'), slider); tick();
+    if (DEL) Array.prototype.forEach.call(box.querySelectorAll('.bci-del'), function (el) { el.innerHTML = DEL; el.style.display = 'flex'; });
+    mod.classList.add('open'); mod.scrollTop = 0; document.documentElement.classList.add('bci-lock');
+    try { history.replaceState(null, '', '#couch-' + c.id); } catch (e) {}
+  }
+  function closeCouch() { mod.classList.remove('open'); document.documentElement.classList.remove('bci-lock'); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+  mod.addEventListener('click', function (e) { if (e.target === mod || (e.target.closest && e.target.closest('.bci-modx'))) closeCouch(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && mod.classList.contains('open')) closeCouch(); });
+  root.addEventListener('click', function (e) { var cd = e.target.closest && e.target.closest('.bci-card'); if (!cd || e.target.closest('.bci-arr')) return; openCouch(cd.getAttribute('data-id')); });
+
   function slider(gal) {
     var n = +gal.getAttribute('data-n'); if (n < 2) return;
     var tr = gal.querySelector('.bci-track'), dots = gal.querySelectorAll('.bci-dots i'), i = 0, x0 = null;
@@ -227,12 +266,12 @@
   // Preload Brand New once the page has settled, so the first tap is instant.
   if (document.readyState === 'complete') setTimeout(loadNew, 1200); else window.addEventListener('load', function () { setTimeout(loadNew, 1200); });
   fetch(FEED, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
-    var list = (d && d.couches) || [], fee = d.deliveryFee || 150;
+    var list = (d && d.couches) || [], fee = d.deliveryFee || 150; LIST = list; FEE = fee;
     var upd = d.updated ? new Date(d.updated).toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: '2-digit' }) : '';
     if (!list.length) { root.innerHTML = '<div class="bci-empty">Everything sold! New couches drop to the First Dibs list first. <a href="/firstdibs">Join First Dibs</a></div>'; return; }
     root.innerHTML = '<div class="bci-top"><span><b>' + list.length + '</b> couches available</span>' + (upd ? '<span>Last updated: ' + upd + '</span>' : '') + '<span>Sales tax applicable.</span></div>'
       + chips(list)
-      + list.map(function (c) { return item(c, fee); }).join('')
+      + '<div class="bci-grid">' + list.map(function (c) { return card(c, fee); }).join('') + '</div>'
       // Will it fit? sits at the end now (people scroll the couches first); each couch's Dimensions also links to it.
       + '<a class="bci-fit" href="' + FIT_URL + '"><svg viewBox="0 0 58 42"><rect x="1.5" y="1.5" width="55" height="39" fill="#fff" stroke="#1f1a17" stroke-width="2"/><path d="M12 3 H46 V12 H20 V30 H12 Z" fill="#b48f74"/><path d="M3 8 H11 M47 8 H55" stroke="#2e7d4f" stroke-width="1.5" stroke-dasharray="2 1.5"/></svg>'
       + '<div><b>Will it fit? Find out free.</b><span>Draw your room and try any of these couches, to scale.</span></div><i>Try it &rarr;</i></a>';
@@ -241,11 +280,11 @@
       var k = b.getAttribute('data-k'), n = 0; Array.prototype.forEach.call(ch.querySelectorAll('button'), function (x) { x.classList.toggle('on', x === b); });
       Array.prototype.forEach.call(root.querySelectorAll('.bci-item'), function (el) { var show = k === 'all' || el.getAttribute('data-type') === k; el.style.display = show ? '' : 'none'; if (show) n++; });
       var c0 = root.querySelector('.bci-top span'); if (c0) c0.innerHTML = '<b>' + n + '</b> ' + (k === 'all' ? 'couches' : k === 'chair' ? (n === 1 ? 'chair' : 'chairs') : (n === 1 ? k : k + 's')) + ' available'; });
-    if (location.hash && location.hash !== '#new') { var t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
+    if (/^#couch-/.test(location.hash)) openCouch(location.hash.slice(7));   // links from other pages open that couch's pop-up
     fetch('https://order.billyscouches.com/api/delivery-status').then(function (r) { return r.json(); }).then(function (s) {
       if (!s || !s.nextDate) return;
       var when = s.daysOut === 0 ? 'today' : s.daysOut === 1 ? 'tomorrow' : s.dayName.slice(0, 3) + ', ' + s.dateLabel;
-      Array.prototype.forEach.call(root.querySelectorAll('.bci-del'), function (el) { el.innerHTML = '<span class="dot"></span>Delivered as soon as ' + when; el.style.display = 'flex'; });
+      DEL = '<span class="dot"></span>Delivered as soon as ' + when; Array.prototype.forEach.call(mod.querySelectorAll('.bci-del'), function (el) { el.innerHTML = DEL; el.style.display = 'flex'; });
     }).catch(function () {});
   }).catch(function () {
     root.innerHTML = '<div class="bci-empty">Couldn\'t load the inventory right now. Text Billy at <a href="sms:' + PHONE + '">(314) 899-7503</a> for what\'s available.</div>';
