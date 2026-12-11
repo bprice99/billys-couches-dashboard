@@ -94,7 +94,7 @@
     + '.bci-gmr{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid #eee5db}'
     + '.bci-gmr span{flex:0 0 auto;color:#fff;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;min-width:66px;text-align:center}'
     + '.bci-gmr p{margin:0;font-size:13px;line-height:1.45;color:#3d3833}.bci-gmf{font-size:12px;color:#8a7f75;margin:10px 0 0}'
-    + '.bci-pill{display:inline-flex;align-items:center;gap:8px;background:#2b211c;color:#fff;border-radius:99px;padding:7px 13px;font-size:13px;font-weight:600;margin:0 0 10px}.bci-pill i{width:8px;height:8px;border-radius:50%;background:#5bd17f}'
+    + '.bci-pill{display:inline-flex;align-items:center;gap:8px;background:#2b211c;color:#fff;border-radius:99px;padding:7px 13px;font-size:13px;font-weight:600;margin:0 0 10px}.bci-pill i{width:8px;height:8px;border-radius:50%;background:#5bd17f}.bci-pill.st i{background:#e8b94a}'
     + '.bci-pts{display:flex;flex-direction:column;gap:6px;margin:4px 0 12px}.bci-pts .bci-del{margin:0}.bci-pt{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#2e5c3e}.bci-pt .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}.bci-pt .bci-q{font-weight:500;color:var(--mut)}'
     + '.bci-bf{display:flex;align-items:center;gap:12px;background:#fff8e1;border:1px solid #f2c230;border-radius:12px;padding:9px 12px 9px 9px;max-width:440px;color:#1b1410}'
     + '.bci-bf .off{background:#1b1410;color:#f2c230;font-weight:900;font-size:15px;border-radius:8px;padding:8px 11px;white-space:nowrap;letter-spacing:.02em}'
@@ -169,7 +169,7 @@
         + '</div>' + (photos.length > 1 ? '<button class="bci-arr l" aria-label="Previous photo">&#8249;</button><button class="bci-arr r" aria-label="Next photo">&#8250;</button><div class="bci-dots">' + photos.map(function (_, i) { return '<i' + (i ? '' : ' class="on"') + '></i>'; }).join('') + '</div>' : '')
         + '</div>' : '')
       + '<div class="bci-body"><div class="bci-left">'
-      + '<span class="bci-pill"><i></i>In our showroom &middot; come sit on it</span>'
+      + (c.stored ? '<span class="bci-pill st"><i></i>In our warehouse &middot; still available</span>' : '<span class="bci-pill"><i></i>In our showroom &middot; come sit on it</span>')
       + '<h2 class="bci-title">' + esc(c.title) + '</h2>'
       + '<div class="bci-price">' + money(c.price) + (c.was ? '<s>' + money(c.was) + '</s>' : c.retail > c.price ? '<s>' + money(c.retail) + '</s>' : '') + '</div>'
       + (c.was && c.retail > c.price ? '<div class="bci-rt">Retail ' + money(c.retail) + ' &middot; You save ' + money(c.retail - c.price) + '</div>' : '')
