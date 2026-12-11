@@ -2129,7 +2129,7 @@ async function buildRecent() {
   const shortName = n => { const w = String(n || '').trim().split(/\s+/).filter(Boolean); if (!w.length) return '';
     const f = w[0][0].toUpperCase() + w[0].slice(1).toLowerCase(); return w.length > 1 ? f + ' ' + w[w.length - 1][0].toUpperCase() + '.' : f; };
   const list = await recentOrders(5);
-  recentCache = { at: Date.now(), live: saleLive(), data: list.slice(0, 20).map(o => {
+  recentCache = { at: Date.now(), live: saleLive(), data: list.filter(o => !/ottoman/i.test(o.title || '')).slice(0, 20).map(o => {   // ottomans never show in the pop-up
     const row = { title: o.title || 'A couch from our showroom', at: o.at, exact: o.exact };
     if (saleLive() && o.saved) row.saved = o.saved;   // only while the sale is on
     const who = shortName(o.customer); if (who) row.who = who;
