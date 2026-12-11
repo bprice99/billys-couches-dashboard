@@ -2338,6 +2338,13 @@ app.post('/api/drops/cut', async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 // Price Cuts: fix the date a couch went on the website (imported couches get the import date).
+// Couch is stored in the warehouse (not on the showroom floor): the website says so instead of "In our showroom".
+app.post('/api/drops/stored', async (req, res) => {
+  try {
+    const list = await getDrops(), d = list.find(x => x.id === String(req.body.id || '')); if (!d) return res.status(404).json({ error: 'not found' });
+    if (req.body.stored) d.stored = true; else delete d.stored; d.updatedAt = Date.now(); await setDrops(list); dropsAt = Date.now(); res.json({ ok: true, drops: list });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
 app.post('/api/drops/listed', async (req, res) => {
   try {
     const list = await getDrops(), d = list.find(x => x.id === String(req.body.id || '')); if (!d) return res.status(404).json({ error: 'not found' });
@@ -3064,7 +3071,7 @@ app.get('/public/inventory', async (req, res) => {
     // The sizing tool (?fit=1) also gets the brand-new sectionals so people can try them in their room.
     let bnFit = []; if (req.query.fit) { try { const st = await bnGet(); bnFit = BN_PRODUCTS.filter(p => bnCount(st, p.id) < p.units).map(p => ({ id: 'bn-' + p.id, title: p.name.replace(' 5-Piece', '') + ' (Brand New, ' + p.color + ')', price: bnLive() ? p.price : p.launch, live: bnLive(), ottoman: p.ottoman || 0, retail: 0, pieces: p.pieces.map(x => /ottoman/i.test(x.name) ? { ...x, name: 'Ottoman (add-on)' } : x), shape: null, photos: ['/public/bn/' + (p.fitPhoto || p.photos[0])] })); } catch {} }
     res.set('Cache-Control', 'public, max-age=30').json({ ok: true, deliveryFee: deliveryFee(), updated: list.reduce((m, d) => Math.max(m, d.updatedAt || 0), 0) || null, couches: bnFit.concat(list.map(d => ({ id: d.id, title: d.title, ...bfPrice(d), retail: d.retail || 0, grade: d.grade || '',
-      details: d.details || [], imperfections: d.imperfections || [], dimensions: d.dimensions || '', pieces: piecesOf(d), shape: null, photos: (d.photos || []).map(dropPhotoUrl) }))) });
+      details: d.details || [], imperfections: d.imperfections || [], dimensions: d.dimensions || '', pieces: piecesOf(d), shape: null, stored: !!d.stored, photos: (d.photos || []).map(dropPhotoUrl) }))) });
   } catch (e) { res.status(500).json({ error: 'unavailable' }); }
 });
 // Public order app (order.billyscouches.com) reads this: everything a customer can buy right now,
