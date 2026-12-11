@@ -3533,6 +3533,7 @@ function renderDrops(){
         (d.status === 'live' || d.status === 'emailed' ? `<button class="btn sm" data-drst="sold" data-id="${d.id}">Sold</button>` : '') +
         (d.status === 'sold' || d.status === 'hidden' ? `<button class="btn sm" data-drst="live" data-id="${d.id}">Back on website</button>` : '') +
         (d.status === 'live' ? `<button class="btn sm" data-drst="hidden" data-id="${d.id}">Take down</button>` : '') +
+        (d.status === 'live' || d.status === 'emailed' ? `<button class="btn sm" data-drstore="${d.stored ? 0 : 1}" data-id="${d.id}">${d.stored ? 'In warehouse ✓ (move to showroom)' : 'In warehouse'}</button>` : '') +
         `<button class="btn sm" data-drkit="${d.id}">Post kit</button><button class="btn sm" data-dredit="${d.id}">Edit</button>`;
       return `<div class="drc"><input type="checkbox" data-drsel="${d.id}" ${DRSEL.has(d.id) ? 'checked' : ''}>
         <div class="im" style="${ph ? `background-image:url('${esc(dLocalPhoto(ph))}')` : ''}"></div>
@@ -3795,6 +3796,7 @@ document.addEventListener('click', async e => {
   const ed = t.closest('[data-dredit]'); if (ed) return openDrop(ed.dataset.dredit);
   const kt = t.closest('[data-drkit]'); if (kt) return openKit(kt.dataset.drkit);
   const st = t.closest('[data-drst]'); if (st) return setDropStatus([st.dataset.id], st.dataset.drst);
+  const sto = t.closest('[data-drstore]'); if (sto) { try { const j = await post('/api/drops/stored', { id: sto.dataset.id, stored: sto.dataset.drstore === '1' }); DR.drops = j.drops; renderDrops(); toast(sto.dataset.drstore === '1' ? 'Website now says: In our warehouse' : 'Website now says: In our showroom'); } catch (err) { toast(err.message); } return; }
   const bk = t.closest('[data-drbulk]');
   if (bk) { const ids = [...DRSEL], k = bk.dataset.drbulk;
     if (k === 'sheet') return copyText(orderSheetText(), 'Copied ' + DR.drops.filter(d => d.status === 'live' || d.status === 'emailed').length + ' couches - paste into A2 of the Current Inventory sheet');
