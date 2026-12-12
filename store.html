@@ -140,6 +140,6 @@ if (mode) setMode(mode); else document.body.classList.add('appt');
 const ORDER = 'https://billys-couches-proxy-production.up.railway.app/';
 $('newOrder').addEventListener('click', () => { if (!$('ovf').src) $('ovf').src = ORDER; $('ov').classList.add('on'); });
 $('ovBack').addEventListener('click', () => $('ov').classList.remove('on'));
-$('ovNew').addEventListener('click', () => { $('ovf').src = 'about:blank'; setTimeout(() => { $('ovf').src = ORDER; }, 60); });   // the order app only answers the plain address (no ?query)
+$('ovNew').addEventListener('click', () => { $('ovf').src = 'about:blank'; setTimeout(() => { $('ovf').src = ORDER + '#new'; }, 60); });   // #new: order app clears its saved draft (it only answers the plain address, no ?query)
 load(); setInterval(load, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 </script></body></html>
