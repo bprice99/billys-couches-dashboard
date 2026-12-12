@@ -3263,9 +3263,18 @@ async function storeState() {
     showings = (g.showings || []).filter(r => new Date(r[0]).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }) === date && !/cancel/i.test(r[1] || ''))
       .map(([iso, title]) => ({ at: iso, self: /🔑|self/i.test(title || ''), name: String(title || '').replace(/\(.*?\)/g, '').replace(/^\s*(🔑\s*)?(self[- ]guided\s*)?showing\s*(for)?\s*/i, '').trim() }))
       .filter(x => x.name).sort((a, b) => a.at.localeCompare(b.at)); } catch (e) {}
-  return { ok: true, date, walk, bought, open, openHouse: oh ? (oh.time || 'today') : '', showings, team: ['Billy'].concat(TEAM) };
+  const day = (((await kget('bcd:storeDay', {})) || {})[date]) || {};
+  return { ok: true, date, walk, bought, open, openHouse: oh ? (oh.time || 'today') : '', showings, team: ['Billy'].concat(TEAM), mode: day.mode || '', host: day.host || '' };
 }
 app.get('/public/store/state', async (req, res) => { res.set('Cache-Control', 'no-store'); if (!(await storeOk(req))) return res.status(403).json({ error: 'bad link' }); try { res.json(await storeState()); } catch (e) { res.status(500).json({ error: e.message }); } });
+// Today's mode (appointments / walk-in hours) and who's hosting, saved on the server so closing the page keeps them.
+app.post('/public/store/set', async (req, res) => {
+  if (!(await storeOk(req))) return res.status(403).json({ error: 'bad link' });
+  try { const b = req.body || {}, date = ctToday(), m = (await kget('bcd:storeDay', {})) || {}, day = m[date] = m[date] || {};
+    if (b.mode === 'walk' || b.mode === 'appt') day.mode = b.mode; if (b.name != null) day.host = clean(b.name, 30);
+    Object.keys(m).sort().slice(0, -30).forEach(k => delete m[k]); await kset('bcd:storeDay', m); res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
 // +1 / -1 on today's walk-ins or walk-ins who bought. Feeds the same walk-in numbers as the Open Houses tab.
 app.post('/public/store/count', async (req, res) => {
   if (!(await storeOk(req))) return res.status(403).json({ error: 'bad link' });
