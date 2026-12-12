@@ -3243,6 +3243,55 @@ async function syncWarmLeads() {
 setTimeout(syncWarmLeads, 2 * 60 * 1000); setInterval(syncWarmLeads, 60 * 60 * 1000);
 app.get('/api/warm-leads', async (req, res) => { const st = await kget('bcd:tmWarm', {}); res.json({ ok: true, list: WARM_LIST, count: st.count || 0, syncedAt: st.syncedAt || null }); });
 
+// ===================== STORE MODE (iPad / phone at the store) =====================
+// /store?k=KEY: walk-in counter, today's showings, New order, and texts a customer a link (Snap, First Dibs...).
+// The key is the only lock (crew never logs into HQ); Billy copies the link from the Open Houses tab.
+async function storeKey() { let k = await kget('bcd:storeKey', null); if (!k) { k = crypto.randomBytes(9).toString('hex'); await kset('bcd:storeKey', k); } return k; }
+async function storeOk(req) { const k = String((req.query && req.query.k) || (req.body && req.body.k) || ''); return k.length > 8 && sameStr(k, await storeKey()); }
+const ctToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
+app.get('/api/store/link', async (req, res) => res.json({ ok: true, url: PUBLIC_BASE + '/store?k=' + await storeKey() }));
+app.get('/store', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'store.html')));
+async function storeState() {
+  const date = ctToday(), walk = ((await kget('bcd:walkins', {})) || {})[date] || 0, bought = ((await kget('bcd:walkinsBought', {})) || {})[date] || 0;
+  const now = new Date(), wd = now.toLocaleDateString('en-US', { timeZone: 'America/Chicago', weekday: 'short' }), hr = Number(now.toLocaleString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', hour12: false }));
+  const open = date >= '2026-12-13' && (wd === 'Sat' || wd === 'Sun') && hr >= 11 && hr < 15;
+  const oh = (await getOpenHouses()).find(o => o.date === date);
+  let showings = []; try { const g = await google(false);
+    showings = (g.showings || []).filter(r => new Date(r[0]).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }) === date && !/cancel/i.test(r[1] || ''))
+      .map(([iso, title]) => ({ at: iso, self: /🔑|self/i.test(title || ''), name: String(title || '').replace(/\(.*?\)/g, '').replace(/^\s*(🔑\s*)?(self[- ]guided\s*)?showing\s*(for)?\s*/i, '').trim() }))
+      .filter(x => x.name).sort((a, b) => a.at.localeCompare(b.at)); } catch (e) {}
+  return { ok: true, date, walk, bought, open, openHouse: oh ? (oh.time || 'today') : '', showings };
+}
+app.get('/public/store/state', async (req, res) => { res.set('Cache-Control', 'no-store'); if (!(await storeOk(req))) return res.status(403).json({ error: 'bad link' }); try { res.json(await storeState()); } catch (e) { res.status(500).json({ error: e.message }); } });
+// +1 / -1 on today's walk-ins or walk-ins who bought. Feeds the same walk-in numbers as the Open Houses tab.
+app.post('/public/store/count', async (req, res) => {
+  if (!(await storeOk(req))) return res.status(403).json({ error: 'bad link' });
+  try { const b = req.body || {}, key = b.kind === 'bought' ? 'bcd:walkinsBought' : 'bcd:walkins', d = Number(b.delta) < 0 ? -1 : 1, date = ctToday();
+    const m = (await kget(key, {})) || {}; m[date] = Math.max(0, (m[date] || 0) + d); await kset(key, m);
+    if (b.kind !== 'bought') { const list = await getOpenHouses(), o = list.find(x => x.date === date); if (o) { o.walkins = m[date]; await kset(KEYS.openhouses, list); } }
+    res.json(await storeState());
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+const STORE_TEXTS = {
+  snap: "Here's your Snap application from Billy's Couches. It takes about 2 minutes and no credit is needed: https://bk.snapfinance.com/origination?paramId=3w%2FEWVFzVGcQioSdKn1vuqdr2hNr3A1xiMt4CtG%2BqOUszvGSlDph262lEkK1hZ0tog9ZSjNG2GyQln5HQrzShOzYiaK%2FnFnEZXfXtyBXVEw%3D",
+  firstdibs: "Thanks for stopping by Billy's Couches! Join First Dibs to see new couches before anyone else: https://www.billyscouches.com/firstdibs",
+  inventory: "Here's every couch we have right now at Billy's Couches: https://www.billyscouches.com/currentinventory",
+  fit: "Here's our Will It Fit tool. Enter your room size and see which couches fit: https://www.billyscouches.com/will-it-fit",
+  review: "Thanks for coming in to Billy's Couches! If you have a minute, we'd really appreciate a Google review: https://g.page/r/CRwgUuAUQ8ouEAI/review",
+};
+const storeSent = {};
+app.post('/public/store/send', async (req, res) => {
+  if (!(await storeOk(req))) return res.status(403).json({ error: 'bad link' });
+  try { const b = req.body || {}, text = STORE_TEXTS[b.what], d = String(b.phone || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+    if (!text) return res.status(400).json({ error: 'Pick what to send' });
+    if (d.length !== 10) return res.status(400).json({ error: 'Enter a 10-digit phone number' });
+    const k = d + b.what; if (storeSent[k] && Date.now() - storeSent[k] < 60000) return res.json({ ok: true, again: true });
+    const ok = await sendText(d, text); if (!ok) return res.status(502).json({ error: "Text didn't send. Try again." });
+    storeSent[k] = Date.now();
+    const log = (await kget('bcd:storeTexts', [])) || []; log.unshift({ at: Date.now(), phone: d, what: b.what }); await kset('bcd:storeTexts', log.slice(0, 300));
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
 app.options('/public/today-showings', (req, res) => { orderCors(req, res); res.sendStatus(204); });
 app.get('/public/today-showings', async (req, res) => {
   if (!orderCors(req, res)) return res.status(403).json({ error: 'forbidden' });
