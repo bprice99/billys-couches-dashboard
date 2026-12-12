@@ -476,7 +476,9 @@ app.get('/api/data', async (req, res) => {
       if (bk.length && Array.isArray(showings)) showings = showings.map(r => { const t = new Date(r[0]).getTime(), ph = String(r[3] || '').replace(/\D/g, '').slice(-10);
         const m = bk.find(b => b.soon && Math.abs(b.start - t) < 36e5 && ((ph && b.phone === ph) || String(r[1] || '').includes(b.name)));
         return m ? [r[0], r[1], r[2], r[3], m.soon, m.couch || ''] : r; }); } catch {}
-    res.json({ ...g, showings, purchases, expenses, loads, openhouses, walkins, walkinLog, photos, goals, store: extra, history: HISTORY, storage: CFG.REDIS_URL ? 'redis' : 'file' });
+    // Store Mode taps per host per day: { '2026-12-13': { Finley: { walk: 6, bought: 1 } } }
+    const walkinByHost = {}; (((await kget('bcd:walkinEvents', []).catch(() => [])) || [])).forEach(e => { const d = walkinByHost[e.date] = walkinByHost[e.date] || {}, h = d[e.by] = d[e.by] || { walk: 0, bought: 0 }; h[e.kind] = Math.max(0, h[e.kind] + e.d); });
+    res.json({ ...g, showings, purchases, expenses, loads, openhouses, walkins, walkinLog, walkinByHost, photos, goals, store: extra, history: HISTORY, storage: CFG.REDIS_URL ? 'redis' : 'file' });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
