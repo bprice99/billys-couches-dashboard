@@ -466,6 +466,9 @@ app.get('/api/data', async (req, res) => {
     // Walk-in counts the hosts logged on the work log form (one host a day: take the biggest count, not a sum).
     const walkinLog = {}; ((await kget(HQLOG_KEY, []).catch(() => [])) || []).forEach(e => { if (!e.walkins && !e.wsold) return; const w = walkinLog[e.date] = walkinLog[e.date] || { walk: 0, sold: 0, by: [] };
       w.walk = Math.max(w.walk, e.walkins || 0); w.sold = Math.max(w.sold, e.wsold || 0); if (!w.by.includes(e.name)) w.by.push(e.name); });
+    // Store Mode counter (+ Bought) and who tapped it.
+    { const sb = (await kget('bcd:walkinsBought', {}).catch(() => ({}))) || {}, hb = (await kget('bcd:walkinHosts', {}).catch(() => ({}))) || {};
+      Object.keys(sb).concat(Object.keys(hb)).forEach(d => { const w = walkinLog[d] = walkinLog[d] || { walk: 0, sold: 0, by: [] }; w.sold = Math.max(w.sold, sb[d] || 0); (hb[d] || []).forEach(n => { if (!w.by.includes(n)) w.by.push(n); }); }); }
     const extra = {}; await Promise.all(STORE_KEYS.map(async k => { extra[k] = await kget('bcd:store:' + k, null).catch(() => null); }));
     // Showings tracker tags (Hot/Warm/Cold): add the booking form's "How soon" answer to each showing it booked.
     let showings = g.showings;
@@ -3260,7 +3263,7 @@ async function storeState() {
     showings = (g.showings || []).filter(r => new Date(r[0]).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }) === date && !/cancel/i.test(r[1] || ''))
       .map(([iso, title]) => ({ at: iso, self: /🔑|self/i.test(title || ''), name: String(title || '').replace(/\(.*?\)/g, '').replace(/^\s*(🔑\s*)?(self[- ]guided\s*)?showing\s*(for)?\s*/i, '').trim() }))
       .filter(x => x.name).sort((a, b) => a.at.localeCompare(b.at)); } catch (e) {}
-  return { ok: true, date, walk, bought, open, openHouse: oh ? (oh.time || 'today') : '', showings };
+  return { ok: true, date, walk, bought, open, openHouse: oh ? (oh.time || 'today') : '', showings, team: ['Billy'].concat(TEAM) };
 }
 app.get('/public/store/state', async (req, res) => { res.set('Cache-Control', 'no-store'); if (!(await storeOk(req))) return res.status(403).json({ error: 'bad link' }); try { res.json(await storeState()); } catch (e) { res.status(500).json({ error: e.message }); } });
 // +1 / -1 on today's walk-ins or walk-ins who bought. Feeds the same walk-in numbers as the Open Houses tab.
@@ -3268,6 +3271,7 @@ app.post('/public/store/count', async (req, res) => {
   if (!(await storeOk(req))) return res.status(403).json({ error: 'bad link' });
   try { const b = req.body || {}, key = b.kind === 'bought' ? 'bcd:walkinsBought' : 'bcd:walkins', d = Number(b.delta) < 0 ? -1 : 1, date = ctToday();
     const m = (await kget(key, {})) || {}; m[date] = Math.max(0, (m[date] || 0) + d); await kset(key, m);
+    const who = clean(b.name, 30); if (who) { const h = (await kget('bcd:walkinHosts', {})) || {}; h[date] = Array.from(new Set((h[date] || []).concat(who))); await kset('bcd:walkinHosts', h); }
     if (b.kind !== 'bought') { const list = await getOpenHouses(), o = list.find(x => x.date === date); if (o) { o.walkins = m[date]; await kset(KEYS.openhouses, list); } }
     res.json(await storeState());
   } catch (e) { res.status(500).json({ error: e.message }); }
@@ -3275,7 +3279,6 @@ app.post('/public/store/count', async (req, res) => {
 const STORE_TEXTS = {
   snap: "Here's your Snap application from Billy's Couches. It takes about 2 minutes and no credit is needed: https://bk.snapfinance.com/origination?paramId=3w%2FEWVFzVGcQioSdKn1vuqdr2hNr3A1xiMt4CtG%2BqOUszvGSlDph262lEkK1hZ0tog9ZSjNG2GyQln5HQrzShOzYiaK%2FnFnEZXfXtyBXVEw%3D",
   firstdibs: "Thanks for stopping by Billy's Couches! Join First Dibs to see new couches before anyone else: https://www.billyscouches.com/firstdibs",
-  inventory: "Here's every couch we have right now at Billy's Couches: https://www.billyscouches.com/currentinventory",
   fit: "Here's our Will It Fit tool. Enter your room size and see which couches fit: https://www.billyscouches.com/will-it-fit",
   review: "Thanks for coming in to Billy's Couches! If you have a minute, we'd really appreciate a Google review: https://g.page/r/CRwgUuAUQ8ouEAI/review",
 };
@@ -3288,7 +3291,7 @@ app.post('/public/store/send', async (req, res) => {
     const k = d + b.what; if (storeSent[k] && Date.now() - storeSent[k] < 60000) return res.json({ ok: true, again: true });
     const ok = await sendText(d, text); if (!ok) return res.status(502).json({ error: "Text didn't send. Try again." });
     storeSent[k] = Date.now();
-    const log = (await kget('bcd:storeTexts', [])) || []; log.unshift({ at: Date.now(), phone: d, what: b.what }); await kset('bcd:storeTexts', log.slice(0, 300));
+    const log = (await kget('bcd:storeTexts', [])) || []; log.unshift({ at: Date.now(), phone: d, what: b.what, by: clean(b.name, 30) }); await kset('bcd:storeTexts', log.slice(0, 300));
     res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
