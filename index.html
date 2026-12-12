@@ -357,7 +357,7 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
     <a class="nav" data-tab="ads">Ad Library</a>
     <a class="nav" data-tab="content">Content Plan</a>
     <a class="nav" data-tab="fit">Will It Fit<span class="obadge" id="nb-fit" hidden></span></a>
-    <a class="nav" data-tab="openhouse">Open Houses</a>
+    <a class="nav" data-tab="openhouse">Walk-in Hours</a>
     <a class="nav" data-tab="giveaways">Giveaways</a>
     <a class="nav" href="/coach" style="margin-top:10px;border-top:1px solid rgba(255,255,255,.12);border-radius:0;padding-top:14px">Coaching &rarr;</a>
     <div class="foot"><span id="synced">Loading...</span><br><a href="#" id="pushBtn">🔔 Notifications</a> &middot; <a href="/security">Security</a> &middot; <a href="/logout">Log out</a></div>
@@ -533,6 +533,9 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
 
     <!-- OPEN HOUSES -->
     <section id="tab-openhouse" hidden>
+      <div class="card" style="margin-top:0"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1">Walk-in hours <small>Sat &amp; Sun 11–3 · test started 12/13</small></span><button class="btn sm" id="wkLink">Copy work log link</button><button class="btn sm" id="storeLink">Copy Store Mode link</button></h2><div class="kpis" id="wkKpis"></div><div style="overflow-x:auto;margin-top:10px"><table id="wkTbl"></table></div>
+        <p class="empty" style="font-size:12.5px;margin-top:10px">Whoever hosts taps + Walk-in and + Bought in Store Mode as people come in. They can also log it on the work log form (it asks on Sat and Sun). You can also type a number here to fix it. All sales = every Sales Log order that Sat + Sun, compared with the 4 weekends before the test. Give it 4 weekends before deciding.</p></div>
+      <details class="card" style="margin-top:16px" id="ohPast"><summary style="cursor:pointer;font-weight:800;font-size:16px">Open houses (past)</summary><div style="margin-top:14px">
       <div class="kpis" id="ohKpis"></div>
       <div class="card" style="margin-bottom:16px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
         <button class="btn sm" id="ohCalPrev">&larr;</button><h2 id="ohCalTitle" style="margin:0;flex:1;text-align:center"></h2><button class="btn sm" id="ohCalNext">&rarr;</button></div>
@@ -544,11 +547,10 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
       </div>
       <div class="card" style="margin-top:16px"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span id="ohsTitle" style="flex:1">Saved their spot</span><button class="btn sm" id="ohsCopy">Copy text</button><button class="btn sm" id="ohsAdd">+ Add</button></h2><div id="ohsList"></div>
         <p class="empty" style="font-size:12.5px;margin-top:10px">Everyone who taps "Save my spot" on billyscouches.com/openhouse lands here, filed under the next open house. Text them the day before.</p></div>
-      <div class="card" style="margin-top:16px"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1">Weekend walk-in hours <small>Sat &amp; Sun 11–3 · test started 12/13</small></span><button class="btn sm" id="wkLink">Copy work log link</button><button class="btn sm" id="storeLink">Copy Store Mode link</button></h2><div class="kpis" id="wkKpis"></div><div style="overflow-x:auto;margin-top:10px"><table id="wkTbl"></table></div>
-        <p class="empty" style="font-size:12.5px;margin-top:10px">Whoever hosts logs walk-ins and walk-ins who bought on the work log form (it asks on Sat and Sun). You can also type a number here to fix it. All sales = every Sales Log order that Sat + Sun, compared with the 4 weekends before the test. Give it 4 weekends before deciding.</p></div>
       <div class="card" style="margin-top:16px"><h2>Every open house</h2><div style="overflow-x:auto"><table id="ohTbl"></table></div>
         <p class="empty" style="font-size:12.5px;margin-top:10px">Conversion = sales ÷ walk-ins. "Sales Log that day" is every order-app sale on that date, as a check on the count.</p></div>
       <div class="card" style="margin-top:16px"><h2 id="ohCheckTitle">Promo checklist</h2><div id="ohChecks"></div></div>
+          </div></details>
     </section>
 
     <section id="tab-giveaways" hidden><div id="gwBody"><p class="empty">Loading…</p></div></section>
@@ -2722,7 +2724,7 @@ document.getElementById('adPull').addEventListener('click', async () => {
 
 // ---------- shell ----------
 window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.jbH) { const f = document.getElementById('jbFrame'); if (f) f.style.height = Math.max(400, e.data.jbH + 10) + 'px'; } });
-const TITLES = { hiring: 'Hiring', sops: 'SOPs', weekly: 'Weekly Cash', sales: 'Sales Tracker', goals: 'Goals', sources: 'Sales & Sourcing', upsells: 'Upsells', showings: 'Showing Tracker', openhouse: 'Open Houses', giveaways: 'Giveaways', meta: 'Ad Performance', ads: 'Ad Library', bstock: 'B-Stock', payroll: 'Team', cash: 'Buying Power', ppl: 'Personal P&L', offers: 'Couch Offers', content: 'Content', thanks: 'Thank You Cards', drops: 'Drops', sched: 'Scheduling', cuts: 'Price Cuts', fit: 'Will It Fit' };
+const TITLES = { hiring: 'Hiring', sops: 'SOPs', weekly: 'Weekly Cash', sales: 'Sales Tracker', goals: 'Goals', sources: 'Sales & Sourcing', upsells: 'Upsells', showings: 'Showing Tracker', openhouse: 'Walk-in Hours', giveaways: 'Giveaways', meta: 'Ad Performance', ads: 'Ad Library', bstock: 'B-Stock', payroll: 'Team', cash: 'Buying Power', ppl: 'Personal P&L', offers: 'Couch Offers', content: 'Content', thanks: 'Thank You Cards', drops: 'Drops', sched: 'Scheduling', cuts: 'Price Cuts', fit: 'Will It Fit' };
 DEFAULT_KIND.content = 'week'; DEFAULT_KIND.sources = 'month'; DEFAULT_KIND.upsells = 'month'; DEFAULT_KIND.goals = 'month'; DEFAULT_KIND.openhouse = 'all'; DEFAULT_KIND.ads = 'all';
 function syncRangeBar(){
   const R = getR(tab);
@@ -2985,8 +2987,8 @@ $('payBtn').onclick = async () => {
 };
 document.querySelectorAll('.nav[data-tab]').forEach(n => n.onclick = () => setTab(n.dataset.tab));
 // ---------- Phone navigation: bottom bar (4 tabs + More) and a More sheet with every other tab ----------
-const MB_ICON = { sales: '\u{1F4B0}', showings: '\u{1F6CB}\u{FE0F}', fit: '\u{1F4CF}', drops: '\u{1F4E6}', content: '\u{1F3AC}', ppl: '\u{1F464}', openhouse: '\u{1F3E0}', giveaways: '\u{1F381}', cash: '\u{1F4B5}', goals: '\u{1F3AF}', payroll: '\u{1F9FE}', bstock: '\u{1F69A}', cuts: '✂\u{FE0F}', offers: '\u{1F91D}', sched: '\u{1F4C5}', upsells: '➕', sources: '\u{1F4CA}', thanks: '\u{1F48C}', meta: '\u{1F4C8}', ads: '\u{1F5BC}\u{FE0F}' };
-const MB_SHORT = { sales: 'Sales', showings: 'Showings', fit: 'Will It Fit', drops: 'Drops', content: 'Content', ppl: 'Personal', openhouse: 'Open House', giveaways: 'Giveaways', cash: 'Buying Power', payroll: 'Team', sched: 'Scheduling', offers: 'Offers', cuts: 'Price Cuts', sources: 'Sourcing', thanks: 'Thank Yous', meta: 'Ads', ads: 'Ad Library' };
+const MB_ICON = { sales: '\u{1F4B0}', showings: '\u{1F6CB}\u{FE0F}', fit: '\u{1F4CF}', drops: '\u{1F4E6}', content: '\u{1F3AC}', ppl: '\u{1F464}', openhouse: '\u{1F6AA}', giveaways: '\u{1F381}', cash: '\u{1F4B5}', goals: '\u{1F3AF}', payroll: '\u{1F9FE}', bstock: '\u{1F69A}', cuts: '✂\u{FE0F}', offers: '\u{1F91D}', sched: '\u{1F4C5}', upsells: '➕', sources: '\u{1F4CA}', thanks: '\u{1F48C}', meta: '\u{1F4C8}', ads: '\u{1F5BC}\u{FE0F}' };
+const MB_SHORT = { sales: 'Sales', showings: 'Showings', fit: 'Will It Fit', drops: 'Drops', content: 'Content', ppl: 'Personal', openhouse: 'Walk-ins', giveaways: 'Giveaways', cash: 'Buying Power', payroll: 'Team', sched: 'Scheduling', offers: 'Offers', cuts: 'Price Cuts', sources: 'Sourcing', thanks: 'Thank Yous', meta: 'Ads', ads: 'Ad Library' };
 // Live directly under <body> so iPhone keeps them pinned to the bottom while scrolling.
 document.body.append($('msheet'), $('mbar'));
 const MB_ALL = [...document.querySelectorAll('.side .nav[data-tab]')].map(n => n.dataset.tab);
