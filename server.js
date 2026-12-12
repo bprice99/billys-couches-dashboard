@@ -4149,7 +4149,7 @@ app.post('/api/bn/receive', async (req, res) => {
 const bnTitle = p => p.name + ' (Brand New, ' + p.color + ')', bnOttTitle = p => p.name.split(' ')[0] + ' Matching Ottoman (Brand New, ' + p.color + ')';
 // Brand-new pick list for the delivery / pickup calendar event: which storage unit, what the box tags say, and a piece checklist.
 // The plastic on every piece is tagged with the factory name (Harmont = our Hazel, Ryker = our Ozark).
-const BN_PICK = { harmont: { tag: 'HARMONT', unit: 37 }, ryker: { tag: 'RYKER', unit: 34 } };
+const BN_PICK = { harmont: { tag: 'HARMONT', unit: 37 }, ryker: { tag: 'RYKER', unit: 42 } };
 function bnPickList(titles){
   const L = [], T = (titles || []).map(t => normT(t));
   BN_PRODUCTS.forEach(p => { const k = BN_PICK[p.id]; if (!k) return;
