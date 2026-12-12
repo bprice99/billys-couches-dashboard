@@ -47,6 +47,8 @@ h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8a7b70;ma
 .who.need{outline:3px solid #e8b94a}
 body.appt .wk{display:none}body.appt .shw{grid-column:span 2}
 .tiles3{grid-template-columns:1fr 1fr 1fr}
+.byh{margin-top:10px;font-size:13px;color:#6d5f55;line-height:1.5}.byh b{color:#2b1d16}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2b1d16;color:#fff;border-radius:99px;padding:10px 18px;font-weight:700;font-size:15px;z-index:30;display:none}
 .ov{position:fixed;inset:0;background:#f5f0e9;z-index:20;display:none;flex-direction:column}
 .ov.on{display:flex}
 .ovbar{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:#2b1d16;color:#fff}
@@ -66,7 +68,7 @@ body.appt .wk{display:none}body.appt .shw{grid-column:span 2}
   <div class="c wk"><h3>Walk-ins today</h3>
     <div class="ctr"><div><b id="walk">0</b><span>walked in</span></div><div><b id="bought">0</b><span>bought</span></div></div>
     <div class="plus"><button data-n="walk">+ Walk-in</button><button class="s" data-n="bought">+ Bought</button></div>
-    <div class="undo"><button data-n="walk" data-d="-1">undo walk-in</button><button data-n="bought" data-d="-1">undo bought</button></div></div>
+    <div class="undo"><button data-n="walk" data-d="-1">undo walk-in</button><button data-n="bought" data-d="-1">undo bought</button></div><div class="byh" id="byh"></div></div>
   <div class="c shw"><h3>Showings today</h3><div id="shows"></div></div>
   <div class="c wide"><h3>Text the customer</h3><div class="tiles tiles3">
     <button class="tile" data-send="fit"><span>📏</span><div><b>Will it fit?</b><small>Check their room size at home</small></div></button>
@@ -75,6 +77,7 @@ body.appt .wk{display:none}body.appt .shw{grid-column:span 2}
   </div></div>
 </div></div>
 <div class="ov" id="ov"><div class="ovbar"><button id="ovBack">← Store</button><b>New order</b><button id="ovNew">Start over</button></div><iframe id="ovf" title="Order entry" allow="payment"></iframe></div>
+<div class="toast" id="toast"></div>
 <div class="bad" id="bad" style="display:none">This store link isn't valid anymore. Ask Billy for the current Store Mode link.</div>
 <div class="sheet" id="sheet"><div class="box">
   <h2 id="sh">What's your number?</h2><p id="sp">We'll text you the link.</p>
@@ -103,6 +106,7 @@ async function load(){
     paint(await r.json()); } catch(e){}
 }
 document.querySelectorAll('[data-n]').forEach(b => b.addEventListener('click', async () => {
+  if (!nameV) { toast('Pick your name at the top first'); $('who').classList.add('need'); $('who').focus(); return; }
   const el = $(b.dataset.n), d = Number(b.dataset.d || 1); el.textContent = Math.max(0, Number(el.textContent) + d);
   try { const r = await fetch('/public/store/count', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ k: K, kind: b.dataset.n, delta: d, name: nameV }) }); if (r.ok) paint(await r.json()); } catch(e){}
 }));
@@ -129,10 +133,12 @@ let mode = ls('storeMode:' + DAY), nameV = ls('storeName:' + DAY) || '';
 const setSrv = body => fetch('/public/store/set', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ k: K }, body)) }).catch(() => {});
 function setMode(m, save){ mode = m; ls('storeMode:' + DAY, m); if (save) setSrv({ mode: m }); document.body.classList.toggle('appt', m === 'appt'); document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.m === m)); }
 $('seg').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) setMode(b.dataset.m, true); });
-$('who').addEventListener('change', () => { nameV = $('who').value; ls('storeName:' + DAY, nameV); setSrv({ name: nameV }); $('who').classList.toggle('need', !nameV); });
+const toast = m => { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => { t.style.display = 'none'; }, 1800); };
+$('who').addEventListener('change', () => { nameV = $('who').value; ls('storeName:' + DAY, nameV); setSrv({ name: nameV }); if (nameV) toast('✓ ' + nameV + ' is hosting. Your taps count under your name.'); $('who').classList.toggle('need', !nameV); });
 let teamSet = false;
 const _paint = paint; paint = s => { _paint(s);
-  if (!nameV && s.host) { nameV = s.host; ls('storeName:' + DAY, nameV); }
+  const bh = Object.entries(s.byHost || {}).filter(([n, v]) => v.walk || v.bought);
+  $('byh').innerHTML = bh.length > 0 ? 'Today: ' + bh.map(([n, v]) => `<b>${n.replace(/[<>&]/g,'')}</b> ${v.walk} in, ${v.bought} bought`).join(' · ') : '';
   if (s.mode && s.mode !== mode) setMode(s.mode);
   if (!teamSet && s.team) { teamSet = true; $('who').innerHTML = '<option value="">Who\'s here?</option>' + s.team.map(n => `<option${n === nameV ? ' selected' : ''}>${n}</option>`).join(''); $('who').classList.toggle('need', !nameV); }
   if (!mode) setMode(s.open || s.openHouse ? 'walk' : 'appt'); };
