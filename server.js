@@ -2556,7 +2556,7 @@ async function soldStorySweep() {
   const seen = new Set(st.seen || []), fresh = orders.filter(o => !seen.has(sstSig(o))).reverse();   // oldest first
   if (!fresh.length) { if (st.mig) { delete st.mig; await kset(SST_KEY, st); } return; }
   delete st.mig; st.seen = (st.seen || []).concat(fresh.map(sstSig)).slice(-400);
-  st.pending = (st.pending || []).concat(fresh.map(o => ({ title: sstName(o.title), who: igName(o.customer), photo: o.photo || '', at: o.at })));
+  st.pending = (st.pending || []).concat(fresh.filter(o => !/ottoman/i.test(o.title || '')).map(o => ({ title: sstName(o.title), who: igName(o.customer), photo: o.photo || '', at: o.at })));
   const n = SST_EVERY(); let made = 0;
   while (st.pending.length >= n) {
     const items = st.pending.splice(0, n).reverse(), id = crypto.randomBytes(5).toString('hex');   // newest sale is the big photo
@@ -2574,9 +2574,9 @@ app.get('/api/story/sold', async (req, res) => {
     // ?day=today (or YYYY-MM-DD): every sale from that day, not just the last 3.
     const dq = String(req.query.day || ''), day = dq === 'today' ? ctYmd(new Date()) : /^\d{4}-\d{2}-\d{2}$/.test(dq) ? dq : '';
     const pick = o => ({ title: sstName(o.title), who: igName(o.customer), photo: o.photo || '' });
-    let items = s ? s.items : day ? (await recentOrders(10)).filter(o => o.at && ctYmd(new Date(o.at)) === day).slice(0, 9).map(pick)
-      : (await recentOrders(30)).slice(0, SST_EVERY()).map(pick);
-    items = items.map(x => ({ ...x, photo: x.photo ? '/api/story/img?u=' + encodeURIComponent(x.photo) : '' }));
+    let items = s ? s.items : day ? (await recentOrders(10)).filter(o => o.at && ctYmd(new Date(o.at)) === day && !/ottoman/i.test(o.title || '')).slice(0, 9).map(pick)
+      : (await recentOrders(30)).filter(o => !/ottoman/i.test(o.title || '')).slice(0, SST_EVERY()).map(pick);
+    items = items.filter(x => !/ottoman/i.test(x.title || '')).map(x => ({ ...x, photo: x.photo ? '/api/story/img?u=' + encodeURIComponent(x.photo) : '' }));
     res.json({ ok: true, at: s ? s.at : Date.now(), day, items, stories: (st.stories || []).slice(0, 10).map(x => ({ id: x.id, at: x.at })) });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
