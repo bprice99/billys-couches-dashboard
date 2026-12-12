@@ -3261,7 +3261,7 @@ async function storeState() {
   const oh = (await getOpenHouses()).find(o => o.date === date);
   let showings = []; try { const g = await google(false);
     showings = (g.showings || []).filter(r => new Date(r[0]).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }) === date && !/cancel/i.test(r[1] || ''))
-      .map(([iso, title]) => ({ at: iso, self: /🔑|self/i.test(title || ''), name: String(title || '').replace(/\(.*?\)/g, '').replace(/^\s*(🔑\s*)?(self[- ]guided\s*)?showing\s*(for)?\s*/i, '').trim() }))
+      .map(([iso, title, , phone]) => ({ at: iso, phone: String(phone || '').replace(/\D/g, '').slice(-10), self: /🔑|self/i.test(title || ''), name: String(title || '').replace(/\(.*?\)/g, '').replace(/^\s*(🔑\s*)?(self[- ]guided\s*)?showing\s*(for)?\s*/i, '').trim() }))
       .filter(x => x.name).sort((a, b) => a.at.localeCompare(b.at)); } catch (e) {}
   const day = (((await kget('bcd:storeDay', {})) || {})[date]) || {};
   const byHost = {}; ((await kget('bcd:walkinEvents', [])) || []).filter(e => e.date === date).forEach(e => { const h = byHost[e.by] = byHost[e.by] || { walk: 0, bought: 0 }; h[e.kind] = Math.max(0, h[e.kind] + e.d); });
