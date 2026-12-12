@@ -3264,7 +3264,8 @@ async function storeState() {
       .map(([iso, title]) => ({ at: iso, self: /🔑|self/i.test(title || ''), name: String(title || '').replace(/\(.*?\)/g, '').replace(/^\s*(🔑\s*)?(self[- ]guided\s*)?showing\s*(for)?\s*/i, '').trim() }))
       .filter(x => x.name).sort((a, b) => a.at.localeCompare(b.at)); } catch (e) {}
   const day = (((await kget('bcd:storeDay', {})) || {})[date]) || {};
-  return { ok: true, date, walk, bought, open, openHouse: oh ? (oh.time || 'today') : '', showings, team: ['Billy'].concat(TEAM), mode: day.mode || '', host: day.host || '' };
+  const byHost = {}; ((await kget('bcd:walkinEvents', [])) || []).filter(e => e.date === date).forEach(e => { const h = byHost[e.by] = byHost[e.by] || { walk: 0, bought: 0 }; h[e.kind] = Math.max(0, h[e.kind] + e.d); });
+  return { ok: true, date, walk, bought, open, openHouse: oh ? (oh.time || 'today') : '', showings, team: ['Billy'].concat(TEAM), mode: day.mode || '', host: day.host || '', byHost };
 }
 app.get('/public/store/state', async (req, res) => { res.set('Cache-Control', 'no-store'); if (!(await storeOk(req))) return res.status(403).json({ error: 'bad link' }); try { res.json(await storeState()); } catch (e) { res.status(500).json({ error: e.message }); } });
 // Today's mode (appointments / walk-in hours) and who's hosting, saved on the server so closing the page keeps them.
@@ -3281,6 +3282,8 @@ app.post('/public/store/count', async (req, res) => {
   try { const b = req.body || {}, key = b.kind === 'bought' ? 'bcd:walkinsBought' : 'bcd:walkins', d = Number(b.delta) < 0 ? -1 : 1, date = ctToday();
     const m = (await kget(key, {})) || {}; m[date] = Math.max(0, (m[date] || 0) + d); await kset(key, m);
     const who = clean(b.name, 30); if (who) { const h = (await kget('bcd:walkinHosts', {})) || {}; h[date] = Array.from(new Set((h[date] || []).concat(who))); await kset('bcd:walkinHosts', h); }
+    // Every tap is logged with who made it, so two hosts on the same day each get their own count.
+    const ev = (await kget('bcd:walkinEvents', [])) || []; ev.push({ at: Date.now(), date, kind: b.kind === 'bought' ? 'bought' : 'walk', d, by: who || '?' }); await kset('bcd:walkinEvents', ev.slice(-3000));
     if (b.kind !== 'bought') { const list = await getOpenHouses(), o = list.find(x => x.date === date); if (o) { o.walkins = m[date]; await kset(KEYS.openhouses, list); } }
     res.json(await storeState());
   } catch (e) { res.status(500).json({ error: e.message }); }
