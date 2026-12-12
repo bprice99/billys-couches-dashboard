@@ -47,6 +47,7 @@ h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8a7b70;ma
 .who.need{outline:3px solid #e8b94a}
 body.appt .wk{display:none}body.appt .shw{grid-column:span 2}
 .tiles3{grid-template-columns:1fr 1fr 1fr}
+.txt{border:0;background:#2b1d16;color:#fff;border-radius:10px;padding:8px 14px;font-weight:800;font-size:14px;text-decoration:none;flex:none}
 .byh{margin-top:10px;font-size:13px;color:#6d5f55;line-height:1.5}.byh b{color:#2b1d16}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2b1d16;color:#fff;border-radius:99px;padding:10px 18px;font-weight:700;font-size:15px;z-index:30;display:none}
 .ov{position:fixed;inset:0;background:#f5f0e9;z-index:20;display:none;flex-direction:column}
@@ -97,7 +98,7 @@ let paint = function(s){
   $('dt').textContent = 'Store · ' + new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/Chicago' });
   const st = $('st'); st.classList.toggle('on', s.open || !!s.openHouse);
   st.querySelector('span').textContent = s.openHouse ? 'Open house today' : s.open ? 'Open now · walk-ins until 3 PM' : 'By appointment';
-  $('shows').innerHTML = s.showings.length ? s.showings.map(x => `<div class="row"><span>${fmtT(x.at)} · ${x.name.replace(/[<>&]/g,'')}</span><em>${x.self ? 'self' : ''}</em></div>`).join('') : '<div class="empty">No showings booked today.</div>';
+  $('shows').innerHTML = s.showings.length ? s.showings.map(x => `<div class="row" style="align-items:center"><span>${fmtT(x.at)} · ${x.name.replace(/[<>&]/g,'')}${x.self ? ' <em>self</em>' : ''}</span>${x.phone && x.phone.length === 10 ? `<a class="txt" href="sms:+1${x.phone}">Text</a>` : ''}</div>`).join('') : '<div class="empty">No showings booked today.</div>';
 }
 async function load(){
   if (!K) { $('bad').style.display = ''; return; }
