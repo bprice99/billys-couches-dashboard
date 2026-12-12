@@ -533,7 +533,7 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
 
     <!-- OPEN HOUSES -->
     <section id="tab-openhouse" hidden>
-      <div class="card" style="margin-top:0"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1">Walk-in hours <small>Sat &amp; Sun 11–3 · test started 12/13</small></span><button class="btn sm" id="wkLink">Copy work log link</button><button class="btn sm" id="storeLink">Copy Store Mode link</button></h2><div class="kpis" id="wkKpis"></div><div style="overflow-x:auto;margin-top:10px"><table id="wkTbl"></table></div>
+      <div class="card" style="margin-top:0"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1">Walk-in hours <small>Sat &amp; Sun 11–3 · test started 12/12</small></span><button class="btn sm" id="wkLink">Copy work log link</button><button class="btn sm" id="storeLink">Copy Store Mode link</button></h2><div class="kpis" id="wkKpis"></div><div style="overflow-x:auto;margin-top:10px"><table id="wkTbl"></table></div>
         <p class="empty" style="font-size:12.5px;margin-top:10px">Whoever hosts taps + Walk-in and + Bought in Store Mode as people come in. They can also log it on the work log form (it asks on Sat and Sun). You can also type a number here to fix it. All sales = every Sales Log order that Sat + Sun, compared with the 4 weekends before the test. Give it 4 weekends before deciding.</p></div>
       <details class="card" style="margin-top:16px" id="ohPast"><summary style="cursor:pointer;font-weight:800;font-size:16px">Open houses (past)</summary><div style="margin-top:14px">
       <div class="kpis" id="ohKpis"></div>
@@ -2155,7 +2155,7 @@ function ohsMsg(s, o){
   return `Hey${nm ? ' ' + nm : ''}! This is Billy from Billy's Couches. Just wanted to let you know we're open ${when} from ${h(sh, sm)}-${h(eh, em)} at 126 E Orleans St in Pacific. I saved your spot, see you soon!`;
 }
 const ohsSms = (s, o) => 'sms:+1' + String(s.phone).replace(/\D/g, '').slice(-10) + '?&body=' + encodeURIComponent(ohsMsg(s, o));
-const WK_START = '2026-12-13';
+const WK_START = '2026-12-12';   // Sat 12/12 open house counts as the first walk-in day
 function renderWalkins(){
   const M = RAW.walkins || {}, LG = RAW.walkinLog || {}, W = new Proxy({}, { get: (_, d) => M[d] != null ? M[d] : LG[d] ? LG[d].walk : undefined }), sat0 = d => { const x = toDate(d); x.setDate(x.getDate() - ((x.getDay() + 1) % 7)); return x; };
   const wk = (sat, test) => { const sun = new Date(sat); sun.setDate(sun.getDate() + 1); const days = [ymd(sat), ymd(sun)].filter(d => !test || d >= WK_START);
@@ -2168,10 +2168,11 @@ function renderWalkins(){
   $('wkKpis').innerHTML = kpiHtml([['Weekends run', done.length + (done.length < 4 ? ' of 4' : '')], ['Walk-ins', walk, `<div class="c flat">${weeks.reduce((a, w) => a + w.bought, 0)} bought (host count)</div>`], ['Sales per weekend', isNaN(tS) ? '–' : tS.toFixed(1), `<div class="c flat">before: ${isNaN(bS) ? '–' : bS.toFixed(1)}</div>`],
     ['Revenue per weekend', isNaN(tS) ? '–' : money(avg(done, 'rev')), `<div class="c flat">before: ${money(avg(base, 'rev'))}</div>`]]);
   const inp = d => `<input type="number" min="0" inputmode="numeric" data-walkin="${d}" value="${W[d] ?? ''}" placeholder="–" style="width:64px">`;
-  $('wkTbl').innerHTML = `<tr><th>Weekend</th><th class="n">Sat walk-ins</th><th class="n">Sun walk-ins</th><th class="n">Walk-ins bought</th><th class="n">All sales</th><th class="n">Revenue</th></tr>` +
+  const BH = RAW.walkinByHost || {}, hosts = days => days.map(d => { const e = Object.entries(BH[d] || {}).filter(([, v]) => v.walk || v.bought); if (!e.length) return ''; return `<div><small>${new Date(d + 'T12:00').toLocaleDateString('en-US', { weekday: 'short' })}:</small> ${e.map(([n, v]) => `<b>${esc(n)}</b> ${v.walk} in · ${v.bought} bought`).join(', ')}</div>`; }).join('') || ((LG[days[0]] || LG[days[1]] || {}).by || []).map(esc).join(', ') || '<small>–</small>';
+  $('wkTbl').innerHTML = `<tr><th>Weekend</th><th class="n">Sat walk-ins</th><th class="n">Sun walk-ins</th><th class="n">Walk-ins bought</th><th class="n">All sales</th><th class="n">Revenue</th><th>Who hosted</th></tr>` +
     (weeks.length ? weeks.slice().reverse().map(w => { const [sd, su] = [ymd(w.sat), ymd(new Date(w.sat.getTime() + 864e5))];
-      return `<tr><td><b>${fmtD(w.sat)}</b></td><td class="n">${sd >= WK_START ? inp(sd) : '<small>open house</small>'}</td><td class="n">${inp(su)}</td><td class="n">${w.bought}</td><td class="n">${w.sales}</td><td class="n">${money(w.rev)}</td></tr>`; }).join('')
-    : `<tr><td colspan="6" class="empty">First walk-in day is Sunday 12/13.</td></tr>`);
+      return `<tr><td><b>${fmtD(w.sat)}</b></td><td class="n">${sd >= WK_START ? inp(sd) : '<small>open house</small>'}</td><td class="n">${inp(su)}</td><td class="n">${w.bought}</td><td class="n">${w.sales}</td><td class="n">${money(w.rev)}</td><td style="font-size:12.5px;min-width:160px">${hosts([sd, su])}</td></tr>`; }).join('')
+    : `<tr><td colspan="7" class="empty">First walk-in day is Saturday 12/12.</td></tr>`);
 }
 document.addEventListener('click', async e => { if (e.target.id !== 'storeLink') return;
   try { const j = await fetch('/api/store/link').then(r => r.json()); await navigator.clipboard.writeText(j.url); toast('Store Mode link copied'); } catch (err) { toast('Could not copy the link'); } });
