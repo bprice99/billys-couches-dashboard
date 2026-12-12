@@ -47,7 +47,13 @@ h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8a7b70;ma
 .who.need{outline:3px solid #e8b94a}
 body.appt .wk{display:none}body.appt .shw{grid-column:span 2}
 .tiles3{grid-template-columns:1fr 1fr 1fr}
-@media(max-width:600px){.who{flex:1 1 100%}.seg{min-width:0;flex:1 1 100%}}
+.ov{position:fixed;inset:0;background:#f5f0e9;z-index:20;display:none;flex-direction:column}
+.ov.on{display:flex}
+.ovbar{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:#2b1d16;color:#fff}
+.ovbar button{border:0;background:#fff;color:#2b1d16;border-radius:12px;padding:10px 14px;font:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.ovbar b{flex:1;font-size:16px}
+.ov iframe{flex:1;width:100%;border:0;background:#fff}
+@media(max-width:600px){.who{flex:1 1 100%}.seg{min-width:0;flex:1 1 100%}.seg button{font-size:15px;white-space:nowrap;padding:13px 6px}}
 @media(max-width:900px){.grid{grid-template-columns:1fr 1fr}.big{grid-row:auto;grid-column:span 2}}
 @media(max-width:600px){.grid{grid-template-columns:1fr}.big,.wide{grid-column:auto}.tiles{grid-template-columns:1fr}.big h2{font-size:26px}}
 </style></head><body>
@@ -56,7 +62,7 @@ body.appt .wk{display:none}body.appt .shw{grid-column:span 2}
 <div class="bar"><div class="seg" id="seg"><button data-m="appt">Appointments</button><button data-m="walk">Walk-in hours · 11–3</button></div><select class="who" id="who"><option value="">Who's here?</option></select></div>
 <div class="grid">
   <div class="c big"><div><h2>Checkout</h2><p>Ring up a sale, or text the customer the Snap application if they need financing.</p></div>
-    <div><a class="btn" href="https://billys-couches-proxy-production.up.railway.app/">New order</a><button class="btn w" data-send="snap">Apply for financing</button></div></div>
+    <div><button class="btn" id="newOrder">New order</button><button class="btn w" data-send="snap">Apply for financing</button></div></div>
   <div class="c wk"><h3>Walk-ins today</h3>
     <div class="ctr"><div><b id="walk">0</b><span>walked in</span></div><div><b id="bought">0</b><span>bought</span></div></div>
     <div class="plus"><button data-n="walk">+ Walk-in</button><button class="s" data-n="bought">+ Bought</button></div>
@@ -68,6 +74,7 @@ body.appt .wk{display:none}body.appt .shw{grid-column:span 2}
     <button class="tile" data-send="review"><span>⭐</span><div><b>Google review</b><small>After they buy</small></div></button>
   </div></div>
 </div></div>
+<div class="ov" id="ov"><div class="ovbar"><button id="ovBack">← Store</button><b>New order</b><button id="ovNew">Start over</button></div><iframe id="ovf" title="Order entry" allow="payment"></iframe></div>
 <div class="bad" id="bad" style="display:none">This store link isn't valid anymore. Ask Billy for the current Store Mode link.</div>
 <div class="sheet" id="sheet"><div class="box">
   <h2 id="sh">What's your number?</h2><p id="sp">We'll text you the link.</p>
@@ -119,13 +126,20 @@ $('go').addEventListener('click', async () => {
 const DAY = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
 const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch(e){ return null; } };
 let mode = ls('storeMode:' + DAY), nameV = ls('storeName:' + DAY) || '';
-function setMode(m){ mode = m; ls('storeMode:' + DAY, m); document.body.classList.toggle('appt', m === 'appt'); document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.m === m)); }
-$('seg').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) setMode(b.dataset.m); });
-$('who').addEventListener('change', () => { nameV = $('who').value; ls('storeName:' + DAY, nameV); $('who').classList.toggle('need', !nameV); });
+const setSrv = body => fetch('/public/store/set', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ k: K }, body)) }).catch(() => {});
+function setMode(m, save){ mode = m; ls('storeMode:' + DAY, m); if (save) setSrv({ mode: m }); document.body.classList.toggle('appt', m === 'appt'); document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.m === m)); }
+$('seg').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) setMode(b.dataset.m, true); });
+$('who').addEventListener('change', () => { nameV = $('who').value; ls('storeName:' + DAY, nameV); setSrv({ name: nameV }); $('who').classList.toggle('need', !nameV); });
 let teamSet = false;
 const _paint = paint; paint = s => { _paint(s);
+  if (!nameV && s.host) { nameV = s.host; ls('storeName:' + DAY, nameV); }
+  if (s.mode && s.mode !== mode) setMode(s.mode);
   if (!teamSet && s.team) { teamSet = true; $('who').innerHTML = '<option value="">Who\'s here?</option>' + s.team.map(n => `<option${n === nameV ? ' selected' : ''}>${n}</option>`).join(''); $('who').classList.toggle('need', !nameV); }
   if (!mode) setMode(s.open || s.openHouse ? 'walk' : 'appt'); };
 if (mode) setMode(mode); else document.body.classList.add('appt');
+const ORDER = 'https://billys-couches-proxy-production.up.railway.app/';
+$('newOrder').addEventListener('click', () => { if (!$('ovf').src) $('ovf').src = ORDER; $('ov').classList.add('on'); });
+$('ovBack').addEventListener('click', () => $('ov').classList.remove('on'));
+$('ovNew').addEventListener('click', () => { $('ovf').src = ORDER + '?t=' + Date.now(); });
 load(); setInterval(load, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 </script></body></html>
