@@ -544,7 +544,7 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
       </div>
       <div class="card" style="margin-top:16px"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span id="ohsTitle" style="flex:1">Saved their spot</span><button class="btn sm" id="ohsCopy">Copy text</button><button class="btn sm" id="ohsAdd">+ Add</button></h2><div id="ohsList"></div>
         <p class="empty" style="font-size:12.5px;margin-top:10px">Everyone who taps "Save my spot" on billyscouches.com/openhouse lands here, filed under the next open house. Text them the day before.</p></div>
-      <div class="card" style="margin-top:16px"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1">Weekend walk-in hours <small>Sat &amp; Sun 11–3 · test started 12/13</small></span><button class="btn sm" id="wkLink">Copy work log link</button></h2><div class="kpis" id="wkKpis"></div><div style="overflow-x:auto;margin-top:10px"><table id="wkTbl"></table></div>
+      <div class="card" style="margin-top:16px"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1">Weekend walk-in hours <small>Sat &amp; Sun 11–3 · test started 12/13</small></span><button class="btn sm" id="wkLink">Copy work log link</button><button class="btn sm" id="storeLink">Copy Store Mode link</button></h2><div class="kpis" id="wkKpis"></div><div style="overflow-x:auto;margin-top:10px"><table id="wkTbl"></table></div>
         <p class="empty" style="font-size:12.5px;margin-top:10px">Whoever hosts logs walk-ins and walk-ins who bought on the work log form (it asks on Sat and Sun). You can also type a number here to fix it. All sales = every Sales Log order that Sat + Sun, compared with the 4 weekends before the test. Give it 4 weekends before deciding.</p></div>
       <div class="card" style="margin-top:16px"><h2>Every open house</h2><div style="overflow-x:auto"><table id="ohTbl"></table></div>
         <p class="empty" style="font-size:12.5px;margin-top:10px">Conversion = sales ÷ walk-ins. "Sales Log that day" is every order-app sale on that date, as a check on the count.</p></div>
@@ -2171,6 +2171,8 @@ function renderWalkins(){
       return `<tr><td><b>${fmtD(w.sat)}</b></td><td class="n">${sd >= WK_START ? inp(sd) : '<small>open house</small>'}</td><td class="n">${inp(su)}</td><td class="n">${w.bought}</td><td class="n">${w.sales}</td><td class="n">${money(w.rev)}</td></tr>`; }).join('')
     : `<tr><td colspan="6" class="empty">First walk-in day is Sunday 12/13.</td></tr>`);
 }
+document.addEventListener('click', async e => { if (e.target.id !== 'storeLink') return;
+  try { const j = await fetch('/api/store/link').then(r => r.json()); await navigator.clipboard.writeText(j.url); toast('Store Mode link copied'); } catch (err) { toast('Could not copy the link'); } });
 document.addEventListener('click', async e => { if (e.target.id !== 'wkLink') return;
   try { const j = await fetch('/api/payroll').then(r => r.json()); await navigator.clipboard.writeText(j.logLink); toast('Work log link copied'); } catch (err) { toast('Could not copy the link'); } });
 document.addEventListener('change', async e => { const d = e.target.dataset && e.target.dataset.walkin; if (!d) return;
