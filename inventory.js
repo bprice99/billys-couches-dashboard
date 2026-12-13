@@ -169,7 +169,7 @@
         + '</div>' + (photos.length > 1 ? '<button class="bci-arr l" aria-label="Previous photo">&#8249;</button><button class="bci-arr r" aria-label="Next photo">&#8250;</button><div class="bci-dots">' + photos.map(function (_, i) { return '<i' + (i ? '' : ' class="on"') + '></i>'; }).join('') + '</div>' : '')
         + '</div>' : '')
       + '<div class="bci-body"><div class="bci-left">'
-      + (c.stored ? '<span class="bci-pill st"><i></i>In our back warehouse &middot; not on the showroom floor</span><div class="bci-whn">This one isn&rsquo;t set up in the showroom yet. Want to see it in person? Book a showing and text Billy which couch, and we&rsquo;ll pull it out for you.</div>' : '<span class="bci-pill"><i></i>In our showroom &middot; come sit on it</span>')
+      + (c.stored ? '<span class="bci-pill st"><i></i>In our back warehouse &middot; online purchase only</span><div class="bci-whn">We&rsquo;re still processing this one, so it isn&rsquo;t available to see in person yet. Online purchase only for now.</div>' : '<span class="bci-pill"><i></i>In our showroom &middot; come sit on it</span>')
       + '<h2 class="bci-title">' + esc(c.title) + '</h2>'
       + '<div class="bci-price">' + money(c.price) + (c.was ? '<s>' + money(c.was) + '</s>' : c.retail > c.price ? '<s>' + money(c.retail) + '</s>' : '') + '</div>'
       + (c.was && c.retail > c.price ? '<div class="bci-rt">Retail ' + money(c.retail) + ' &middot; You save ' + money(c.retail - c.price) + '</div>' : '')
