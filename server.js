@@ -4064,14 +4064,14 @@ const bnCount = (st, id) => (st.res || []).filter(r => r.item === id && (r.statu
 // Photos live in /cs. A model with no photos stays hidden until it gets some.
 // ===================================================================
 const CS_PRODUCTS = [
-  { id: 'cardiff', name: 'Cardiff 6-Piece Modular Sectional with Ottoman', brand: 'Peak Living', price: 2186, eta: 'January', colors: ['Mocha', 'Forest', 'Slate', 'Sand'],
-    photos: ['cardiff3.jpg', 'cardiff1.jpg', 'cardiff2.jpg', 'cardiff4.jpg'],
+  { id: 'cardiff', name: 'Cardiff 6-Piece Modular Sectional with Ottoman', brand: 'Peak Living', price: 2186, eta: 'January', colors: ['Mocha', 'Sand'],
+    photos: ['cardiff-mocha1.jpg', 'cardiff-sand1.jpg', 'cardiff-mocha2.jpg', 'cardiff-sand2.jpg'],
     blurb: 'A soft, fully modular sectional you can set up as an L, a U or a straight sofa. Wide 39" seats and a matching ottoman.',
-    specs: [['Overall size', 'About 110" x 110" as an L'], ['Depth', '39"'], ['Height', '39"'], ['Pieces', 'Left arm, right arm, 2 armless and a corner, plus ottoman'], ['Ottoman', '33" x 33" x 21"'], ['Fabric', '100% polyester'], ['Colors', 'Mocha, Forest, Slate or Sand'], ['Modular', 'Yes, every piece moves separately']] },
-  { id: 'dino', name: 'Dino 5-Piece Modular Sectional with Storage Ottoman', brand: 'Peak Living', price: 1986, eta: 'January', colors: ['Rust', 'Olive', 'Ivory', 'Amber'],
-    photos: ['dino1.jpg', 'dino2.jpg', 'dino3.jpg'],
+    specs: [['Overall size', 'About 110" x 110" as an L'], ['Depth', '39"'], ['Height', '39"'], ['Pieces', 'Left arm, right arm, 2 armless and a corner, plus ottoman'], ['Ottoman', '33" x 33" x 21"'], ['Fabric', '100% polyester'], ['Colors', 'Mocha or Sand'], ['Modular', 'Yes, every piece moves separately']] },
+  { id: 'dino', name: 'Dino 5-Piece Modular Sectional with Storage Ottoman', brand: 'Peak Living', price: 1986, eta: 'January', colors: ['Olive', 'Ivory'],
+    photos: ['dino-olive1.jpg', 'dino-ivory1.jpg', 'dino-olive2.jpg', 'dino-ivory2.jpg'],
     blurb: 'Deep, pillowy modular sectional with a chaise and a storage ottoman. Rearrange it any way your room needs.',
-    specs: [['Depth', '39" (chaise 69" long)'], ['Height', '39"'], ['Pieces', 'Chaise, 2 armless and a corner, plus storage ottoman'], ['Ottoman', '33" x 33" x 21", lifts open for storage'], ['Fabric', '100% polyester'], ['Colors', 'Rust, Olive, Ivory or Amber'], ['Modular', 'Yes, every piece moves separately']] },
+    specs: [['Depth', '39" (chaise 69" long)'], ['Height', '39"'], ['Pieces', 'Chaise, 2 armless and a corner, plus storage ottoman'], ['Ottoman', '33" x 33" x 21", lifts open for storage'], ['Fabric', '100% polyester'], ['Colors', 'Olive or Ivory'], ['Modular', 'Yes, every piece moves separately']] },
   { id: 'shay', name: 'Shay 5-Piece Sectional, Porcelain', brand: 'Franklin', price: 2686, eta: 'February', colors: ['Porcelain'], photos: [],
     blurb: 'A big, solidly built Franklin sectional with a chaise. Throw pillows included.',
     specs: [['Pieces', 'Loveseat, wedge, 2 armless chairs and a chaise'], ['Fabric', 'Porcelain'], ['Throw pillows', 'Included']] },
