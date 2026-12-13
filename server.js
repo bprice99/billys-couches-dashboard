@@ -4058,6 +4058,63 @@ const BN_KEY = 'bcd:brandNew';
 const bnGet = () => kget(BN_KEY, { res: [] });
 const bnLive = () => Date.now() >= BN_LAUNCH;
 const bnCount = (st, id) => (st.res || []).filter(r => r.item === id && (r.status === 'paid' || r.status === 'landed' || r.status === 'done')).length;
+// ===================================================================
+// COMING SOON: brand-new models Billy hasn't ordered yet. They show on the website's Brand New tab with a
+// "Text me when it arrives" form, so the sign-up count per model shows which ones to order first.
+// Photos live in /cs. A model with no photos stays hidden until it gets some.
+// ===================================================================
+const CS_PRODUCTS = [
+  { id: 'cardiff', name: 'Cardiff 6-Piece Modular Sectional with Ottoman', brand: 'Peak Living', price: 2186, eta: 'January', colors: ['Mocha', 'Forest', 'Slate', 'Sand'],
+    photos: ['cardiff3.jpg', 'cardiff1.jpg', 'cardiff2.jpg', 'cardiff4.jpg'],
+    blurb: 'A soft, fully modular sectional you can set up as an L, a U or a straight sofa. Wide 39" seats and a matching ottoman.',
+    specs: [['Overall size', 'About 110" x 110" as an L'], ['Depth', '39"'], ['Height', '39"'], ['Pieces', 'Left arm, right arm, 2 armless and a corner, plus ottoman'], ['Ottoman', '33" x 33" x 21"'], ['Fabric', '100% polyester'], ['Colors', 'Mocha, Forest, Slate or Sand'], ['Modular', 'Yes, every piece moves separately']] },
+  { id: 'dino', name: 'Dino 5-Piece Modular Sectional with Storage Ottoman', brand: 'Peak Living', price: 1986, eta: 'January', colors: ['Rust', 'Olive', 'Ivory', 'Amber'],
+    photos: ['dino1.jpg', 'dino2.jpg', 'dino3.jpg'],
+    blurb: 'Deep, pillowy modular sectional with a chaise and a storage ottoman. Rearrange it any way your room needs.',
+    specs: [['Depth', '39" (chaise 69" long)'], ['Height', '39"'], ['Pieces', 'Chaise, 2 armless and a corner, plus storage ottoman'], ['Ottoman', '33" x 33" x 21", lifts open for storage'], ['Fabric', '100% polyester'], ['Colors', 'Rust, Olive, Ivory or Amber'], ['Modular', 'Yes, every piece moves separately']] },
+  { id: 'shay', name: 'Shay 5-Piece Sectional, Porcelain', brand: 'Franklin', price: 2686, eta: 'February', colors: ['Porcelain'], photos: [],
+    blurb: 'A big, solidly built Franklin sectional with a chaise. Throw pillows included.',
+    specs: [['Pieces', 'Loveseat, wedge, 2 armless chairs and a chaise'], ['Fabric', 'Porcelain'], ['Throw pillows', 'Included']] },
+];
+const CS_KEY = 'bcd:comingSoon';
+const csGet = () => kget(CS_KEY, []);
+const csCounts = list => Object.fromEntries(CS_PRODUCTS.map(p => [p.id, list.filter(x => x.item === p.id).length]));
+app.get('/public/cs/:f', (req, res) => { const f = req.params.f; if (!CS_PRODUCTS.some(p => p.photos.includes(f))) return res.sendStatus(404);
+  res.set('Cache-Control', 'public, max-age=86400').set('Access-Control-Allow-Origin', '*').sendFile(path.join(__dirname, 'cs', f)); });
+app.get('/public/coming-soon', async (req, res) => {
+  dropCors(res);
+  try { const n = csCounts(await csGet());
+    res.set('Cache-Control', 'no-store').json({ ok: true, products: CS_PRODUCTS.filter(p => p.photos.length).map(p => ({ ...p, photos: p.photos.map(f => PUBLIC_BASE + '/public/cs/' + f), count: n[p.id] || 0 })) });
+  } catch (e) { res.status(500).json({ error: 'unavailable' }); }
+});
+app.options('/public/coming-soon/dibs', (req, res) => { res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Access-Control-Allow-Headers', 'Content-Type'); res.sendStatus(204); });
+const csHits = new Map();
+app.post('/public/coming-soon/dibs', express.text({ type: '*/*', limit: '4kb' }), async (req, res) => {
+  dropCors(res);
+  try {
+    let b = req.body || {}; if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
+    const ip = clientIp(req), now = Date.now(), h = (csHits.get(ip) || []).filter(t => now - t < 3600e3);
+    if (h.length >= 10) return res.status(429).json({ error: 'Too many tries. Text Billy at (314) 899-7503.' }); h.push(now); csHits.set(ip, h);
+    const p = CS_PRODUCTS.find(x => x.id === b.item); if (!p) return res.status(400).json({ error: 'Pick a couch.' });
+    const name = String(b.name || '').trim().slice(0, 80), phone = String(b.phone || '').replace(/\D/g, '').replace(/^1(\d{10})$/, '$1');
+    const color = p.colors.includes(b.color) ? b.color : (p.colors.length === 1 ? p.colors[0] : '');
+    if (name.length < 2) return res.status(400).json({ error: 'Add your name.' });
+    if (phone.length !== 10) return res.status(400).json({ error: 'Add a 10-digit phone number.' });
+    const list = await csGet();
+    if (!list.some(x => x.item === p.id && x.phone === phone)) {
+      list.push({ item: p.id, name, phone, color, at: now }); await kset(CS_KEY, list.slice(-2000));
+      textAlert(`First dibs: ${name} wants the ${p.name.split(' ')[0]}${color ? ' (' + color + ')' : ''}. ${phone.replace(/(\d{3})(\d{3})(\d{4})/, '($1) $2-$3')}`).catch(() => {});
+    }
+    res.json({ ok: true, count: list.filter(x => x.item === p.id).length });
+  } catch (e) { console.log('[coming-soon] dibs failed', e.message); res.status(500).json({ error: 'Something went wrong. Text Billy at (314) 899-7503.' }); }
+});
+// HQ: sign-ups per coming-soon model, newest first.
+app.get('/api/coming-soon', async (req, res) => {
+  try { const list = await csGet(), n = csCounts(list);
+    res.json({ ok: true, products: CS_PRODUCTS.map(p => ({ id: p.id, name: p.name, price: p.price, eta: p.eta, live: !!p.photos.length, count: n[p.id] || 0,
+      colors: Object.fromEntries(p.colors.map(c => [c, list.filter(x => x.item === p.id && x.color === c).length])) })), recent: list.slice(-25).reverse() });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
 const bnPhoto = f => /^https?:/.test(f) ? f : '/public/bn/' + f;
 // Ottoman-only pictures for the order apps: cropped from a store photo (photo, left, top, width, height as fractions).
 const BN_OTT = { harmont: ['h7', .3375, .5, .525, .5], ryker: ['r10', .10625, .41667, .525, .5] };
