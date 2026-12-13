@@ -309,6 +309,14 @@ app.post('/api/walkins', async (req, res) => {
     await kset('bcd:walkins', m); res.json({ ok: true, walkins: m });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
+// Walk-in Hours tab: tick which Sales Log sales on a walk-in day came from walk-ins. { '2026-12-12': ['2026-12-12|Kyle Stewart|1200', ...] }
+app.post('/api/walkins/tick', async (req, res) => {
+  try { const d = req.body || {}; if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date) || !d.key) return res.status(400).json({ error: 'Missing sale' });
+    const m = (await kget('bcd:walkinSales', {})) || {}, key = clean(d.key, 160), l = new Set(m[d.date] || []);
+    if (d.on) l.add(key); else l.delete(key); m[d.date] = [...l]; if (!m[d.date].length) delete m[d.date];
+    await kset('bcd:walkinSales', m); res.json({ ok: true, walkinSales: m });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
 app.post('/api/openhouse', async (req, res) => {
   try {
     const d = req.body || {};
@@ -478,7 +486,8 @@ app.get('/api/data', async (req, res) => {
         return m ? [r[0], r[1], r[2], r[3], m.soon, m.couch || ''] : r; }); } catch {}
     // Store Mode taps per host per day: { '2026-12-13': { Finley: { walk: 6, bought: 1 } } }
     const walkinByHost = {}; (((await kget('bcd:walkinEvents', []).catch(() => [])) || [])).forEach(e => { const d = walkinByHost[e.date] = walkinByHost[e.date] || {}, h = d[e.by] = d[e.by] || { walk: 0, bought: 0 }; h[e.kind] = Math.max(0, h[e.kind] + e.d); });
-    res.json({ ...g, showings, purchases, expenses, loads, openhouses, walkins, walkinLog, walkinByHost, photos, goals, store: extra, history: HISTORY, storage: CFG.REDIS_URL ? 'redis' : 'file' });
+    const walkinSales = (await kget('bcd:walkinSales', {}).catch(() => ({}))) || {};
+    res.json({ ...g, showings, purchases, expenses, loads, openhouses, walkins, walkinLog, walkinByHost, walkinSales, photos, goals, store: extra, history: HISTORY, storage: CFG.REDIS_URL ? 'redis' : 'file' });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -581,7 +590,7 @@ app.post('/api/loads/unit', async (req, res) => {
     if (!['in', 'sold', 'dud'].includes(status)) return res.status(400).json({ error: 'bad status' });
     u.status = status;
     u.soldPrice = status === 'sold' ? Math.max(0, Number(soldPrice) || 0) : 0;
-    u.soldDate = status === 'sold' ? (/^\d{4}-\d{2}-\d{2}$/.test(soldDate) ? soldDate : new Date().toISOString().slice(0, 10)) : '';
+    u.soldDate = status === 'sold' ? (/^\d{4}-\d{2}-\d{2}$/.test(soldDate) ? soldDate : ctToday()) : '';
     u.soldAt = status === 'sold' ? (u.soldAt || new Date().toISOString()) : '';
     saleDetails(u, req.body || {}, status);
     await kset(KEYS.loads, loads);
@@ -654,7 +663,7 @@ app.post('/api/purchases/sale', async (req, res) => {
     p.status = status === 'sold' ? 'sold' : 'in';
     p.soldPrice = p.status === 'sold' ? Math.max(0, Number(soldPrice) || 0) : 0;
     p.soldAt = p.status === 'sold' ? (p.soldAt || new Date().toISOString()) : '';
-    p.soldDate = p.status === 'sold' ? (/^\d{4}-\d{2}-\d{2}$/.test(soldDate) ? soldDate : new Date().toISOString().slice(0, 10)) : '';
+    p.soldDate = p.status === 'sold' ? (/^\d{4}-\d{2}-\d{2}$/.test(soldDate) ? soldDate : ctToday()) : '';
     saleDetails(p, req.body || {}, p.status);
     await kset(KEYS.purchases, list);
     const off = p.status === 'sold' ? await soldOffWebsite({ kind: 'purchase', id }, p.soldCustomer) : '';
