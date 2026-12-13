@@ -268,7 +268,9 @@
   // Preload Brand New once the page has settled, so the first tap is instant.
   if (document.readyState === 'complete') setTimeout(loadNew, 1200); else window.addEventListener('load', function () { setTimeout(loadNew, 1200); });
   fetch(FEED, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
-    var list = (d && d.couches) || [], fee = d.deliveryFee || 150; LIST = list; DFEE = fee;
+    var list = (d && d.couches) || [], fee = d.deliveryFee || 150;
+    list = list.filter(function (c) { return !c.stored; }).concat(list.filter(function (c) { return c.stored; }));   // warehouse couches last
+    LIST = list; DFEE = fee;
     var upd = d.updated ? new Date(d.updated).toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: '2-digit' }) : '';
     if (!list.length) { root.innerHTML = '<div class="bci-empty">Everything sold! New couches drop to the First Dibs list first. <a href="/firstdibs">Join First Dibs</a></div>'; return; }
     root.innerHTML = '<div class="bci-top"><span><b>' + list.length + '</b> couches available</span>' + (upd ? '<span>Last updated: ' + upd + '</span>' : '') + '<span>Sales tax applicable.</span></div>'
