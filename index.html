@@ -633,7 +633,7 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
       <div class="card" style="margin-top:16px"><h2>Rules <small>deliveries &amp; pick ups</small></h2><div id="scRules"></div></div>
       <details class="card" id="scListCard" style="margin-top:16px"><summary style="cursor:pointer;font-weight:700;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:10px"><span id="scListSum">Scheduling links</span><span style="color:var(--red);font-size:13px">Show</span></summary><div id="scBook" style="margin-top:12px"></div></details>
     </section>
-    <section id="tab-drops" hidden><div id="drBody"></div><details class="card" id="jsCard" style="margin-top:16px"><summary style="cursor:pointer;font-weight:700;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:10px"><span>Website "Just sold" pop-ups <small id="jsNeed" style="font-weight:500;color:var(--muted)"></small></span><button class="btn sm" id="jsAdd" type="button">+ Add a sale</button></summary><div id="jsBody" style="margin-top:12px"></div></details></section>
+    <section id="tab-drops" hidden><div class="card" id="csCard" style="margin-bottom:16px" hidden></div><div id="drBody"></div><details class="card" id="jsCard" style="margin-top:16px"><summary style="cursor:pointer;font-weight:700;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:10px"><span>Website "Just sold" pop-ups <small id="jsNeed" style="font-weight:500;color:var(--muted)"></small></span><button class="btn sm" id="jsAdd" type="button">+ Add a sale</button></summary><div id="jsBody" style="margin-top:12px"></div></details></section>
     <section id="tab-fit" hidden><div id="fitBody"></div></section>
     <section id="tab-cuts" hidden><div id="pcBody"></div></section>
   </main>
@@ -4614,6 +4614,26 @@ document.addEventListener('change', async e => {
     e.preventDefault(); open(u);
   }, true);
   const wo = window.open; window.open = function(url, name, f){ try { const u = new URL(url, location.href); if (u.origin === location.origin && !skip(u)) { open(u); return null; } } catch {} return wo.apply(window, arguments); };
+})();
+</script>
+<script>
+// Coming Soon first dibs: sign-ups per brand-new model that's not ordered yet (website Brand New tab). The most sign-ups = order it first.
+(function () {
+  const box = document.getElementById('csCard'); if (!box) return;
+  const e = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  function load() {
+    fetch('/api/coming-soon', { cache: 'no-store' }).then(r => r.json()).then(d => {
+      if (!d || !d.products) return; box.hidden = false;
+      const max = Math.max(1, ...d.products.map(p => p.count));
+      box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><b style="font-size:15px">Coming soon: first dibs</b><span style="font-size:12px;color:#7a6e66">Website Brand New tab. Most sign-ups = order it first.</span></div>'
+        + d.products.map(p => '<div style="margin-top:12px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>' + e(p.name) + ' <span style="color:#7a6e66">$' + p.price.toLocaleString() + ' &middot; ' + e(p.eta) + (p.live ? '' : ' &middot; hidden until it has photos') + '</span></span><b>' + p.count + '</b></div>'
+          + '<div style="height:8px;background:#efe9e2;border-radius:99px;margin-top:5px;overflow:hidden"><div style="height:100%;width:' + Math.round(100 * p.count / max) + '%;background:#a74d4a"></div></div>'
+          + (p.count ? '<div style="font-size:12px;color:#7a6e66;margin-top:4px">' + Object.entries(p.colors).filter(x => x[1]).map(x => e(x[0]) + ' ' + x[1]).join(' &middot; ') + '</div>' : '') + '</div>').join('')
+        + (d.recent.length ? '<details style="margin-top:12px"><summary style="cursor:pointer;font-size:13px">Recent sign-ups (' + d.recent.length + ')</summary><div style="font-size:13px;margin-top:6px">'
+          + d.recent.map(x => '<div>' + e(x.name) + ' &middot; <a href="sms:+1' + e(x.phone) + '">' + e(x.phone.replace(/(\d{3})(\d{3})(\d{4})/, '($1) $2-$3')) + '</a> &middot; ' + e(x.item) + (x.color ? ' (' + e(x.color) + ')' : '') + ' &middot; ' + new Date(x.at).toLocaleDateString() + '</div>').join('') + '</div></details>' : '');
+    }).catch(() => {});
+  }
+  load(); document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('[data-tab="drops"]')) load(); });
 })();
 </script>
 </body></html>

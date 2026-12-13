@@ -235,17 +235,102 @@
     + '.bci-seg button{position:relative}.bci-seg .bci-nw{position:absolute;top:-9px;right:6px;background:#2e7d4f;color:#fff;font-size:10px;font-weight:800;letter-spacing:.06em;padding:3px 8px;border-radius:999px;box-shadow:0 2px 6px rgba(46,125,79,.35);animation:bciPl 1.8s infinite}@keyframes bciPl{70%{box-shadow:0 0 0 7px rgba(46,125,79,0)}100%{box-shadow:0 0 0 0 rgba(46,125,79,0)}}'
     + '@media(max-width:600px){.bci-seg button{padding:10px 20px;font-size:15px}}'
     + '.bci-pane{animation:bciIn .18s ease-out}@keyframes bciIn{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion:reduce){.bci-pane{animation:none}}'
-    + '#bc-new iframe{display:block;width:100%;border:0;min-height:900px}';
+    + '#bc-new iframe{display:block;width:100%;border:0;min-height:900px}'
+    + '#bc-new{--red:#a74d4a;--ink:#1f1a17;--mut:#6b5d54;--cream:#efe9e2;--line:#e7ded4;color:var(--ink);max-width:1180px;margin:0 auto;padding:0 0 40px}#bc-new *{box-sizing:border-box}'
+    + '.bci-bnh{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--red);font-weight:800;margin:6px 0 14px}.bci-bns+.bci-bns{margin-top:36px}'
+    + '.bci-ntag{position:absolute;left:6px;bottom:6px;z-index:2;color:#fff;font-weight:800;font-size:10.5px;letter-spacing:.03em;border-radius:6px;padding:4px 7px}.bci-ntag.in{background:#2e7d4f}.bci-ntag.cs{background:#1f1a17}.bci-ntag.out{background:#8a7f78}'
+    + '.bci-csub{font-size:12.5px;color:var(--mut);margin-top:3px}.bci-pill.cs i{background:#f2c230}.bci-csb{color:var(--mut);font-size:15px;line-height:1.5;margin:6px 0 14px}'
+    + '.bci-csf{background:#faf6f0;border:1px solid var(--line);border-radius:14px;padding:18px}.bci-csf h3{margin:0 0 4px;font-size:19px}.bci-csf p{margin:0 0 12px;color:var(--mut);font-size:13.5px;line-height:1.45}'
+    + '.bci-csf input,.bci-csf select{display:block;width:100%;border:1px solid #ddd2c6;border-radius:9px;padding:12px;font:inherit;font-size:16px;margin:0 0 9px;background:#fff;color:var(--ink)}'
+    + '.bci-csf button{width:100%;border:0;cursor:pointer;background:var(--red);color:#fff;font:inherit;font-weight:700;font-size:16px;border-radius:300px;min-height:54px}.bci-csf button[disabled]{opacity:.6}'
+    + '.bci-csf .msg{font-size:13.5px;margin-top:8px;color:var(--red)}.bci-csok{font-size:15px;line-height:1.5}.bci-csok b{display:block;font-size:19px;margin-bottom:4px}'
+    + '.bci-bnback{border:0;background:none;font:inherit;font-weight:700;font-size:15px;color:var(--ink);cursor:pointer;padding:6px 0 14px}';
   document.head.appendChild(segCss);
   var seg = document.createElement('div'); seg.className = 'bci-seg';
-  seg.innerHTML = '<div role="tablist"><button type="button" role="tab" data-t="used" class="on">Like New<small>Up to 50% off retail</small></button><button type="button" role="tab" data-t="new"><span class="bci-nw">JUST LANDED</span>Brand New<small>In stock now</small></button></div>';
+  seg.innerHTML = '<div role="tablist"><button type="button" role="tab" data-t="used" class="on">Like New<small>Up to 50% off retail</small></button><button type="button" role="tab" data-t="new"><span class="bci-nw">JUST LANDED</span>Brand New<small>In stock + coming soon</small></button></div>';
   root.parentNode.insertBefore(seg, root);
   var nw = document.createElement('div'); nw.id = 'bc-new'; nw.style.display = 'none';
   root.parentNode.insertBefore(nw, root.nextSibling);
   var frame = null;
   // Jump straight there (Squarespace turns on smooth scrolling, which looks like the page sliding up).
   function jump(y) { y = Math.max(0, y); try { window.scrollTo({ top: y, behavior: 'instant' }); } catch (e) { window.scrollTo(0, y); } }
-  function loadNew() { if (frame) return; frame = document.createElement('iframe'); frame.src = BN_SRC; frame.title = 'Brand new sectionals'; frame.setAttribute('scrolling', 'no'); nw.appendChild(frame); }
+  // Brand New: the same grid as Like New. In-stock sectionals open the full brand-new page (photos, ottoman, reserve/buy);
+  // coming-soon models open a pop-up with a "Text me when it arrives" form, and sign-ups count per model in HQ.
+  var HQ = 'https://hq.billyscouches.com', BNL = null, CSL = [];
+  var nwg = document.createElement('div'); nw.appendChild(nwg);
+  var nwf = document.createElement('div'); nwf.style.display = 'none'; nwf.innerHTML = '<button type="button" class="bci-bnback">&larr; All brand-new sectionals</button>'; nw.appendChild(nwf);
+  function bnGal(photos, title, tag) {
+    return '<div class="bci-gal" data-n="' + photos.length + '">' + tag + '<div class="bci-track">'
+      + photos.map(function (u, i) { return '<img src="' + esc(u) + '" alt="' + esc(title) + (i ? ' photo ' + (i + 1) : '') + '"' + (i ? ' loading="lazy"' : '') + '>'; }).join('') + '</div>'
+      + (photos.length > 1 ? '<button class="bci-arr l" aria-label="Previous photo">&#8249;</button><button class="bci-arr r" aria-label="Next photo">&#8250;</button><div class="bci-dots">' + photos.map(function (_, i) { return '<i' + (i ? '' : ' class="on"') + '></i>'; }).join('') + '</div>' : '') + '</div>';
+  }
+  function abs(u) { return /^https?:/.test(u) ? u : HQ + u; }
+  function renderNew(bn, cs) {
+    var inS = bn.map(function (p) { var out = p.left === 0;
+      return '<article class="bci-item bci-card" data-bn="' + esc(p.id) + '">' + bnGal((p.cover && p.cover.length ? p.cover : p.photos).map(abs), p.name, '<span class="bci-ntag ' + (out ? 'out">SOLD OUT' : 'in">IN STOCK') + '</span>')
+        + '<h2 class="bci-ct">' + esc(p.name) + '</h2><div class="bci-cp">' + money(p.price) + '</div><div class="bci-csub">Brand new &middot; in our showroom</div></article>'; }).join('');
+    var soon = cs.map(function (p) {
+      return '<article class="bci-item bci-card" data-cs="' + esc(p.id) + '">' + bnGal(p.photos, p.name, '<span class="bci-ntag cs">COMING SOON &middot; ' + esc(String(p.eta || '').slice(0, 3).toUpperCase()) + '</span>')
+        + '<h2 class="bci-ct">' + esc(p.name) + '</h2><div class="bci-cp">' + money(p.price) + '</div><div class="bci-csub">' + (p.colors.length > 1 ? p.colors.length + ' colors' : esc(p.colors[0] || '')) + (p.count >= 3 ? ' &middot; ' + p.count + ' on the list' : '') + '</div></article>'; }).join('');
+    var n = bn.length + cs.length;
+    nwg.innerHTML = '<div class="bci-top"><span><b>' + n + '</b> brand-new sectionals</span><span>Sales tax applicable.</span></div>'
+      + (bn.length && cs.length ? '<div class="bci-chips"><button type="button" data-k="all" class="on">All<i>' + n + '</i></button><button type="button" data-k="in">In stock<i>' + bn.length + '</i></button><button type="button" data-k="cs">Coming soon<i>' + cs.length + '</i></button></div>' : '')
+      + (bn.length ? '<div class="bci-bns" data-s="in"><div class="bci-bnh">In stock &middot; come sit on it</div><div class="bci-grid">' + inS + '</div></div>' : '')
+      + (cs.length ? '<div class="bci-bns" data-s="cs"><div class="bci-bnh">Coming soon &middot; get first dibs</div><div class="bci-grid">' + soon + '</div></div>' : '');
+    Array.prototype.forEach.call(nwg.querySelectorAll('.bci-gal'), slider);
+  }
+  function loadNew() {
+    if (BNL) return; BNL = []; nwg.innerHTML = '<div class="bci-empty">Loading couches&hellip;</div>';
+    var j = function (u) { return fetch(u, { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return {}; }); };
+    Promise.all([j(HQ + '/public/brand-new'), j(HQ + '/public/coming-soon')]).then(function (a) {
+      BNL = (a[0] && a[0].products) || []; CSL = (a[1] && a[1].products) || [];
+      if (!BNL.length && !CSL.length) { BNL = null; nwg.innerHTML = '<div class="bci-empty">Couldn&rsquo;t load brand-new couches. Text Billy at (314) 899-7503.</div>'; return; }
+      renderNew(BNL, CSL);
+    });
+  }
+  function showFrame(id) {
+    nwg.style.display = 'none'; nwf.style.display = '';
+    if (!frame) { frame = document.createElement('iframe'); frame.title = 'Brand new sectionals'; frame.setAttribute('scrolling', 'no'); nwf.appendChild(frame); }
+    frame.src = BN_SRC + '&p=' + encodeURIComponent(id);
+    var y = seg.getBoundingClientRect().top + window.pageYOffset - 110; jump(y);
+  }
+  nwf.querySelector('.bci-bnback').addEventListener('click', function () { nwf.style.display = 'none'; nwg.style.display = ''; var y = seg.getBoundingClientRect().top + window.pageYOffset - 110; if (window.pageYOffset > y) jump(y); });
+  function fmtPhone(v) { var d = v.replace(/\D/g, '').replace(/^1/, '').slice(0, 10); return d.length > 6 ? '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6) : d.length > 3 ? '(' + d.slice(0, 3) + ') ' + d.slice(3) : d.length ? '(' + d : ''; }
+  function openCS(id) {
+    var p = CSL.filter(function (x) { return x.id === id; })[0]; if (!p) return;
+    var first = p.name.split(' ')[0], box = mod.querySelector('.bci-modc');
+    box.innerHTML = '<article class="bci-item">' + bnGal(p.photos, p.name, '')
+      + '<div class="bci-body"><div class="bci-left"><span class="bci-pill cs"><i></i>Coming soon &middot; arriving ' + esc(p.eta) + '</span>'
+      + '<h2 class="bci-title">' + esc(p.name) + '</h2><div class="bci-price">' + money(p.price) + '</div><p class="bci-csb">Brand new. ' + esc(p.blurb) + '</p>'
+      + '<div class="bci-accw"><div class="bci-acc"><details open><summary>Details</summary><div class="in"><p>' + p.specs.map(function (r) { return '<b>' + esc(r[0]) + ':</b> ' + esc(r[1]); }).join('<br>') + '</p></div></details></div></div>'
+      + '</div><div class="bci-right"><form class="bci-csf" novalidate><h3>Get first dibs</h3><p>We&rsquo;ll text you the day the ' + esc(first) + ' lands, before it hits the website. No payment, no obligation.</p>'
+      + '<input name="name" placeholder="Name" autocomplete="name"><input name="phone" placeholder="Phone" inputmode="tel" autocomplete="tel">'
+      + (p.colors.length > 1 ? '<select name="color"><option value="">Color (optional)</option>' + p.colors.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('') + '</select>' : '')
+      + '<button type="submit">Text me when it arrives</button><div class="msg"></div></form></div></div></article>';
+    Array.prototype.forEach.call(box.querySelectorAll('.bci-gal'), slider);
+    var f = box.querySelector('.bci-csf');
+    f.phone.addEventListener('input', function () { f.phone.value = fmtPhone(f.phone.value); });
+    f.addEventListener('submit', function (e) {
+      e.preventDefault(); var m = f.querySelector('.msg'), bt = f.querySelector('button'); m.textContent = '';
+      if (f.name.value.trim().length < 2) { m.textContent = 'Add your name.'; return; }
+      if (f.phone.value.replace(/\D/g, '').length !== 10) { m.textContent = 'Add a 10-digit phone number.'; return; }
+      bt.disabled = true; bt.textContent = 'Saving...';
+      fetch(HQ + '/public/coming-soon/dibs', { method: 'POST', body: JSON.stringify({ item: p.id, name: f.name.value, phone: f.phone.value, color: f.color ? f.color.value : '' }) })
+        .then(function (r) { return r.json(); }).then(function (r) {
+          if (!r.ok) { m.textContent = r.error || 'Something went wrong. Text Billy at (314) 899-7503.'; bt.disabled = false; bt.textContent = 'Text me when it arrives'; return; }
+          f.innerHTML = '<div class="bci-csok"><b>You&rsquo;re on the list.</b>We&rsquo;ll text you the day the ' + esc(first) + ' lands, before anyone else sees it.</div>';
+        }).catch(function () { m.textContent = 'Something went wrong. Text Billy at (314) 899-7503.'; bt.disabled = false; bt.textContent = 'Text me when it arrives'; });
+    });
+    mod.classList.add('open'); mod.scrollTop = 0; document.documentElement.classList.add('bci-lock');
+  }
+  nw.addEventListener('click', function (e) {
+    if (!e.target.closest || e.target.closest('.bci-arr')) return;
+    var ch = e.target.closest('.bci-chips button[data-k]');
+    if (ch) { var k = ch.getAttribute('data-k'); Array.prototype.forEach.call(nwg.querySelectorAll('.bci-chips button'), function (x) { x.classList.toggle('on', x === ch); });
+      Array.prototype.forEach.call(nwg.querySelectorAll('.bci-bns'), function (el) { el.style.display = k === 'all' || el.getAttribute('data-s') === k ? '' : 'none'; }); return; }
+    var c = e.target.closest('.bci-card'); if (!c || !nwg.contains(c)) return;
+    if (c.getAttribute('data-bn')) showFrame(c.getAttribute('data-bn')); else if (c.getAttribute('data-cs')) openCS(c.getAttribute('data-cs'));
+  });
   function sendView() { if (!frame || !frame.contentWindow) return; var r = frame.getBoundingClientRect(); try { frame.contentWindow.postMessage({ bnView: { y: Math.max(0, -r.top), h: window.innerHeight } }, '*'); } catch (e) {} }
   window.addEventListener('message', function (e) {
     if (!frame || e.source !== frame.contentWindow || !e.data) return;
