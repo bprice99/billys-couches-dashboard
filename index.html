@@ -891,14 +891,14 @@ function parse(d){
     pay: col(sh, ['payment']), type: col(sh, ['order type','pickup or delivery','fulfillment','type'], ['tax']),
     price: col(sh, ['couch price','price'], ['total','sale']), disc: col(sh, ['discount']), del: col(sh, ['delivery'], ['type']),
     sub: col(sh, ['subtotal','sub total']), total: col(sh, ['total'], ['sub']), tax: col(sh, ['sales tax','tax'], ['rate']),
-    addons: col(sh, ['add-ons','addons','add ons','upsells'], ['$']), addonAmt: col(sh, ['add-ons $','addons $','add-ons$','upsells $']),
+    addons: col(sh, ['add-ons','addons','add ons','upsells'], ['$']), addonAmt: col(sh, ['add-ons $','addons $','add-ons$','upsells $']), phone: col(sh, ['number','phone']),
   };
   const sales = srows.map(r => {
     const price = num(r[S.price]), disc = Math.abs(num(r[S.disc])), del = num(r[S.del]);
     const rev = S.sub > -1 && num(r[S.sub]) ? num(r[S.sub]) : price - disc + del;
     let type = S.type > -1 ? String(r[S.type]) : (del > 0 ? 'Delivery' : 'Pickup');
     type = /deliver/i.test(type) ? 'Delivery' : 'Pickup';
-    return { date: toDate(r[S.date]), source: normSource(r[S.source]), name: r[S.name] || '', pay: r[S.pay] || '', type, rev, del, price, net: price - disc, addons: S.addons > -1 ? String(r[S.addons] || '').trim() : '', addonAmt: S.addonAmt > -1 ? num(r[S.addonAmt]) : 0, tax: S.tax > -1 ? num(r[S.tax]) : 0 };
+    return { date: toDate(r[S.date]), source: normSource(r[S.source]), name: r[S.name] || '', pay: r[S.pay] || '', type, rev, del, price, net: price - disc, addons: S.addons > -1 ? String(r[S.addons] || '').trim() : '', addonAmt: S.addonAmt > -1 ? num(r[S.addonAmt]) : 0, tax: S.tax > -1 ? num(r[S.tax]) : 0, phone: S.phone > -1 ? String(r[S.phone] || '').replace(/\D/g, '').slice(-10) : '' };
   }).filter(x => x.date && x.rev > 0);
 
   const purchases = (d.purchases || []).map(x => ({ ...x, date: toDate(x.date), sold: toDate(x.soldDate), soldPrice: num(x.soldPrice), soldDelivery: num(x.soldDelivery), soldUpsellTotal: num(x.soldUpsellTotal), units: Math.max(1, num(x.units) || 1), cost: num(x.cost), live: true })).filter(x => x.date);
@@ -2939,10 +2939,19 @@ function renderUE(){
     + row('Couch price', o.price) + row('Delivery fees', o.del, 'avg per sale') + row('Cost of couch', o.cost, '', true) + row('Ads', o.ads, adNote, true) + row('Payroll', o.pay, 'per sale, all couches', true) + row('Supplies', o.sup, '', true) + row('Fuel + truck', o.drive, '', true)
     + '<div class="ue-row ue-tot"><span>Profit per couch</span><span>' + money(o.profit) + '</span></div></div>' : '<div class="ue-sub">No sales in this range yet.</div>') + '</div>';
   const be = o => o && o.profit > 0 ? Math.ceil(fixedMo / o.profit) : '–';
+  // LTV / CAC: customers matched by phone across the whole sales log; CAC = Meta spend in range / first-time buyers in range
+  const cust = {}; RAW.sales.forEach(x => { if (x.phone && x.phone.length === 10) { const c = cust[x.phone] || (cust[x.phone] = { n: 0, first: x.date, name: x.name }); c.n++; if (x.date < c.first) c.first = x.date; } });
+  const cl = Object.values(cust), nCust = cl.length || 1, rep = cl.filter(c => c.n > 1), perCust = cl.reduce((a, c) => a + c.n, 0) / nCust;
+  const newCust = cl.filter(c => inR(c.first)).length, cac = newCust ? ads / newCust : 0;
+  const nU = g.bn.n + g.bs.n, blendEx = nU ? (((B ? (B.profit + B.ads) * g.bn.n : 0) + (L ? (L.profit + L.ads) * g.bs.n : 0)) / nU) : 0;
+  const ltv = blendEx * perCust, ltvRatio = cac ? ltv / cac : 0;
   const ratio = B && L && L.profit > 0 ? (B.profit / L.profit).toFixed(1) : null;
   box.innerHTML = '<div class="ue"><div class="ue-top"><h1>Unit Economics<small>profit per couch after variable costs</small></h1><div class="ue-seg">'
     + [['m', 'This month'], ['90', 'Last 90 days'], ['oct', 'Since Oct 1']].map(([k, l]) => '<button data-ue="' + k + '"' + (k === UE_RANGE ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div></div>'
     + '<div class="ue-g">' + card('Brand new · per couch', B, g.bn.n, true, 'Brand New campaign · $' + bnBudget + '/day') + card('B-Stock · per couch', L, g.bs.n, false, 'rest of Meta spend') + '</div>'
+    + '<div class="ue-c ue-big" style="margin-top:16px"><h3>Customer scores</h3><div class="ue-mini ue-dk"><div><b>' + money(ltv) + '</b><span>LTV · profit per customer</span></div><div><b>' + money(cac) + '</b><span>CAC · ad cost per new customer</span></div><div><b>' + (ltvRatio ? ltvRatio.toFixed(1) + ' : 1' : '–') + '</b><span>LTV : CAC (aim for 3 : 1+)</span></div></div>'
+    + '<div class="ue-note" style="color:#cdbfb3">' + newCust + ' new customers this range · ' + rep.length + ' repeat customers all-time (' + (100 * rep.length / nCust).toFixed(1) + '%) · ' + perCust.toFixed(2) + ' purchases per customer. LTV = profit per couch before ads × purchases per customer. Customers matched by phone in the Sales Log.'
+    + (rep.length ? '<br>Repeat: ' + rep.sort((a, b) => b.n - a.n).slice(0, 8).map(c => esc(c.name) + ' (' + c.n + ')').join(', ') : '') + '</div></div>'
     + '<div class="ue-c" style="margin-top:16px"><h3>Break-even</h3><div class="ue-mini"><div><b>' + money(fixedMo) + '</b><span>fixed costs / month</span></div><div><b>' + be(L) + '</b><span>B-Stock sales to cover it</span></div><div><b>' + be(B) + '</b><span>brand-new sales to cover it</span></div></div>'
     + '<div class="ue-note">' + (ratio ? '1 brand-new sale = ' + ratio + ' B-Stock sales. ' : '') + 'Brand New ad budget $<input id="ueBud" type="number" value="' + bnBudget + '">/day since <input id="ueStart" type="date" value="' + (bnStart ? ymd(bnStart) : '') + '"> (match it to Meta). Fixed = rent, insurance, software and other non-sale costs.</div></div></div>';
 }
@@ -2958,7 +2967,7 @@ document.addEventListener('change', e => { if (e.target.id === 'ueBud') { ueSet(
   + '#tab-ue .ue-hero{display:flex;align-items:baseline;gap:10px}#tab-ue .ue-hero b{font-size:50px;line-height:1}#tab-ue .ue-hero span{color:#8a7b70;font-size:15px}#tab-ue .ue-sub{color:#8a7b70;font-size:14px;margin-top:8px}'
   + '#tab-ue .ue-rows{margin-top:14px}#tab-ue .ue-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #eee6dc;font-size:15px}#tab-ue .ue-big .ue-row{border-color:#4a362c}#tab-ue .ue-row:last-child{border:0}'
   + '#tab-ue .ue-row em{font-style:normal;color:#8a7b70;font-size:12.5px;margin-left:6px}#tab-ue .neg{color:#a64b3f}#tab-ue .ue-big .neg{color:#f0a493}#tab-ue .ue-tot{font-weight:800;font-size:17px}'
-  + '#tab-ue .ue-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}#tab-ue .ue-mini div{background:#f5f0e9;border-radius:16px;padding:14px;text-align:center}#tab-ue .ue-mini b{display:block;font-size:28px}#tab-ue .ue-mini span{font-size:12.5px;color:#6d5f55}'
+  + '#tab-ue .ue-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}#tab-ue .ue-mini div{background:#f5f0e9;border-radius:16px;padding:14px;text-align:center}#tab-ue .ue-mini b{display:block;font-size:28px}#tab-ue .ue-dk div{background:#3a2a21}#tab-ue .ue-dk span{color:#cdbfb3}#tab-ue .ue-mini span{font-size:12.5px;color:#6d5f55}'
   + '#tab-ue .ue-note{font-size:12.5px;color:#8a7b70;margin-top:12px;line-height:1.7}#tab-ue .ue-note input{border:1px solid #ddd2c6;border-radius:8px;padding:3px 6px;font:inherit;font-size:12.5px;width:auto;max-width:130px}#tab-ue #ueBud{width:60px}';
   document.head.appendChild(st); })();
 // ---------- Will It Fit (sizing tool leads + usage) ----------
