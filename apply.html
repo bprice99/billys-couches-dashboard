@@ -163,7 +163,27 @@ $('go').onclick = async () => {
   try {
     const r = await fetch('/public/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: ST.role, first, last, phone, source: $('source').value, phoneType: $('ptype').value.trim(), answers, days: ST.days, times: $('times').value.trim(), vid: ST.vid, website: $('website').value }) });
     const j = await r.json(); if (!j.ok) throw new Error(j.error || 'Something went wrong');
-    $('form').hidden = true; $('done').hidden = false; $('doneTxt').textContent = `Thanks ${first}! Billy will text you at (${phone.slice(0, 3)}) ${phone.slice(3, 6)}-${phone.slice(6)} soon.` + (ST.vid ? '' : ' Text your 30-second video to (314) 899-7503.'); scrollTo(0, 0);
+    $('form').hidden = true; $('done').hidden = false; $('doneTxt').textContent = `Thanks ${first}! Billy will text you at (${phone.slice(0, 3)}) ${phone.slice(3, 6)}-${phone.slice(6)} soon.` + (ST.vid ? '' : " We'll text you a link to send your 30-second video."); scrollTo(0, 0);
   } catch (e) { say(e.message, 1); $('go').disabled = false; }
 };
+// Video-only mode: /apply?v=<id>.<token> from the text we sent after they applied without a video.
+const VTOK = new URLSearchParams(location.search).get('v');
+if (VTOK) (async () => {
+  const w = await fetch('/public/apply/who?v=' + encodeURIComponent(VTOK)).then(r => r.json()).catch(() => ({}));
+  document.querySelector('#form .h').textContent = w.ok ? 'Hi ' + w.first + ', send your video' : 'Send your video';
+  document.querySelector('#form .p').textContent = w.ok ? (w.has ? 'We already have your video. You can replace it below.' : 'Last step for your ' + w.role + ' application. Keep it about 30 seconds.') : 'This link has expired. Text (314) 899-7503.';
+  $('roles').closest('.card').hidden = true; $('rest').hidden = false;
+  [...$('rest').children].forEach(el => { if (!el.contains($('vidBox')) && el.id !== 'go' && el.id !== 'msg') el.hidden = true; });
+  if (!w.ok) { $('rest').hidden = true; return; }
+  $('vidBox').closest('.card').querySelector('h3').textContent = '30-SECOND INTRO VIDEO';
+  $('go').textContent = 'Send video';
+  $('go').onclick = async () => {
+    if (busy) return; if (!ST.vid) return say('Add your 30-second video first.', 1);
+    $('go').disabled = true; say('Sending...');
+    try { const j = await fetch('/public/apply/video', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ v: VTOK, vid: ST.vid }) }).then(r => r.json());
+      if (!j.ok) throw new Error(j.error || 'Something went wrong');
+      $('form').hidden = true; $('done').hidden = false; document.querySelector('#done .h').textContent = 'Video sent!'; $('doneTxt').textContent = 'Thanks ' + (j.first || '') + '! Billy will text you soon.'; scrollTo(0, 0);
+    } catch (e) { say(e.message, 1); $('go').disabled = false; }
+  };
+})();
 </script></body></html>

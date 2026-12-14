@@ -5234,14 +5234,30 @@ app.post('/public/apply', async (req, res) => {
     const ans = {}; Object.entries(b.answers || {}).slice(0, 20).forEach(([k, v]) => { if (/^\w{1,20}$/.test(k)) ans[k] = clean(v, 400); });
     const vid = /^[a-f0-9]{16}$/.test(b.vid || '') && await kget('bcd:appvid:' + b.vid, null) ? b.vid : '';
     const a = { id: crypto.randomBytes(6).toString('hex'), at: now, role, name: first + ' ' + last, first, phone, source: clean(b.source, 30), phoneType: clean(b.phoneType, 60),
-      answers: ans, days: (Array.isArray(b.days) ? b.days : []).filter(d => /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/.test(d)), times: clean(b.times, 120), vid, stage: 'new' };
+      answers: ans, days: (Array.isArray(b.days) ? b.days : []).filter(d => /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/.test(d)), times: clean(b.times, 120), vid, stage: 'new', vtok: crypto.randomBytes(4).toString('hex') };
     const list = (await kget(APP_KEY, [])) || []; list.unshift(a); await kset(APP_KEY, list.slice(0, 500));
     res.json({ ok: true });
     pushAll('New applicant', `${a.name} · ${role}${vid ? '' : ' (no video)'}`, '/?tab=hiring', 'apply').catch(() => {});
-    sendText(phone, `Hi ${first}, it's Billy with Billy's Couches. Got your application for ${role}! I'll reach out soon.${vid ? '' : ' Text your 30-second intro video to this number when you can.'}`).catch(() => {});
+    sendText(phone, `Hi ${first}, it's Billy with Billy's Couches. Got your application for ${role}! I'll reach out soon.${vid ? '' : ' Record your 30-second intro video here: ' + apVLink(a)}`).catch(() => {});
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
-app.get('/api/applicants', async (req, res) => { try { res.json({ ok: true, list: (await kget(APP_KEY, [])) || [], link: PUBLIC_BASE + '/apply' }); } catch (e) { res.status(500).json({ error: e.message }); } });
+const apVLink = a => PUBLIC_BASE + '/apply?v=' + a.id + '.' + a.vtok;
+app.get('/api/applicants', async (req, res) => { try { const list = (await kget(APP_KEY, [])) || []; let ch = false;
+  list.forEach(a => { if (!a.vtok) { a.vtok = crypto.randomBytes(4).toString('hex'); ch = true; } }); if (ch) await kset(APP_KEY, list);
+  res.json({ ok: true, list: list.map(a => ({ ...a, vlink: a.vid ? '' : apVLink(a) })), link: PUBLIC_BASE + '/apply' }); } catch (e) { res.status(500).json({ error: e.message }); } });
+// Applicant sends their intro video later from the link we texted them. It lands on the Hiring tab, not in TextMagic.
+app.post('/public/apply/video', async (req, res) => {
+  try { const [id, tok] = String((req.body || {}).v || '').split('.'), vid = String((req.body || {}).vid || '');
+    const list = (await kget(APP_KEY, [])) || [], a = list.find(x => x.id === id && x.vtok && x.vtok === tok);
+    if (!a) return res.status(404).json({ error: 'This link has expired. Text (314) 899-7503.' });
+    if (!/^[a-f0-9]{16}$/.test(vid) || !(await kget('bcd:appvid:' + vid, null))) return res.status(400).json({ error: 'Video did not upload. Try again.' });
+    a.vid = vid; a.vidAt = Date.now(); await kset(APP_KEY, list); res.json({ ok: true, first: a.first });
+    pushAll('Applicant video', `${a.name} sent their intro video`, '/?tab=hiring', 'apply').catch(() => {});
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.get('/public/apply/who', async (req, res) => {
+  try { const [id, tok] = String(req.query.v || '').split('.'); const a = ((await kget(APP_KEY, [])) || []).find(x => x.id === id && x.vtok && x.vtok === tok);
+    res.json(a ? { ok: true, first: a.first, role: a.role, has: !!a.vid } : { ok: false }); } catch (e) { res.json({ ok: false }); } });
 app.post('/api/applicants/stage', async (req, res) => {
   try { const list = (await kget(APP_KEY, [])) || [], a = list.find(x => x.id === String(req.body.id || ''));
     if (!a) return res.status(404).json({ error: 'Applicant not found' }); if (!APP_STAGES.includes(req.body.stage)) return res.status(400).json({ error: 'bad stage' });
