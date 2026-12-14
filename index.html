@@ -338,6 +338,7 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
     <a class="nav" data-tab="cash">Buying Power</a>
     <a class="nav" data-tab="ppl">Personal P&amp;L</a>
     <a class="nav" data-tab="goals">Goals</a>
+    <a class="nav" data-tab="ue">Unit Economics</a>
     <a class="nav" data-tab="payroll">Team<span class="obadge" id="nb-payroll" hidden></span></a>
     <a class="nav" data-tab="hiring">Hiring<span class="obadge" id="nb-hiring" hidden></span></a>
     <a class="nav" data-tab="sops">SOPs</a>
@@ -506,6 +507,7 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
     </section>
 
     <!-- GOALS -->
+    <section id="tab-ue" hidden><div id="ueBody"></div></section>
     <section id="tab-goals" hidden>
       <div class="gh"><div><div class="gh-t" id="goalTitle">Goals</div><div class="gh-d" id="goalNote"></div></div><button class="btn p" id="goalTargets">Edit targets</button></div>
       <div class="gday"><i id="goalDay"></i></div>
@@ -2901,9 +2903,64 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-pply
 function render(){
   if (!RAW) return;
   syncRangeBar();
-  $('monNav').hidden = tab === 'ads' || tab === 'offers' || tab === 'thanks' || tab === 'drops' || tab === 'cuts' || tab === 'ppl' || tab === 'cash' || tab === 'sched' || tab === 'content' || tab === 'fit' || tab === 'sops' || tab === 'hiring' || tab === 'giveaways';
-  ({ fit: renderFit, cuts: renderCuts, sales: renderSales, goals: renderGoals, upsells: renderUpsells, sources: renderSources, showings: renderShowings, openhouse: renderOpenHouse, giveaways: renderGiveaways, meta: renderMeta, ads: renderAds, bstock: renderBstock, payroll: renderPayroll, cash: renderCash, hiring: renderHiring, sops: renderSops, ppl: renderPpl, offers: renderOffers, content: renderContent, thanks: renderThanks, drops: renderDrops, sched: renderSched, weekly: renderWeekly })[tab]();
+  $('monNav').hidden = tab === 'ads' || tab === 'offers' || tab === 'thanks' || tab === 'drops' || tab === 'cuts' || tab === 'ppl' || tab === 'cash' || tab === 'sched' || tab === 'content' || tab === 'fit' || tab === 'sops' || tab === 'hiring' || tab === 'giveaways' || tab === 'ue';
+  ({ fit: renderFit, cuts: renderCuts, sales: renderSales, goals: renderGoals, upsells: renderUpsells, sources: renderSources, showings: renderShowings, openhouse: renderOpenHouse, giveaways: renderGiveaways, ue: renderUE, meta: renderMeta, ads: renderAds, bstock: renderBstock, payroll: renderPayroll, cash: renderCash, hiring: renderHiring, sops: renderSops, ppl: renderPpl, offers: renderOffers, content: renderContent, thanks: renderThanks, drops: renderDrops, sched: renderSched, weekly: renderWeekly })[tab]();
 }
+// ---------- Unit Economics: profit per couch after variable costs, brand new vs B-Stock (Store Mode look) ----------
+let UE_RANGE = 'm';
+const ueGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
+const ueSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+function renderUE(){
+  const box = $('ueBody'); if (!box || !RAW) return;
+  const t = day0(new Date());
+  const from = UE_RANGE === 'm' ? new Date(t.getFullYear(), t.getMonth(), 1) : UE_RANGE === '90' ? addDays(t, -89) : new Date(2026, 9, 1);
+  const inR = d => d && d >= from && d <= t, days = Math.round((t - from) / 864e5) + 1;
+  const bnBudget = Number(ueGet('ueBnBudget', '50')) || 0, bnStart = toDate(ueGet('ueBnStart', '2026-12-04'));
+  const g = { bn: { n: 0, price: 0, cost: 0 }, bs: { n: 0, price: 0, cost: 0 } };
+  RAW.loads.forEach(l => l.units.forEach(u => {
+    if (u.status !== 'sold' || !inR(u.sold)) return;
+    const k = /^bn-/.test(l.id) ? 'bn' : 'bs', o = g[k];
+    o.price += num(u.soldPrice); o.cost += num(u.cost); if (!/ottoman/i.test(u.name || '')) o.n++;
+  }));
+  RAW.purchases.forEach(x => { if (x.sold && inR(x.sold) && x.soldPrice) { g.bs.price += x.soldPrice; g.bs.cost += x.cost; g.bs.n += 1; } });
+  const sales = RAW.sales.filter(x => inR(x.date)), nSales = sales.length || 1;
+  const delPer = sales.reduce((a, x) => a + (x.del || 0), 0) / nSales;
+  const ex = RAW.expenses.filter(e => inR(e.date)), sum = f => ex.filter(f).reduce((a, e) => a + e.amt, 0);
+  const ads = sum(isMetaSpend), pay = sum(e => /payroll/i.test(e.cat)), sup = sum(e => /supplies/i.test(e.cat)),
+    drive = sum(e => /fuel|truck|equipment rental|gas/i.test(e.cat));
+  const fixed = sum(e => !isMetaSpend(e) && !/payroll|supplies|fuel|truck|equipment rental|gas|inventory|cost of goods/i.test(e.cat) && !/advertising/i.test(e.cat));
+  const bnDays = bnStart ? Math.max(0, Math.round((t - (bnStart > from ? bnStart : from)) / 864e5) + 1) : 0;
+  const bnAds = Math.min(ads, bnBudget * bnDays), bsAds = ads - bnAds;
+  const per = { pay: pay / nSales, sup: sup / nSales, drive: drive / nSales };
+  const calc = (o, adsTot) => { if (!o.n) return null; const r = { price: o.price / o.n, cost: o.cost / o.n, ads: adsTot / o.n, del: delPer, pay: per.pay, sup: per.sup, drive: per.drive }; r.profit = r.price + r.del - r.cost - r.ads - r.pay - r.sup - r.drive; return r; };
+  const B = calc(g.bn, bnAds), L = calc(g.bs, bsAds), fixedMo = fixed / days * 30.4;
+  const row = (lab, v, note, neg) => '<div class="ue-row"><span>' + lab + (note ? '<em>' + note + '</em>' : '') + '</span><b' + (neg ? ' class="neg"' : '') + '>' + (neg ? '–' : (v >= 0 && lab !== 'Couch price' ? '+' : '')) + money(Math.abs(v)) + '</b></div>';
+  const card = (title, o, n, dark, adNote) => '<div class="ue-c' + (dark ? ' ue-big' : '') + '"><h3>' + title + '</h3>' + (o ? '<div class="ue-hero"><b>' + money(o.profit) + '</b><span>profit per couch</span></div><div class="ue-sub">' + n + ' sold · avg ' + money(o.price) + '</div><div class="ue-rows">'
+    + row('Couch price', o.price) + row('Delivery fees', o.del, 'avg per sale') + row('Cost of couch', o.cost, '', true) + row('Ads', o.ads, adNote, true) + row('Payroll', o.pay, 'per sale, all couches', true) + row('Supplies', o.sup, '', true) + row('Fuel + truck', o.drive, '', true)
+    + '<div class="ue-row ue-tot"><span>Profit per couch</span><span>' + money(o.profit) + '</span></div></div>' : '<div class="ue-sub">No sales in this range yet.</div>') + '</div>';
+  const be = o => o && o.profit > 0 ? Math.ceil(fixedMo / o.profit) : '–';
+  const ratio = B && L && L.profit > 0 ? (B.profit / L.profit).toFixed(1) : null;
+  box.innerHTML = '<div class="ue"><div class="ue-top"><h1>Unit Economics<small>profit per couch after variable costs</small></h1><div class="ue-seg">'
+    + [['m', 'This month'], ['90', 'Last 90 days'], ['oct', 'Since Oct 1']].map(([k, l]) => '<button data-ue="' + k + '"' + (k === UE_RANGE ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div></div>'
+    + '<div class="ue-g">' + card('Brand new · per couch', B, g.bn.n, true, 'Brand New campaign · $' + bnBudget + '/day') + card('B-Stock · per couch', L, g.bs.n, false, 'rest of Meta spend') + '</div>'
+    + '<div class="ue-c" style="margin-top:16px"><h3>Break-even</h3><div class="ue-mini"><div><b>' + money(fixedMo) + '</b><span>fixed costs / month</span></div><div><b>' + be(L) + '</b><span>B-Stock sales to cover it</span></div><div><b>' + be(B) + '</b><span>brand-new sales to cover it</span></div></div>'
+    + '<div class="ue-note">' + (ratio ? '1 brand-new sale = ' + ratio + ' B-Stock sales. ' : '') + 'Brand New ad budget $<input id="ueBud" type="number" value="' + bnBudget + '">/day since <input id="ueStart" type="date" value="' + (bnStart ? ymd(bnStart) : '') + '"> (match it to Meta). Fixed = rent, insurance, software and other non-sale costs.</div></div></div>';
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ue]'); if (b) { UE_RANGE = b.dataset.ue; renderUE(); } });
+document.addEventListener('change', e => { if (e.target.id === 'ueBud') { ueSet('ueBnBudget', e.target.value); renderUE(); } if (e.target.id === 'ueStart') { ueSet('ueBnStart', e.target.value); renderUE(); } });
+(function () { const st = document.createElement('style'); st.textContent = ''
+  + '#tab-ue .ue{background:#f5f0e9;border-radius:22px;padding:22px;color:#2b1d16;font-family:-apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif}'
+  + '#tab-ue .ue-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}#tab-ue .ue-top h1{font-size:26px;letter-spacing:-.5px;margin:0}#tab-ue .ue-top h1 small{font-size:14px;color:#8a7b70;font-weight:500;margin-left:8px}'
+  + '#tab-ue .ue-seg{display:flex;background:#e9e0d5;border-radius:16px;padding:5px}#tab-ue .ue-seg button{border:0;background:none;border-radius:12px;padding:10px 16px;font:inherit;font-size:15px;font-weight:700;color:#7a6c64;cursor:pointer}#tab-ue .ue-seg button.on{background:#2b1d16;color:#fff}'
+  + '#tab-ue .ue-g{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:760px){#tab-ue .ue-g{grid-template-columns:1fr}}'
+  + '#tab-ue .ue-c{background:#fff;border-radius:22px;padding:20px;box-shadow:0 2px 10px rgba(60,40,20,.06)}#tab-ue .ue-big{background:#2b1d16;color:#fff}'
+  + '#tab-ue h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8a7b70;margin:0 0 10px}#tab-ue .ue-big h3,#tab-ue .ue-big .ue-sub,#tab-ue .ue-big .ue-hero span{color:#cdbfb3}'
+  + '#tab-ue .ue-hero{display:flex;align-items:baseline;gap:10px}#tab-ue .ue-hero b{font-size:50px;line-height:1}#tab-ue .ue-hero span{color:#8a7b70;font-size:15px}#tab-ue .ue-sub{color:#8a7b70;font-size:14px;margin-top:8px}'
+  + '#tab-ue .ue-rows{margin-top:14px}#tab-ue .ue-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #eee6dc;font-size:15px}#tab-ue .ue-big .ue-row{border-color:#4a362c}#tab-ue .ue-row:last-child{border:0}'
+  + '#tab-ue .ue-row em{font-style:normal;color:#8a7b70;font-size:12.5px;margin-left:6px}#tab-ue .neg{color:#a64b3f}#tab-ue .ue-big .neg{color:#f0a493}#tab-ue .ue-tot{font-weight:800;font-size:17px}'
+  + '#tab-ue .ue-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}#tab-ue .ue-mini div{background:#f5f0e9;border-radius:16px;padding:14px;text-align:center}#tab-ue .ue-mini b{display:block;font-size:28px}#tab-ue .ue-mini span{font-size:12.5px;color:#6d5f55}'
+  + '#tab-ue .ue-note{font-size:12.5px;color:#8a7b70;margin-top:12px;line-height:1.7}#tab-ue .ue-note input{border:1px solid #ddd2c6;border-radius:8px;padding:3px 6px;font:inherit;font-size:12.5px;width:auto;max-width:130px}#tab-ue #ueBud{width:60px}';
+  document.head.appendChild(st); })();
 // ---------- Will It Fit (sizing tool leads + usage) ----------
 let FIT = null, FITF = 'all';
 async function loadFit(){
