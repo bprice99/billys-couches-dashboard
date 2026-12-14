@@ -2939,9 +2939,16 @@ function renderUE(){
     + row('Couch price', o.price) + row('Delivery fees', o.del, 'avg per sale') + row('Cost of couch', o.cost, '', true) + row('Ads', o.ads, adNote, true) + row('Payroll', o.pay, 'per sale, all couches', true) + row('Supplies', o.sup, '', true) + row('Fuel + truck', o.drive, '', true)
     + '<div class="ue-row ue-tot"><span>Profit per couch</span><span>' + money(o.profit) + '</span></div></div>' : '<div class="ue-sub">No sales in this range yet.</div>') + '</div>';
   const be = o => o && o.profit > 0 ? Math.ceil(fixedMo / o.profit) : '–';
-  // LTV / CAC: customers matched by phone across the whole sales log; CAC = Meta spend in range / first-time buyers in range
-  const cust = {}; RAW.sales.forEach(x => { if (x.phone && x.phone.length === 10) { const c = cust[x.phone] || (cust[x.phone] = { n: 0, first: x.date, name: x.name }); c.n++; if (x.date < c.first) c.first = x.date; } });
-  const cl = Object.values(cust), nCust = cl.length || 1, rep = cl.filter(c => c.n > 1), perCust = cl.reduce((a, c) => a + c.n, 0) / nCust;
+  // LTV / CAC. One customer = same phone OR same name (so a wife paying from a different number with the same name still links).
+  // Rows within 3 days of each other count as ONE purchase (2 couches, an ottoman add-on or a split payment all on one order).
+  // CAC = Meta spend in range / customers whose first purchase is in range.
+  const nm = v => String(v || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const par = {}, find = k => { while (par[k] && par[k] !== k) k = par[k] = par[par[k]] || par[k]; return k; }, uni = (a, b) => { a = find(a); b = find(b); if (a !== b) par[b] = a; };
+  const rowsC = RAW.sales.filter(x => (x.phone && x.phone.length === 10) || nm(x.name).split(' ').length >= 2);
+  rowsC.forEach(x => { const ks = []; if (x.phone && x.phone.length === 10) ks.push('p' + x.phone); const n = nm(x.name); if (n.split(' ').length >= 2) ks.push('n' + n); ks.forEach(k => { if (!par[k]) par[k] = k; }); for (let i = 1; i < ks.length; i++) uni(ks[0], ks[i]); x._ck = ks[0]; });
+  const cust = {}; rowsC.forEach(x => { const k = find(x._ck), c = cust[k] || (cust[k] = { dates: [], name: x.name }); c.dates.push(x.date); });
+  const cl = Object.values(cust).map(c => { const d = c.dates.slice().sort((a, b) => a - b); let occ = 0, last = null; d.forEach(x => { if (!last || (x - last) / 864e5 > 3) occ++; last = x; }); return { name: String(c.name).replace(/\(.*?\)/g, '').trim(), n: occ, first: d[0] }; });
+  const nCust = cl.length || 1, rep = cl.filter(c => c.n > 1), perCust = cl.reduce((a, c) => a + c.n, 0) / nCust;
   const newCust = cl.filter(c => inR(c.first)).length, cac = newCust ? ads / newCust : 0;
   const nU = g.bn.n + g.bs.n, blendEx = nU ? (((B ? (B.profit + B.ads) * g.bn.n : 0) + (L ? (L.profit + L.ads) * g.bs.n : 0)) / nU) : 0;
   const ltv = blendEx * perCust, ltvRatio = cac ? ltv / cac : 0;
@@ -2950,7 +2957,7 @@ function renderUE(){
     + [['m', 'This month'], ['90', 'Last 90 days'], ['oct', 'Since Oct 1']].map(([k, l]) => '<button data-ue="' + k + '"' + (k === UE_RANGE ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div></div>'
     + '<div class="ue-g">' + card('Brand new · per couch', B, g.bn.n, true, 'Brand New campaign · $' + bnBudget + '/day') + card('B-Stock · per couch', L, g.bs.n, false, 'rest of Meta spend') + '</div>'
     + '<div class="ue-c ue-big" style="margin-top:16px"><h3>Customer scores</h3><div class="ue-mini ue-dk"><div><b>' + money(ltv) + '</b><span>LTV · profit per customer</span></div><div><b>' + money(cac) + '</b><span>CAC · ad cost per new customer</span></div><div><b>' + (ltvRatio ? ltvRatio.toFixed(1) + ' : 1' : '–') + '</b><span>LTV : CAC (aim for 3 : 1+)</span></div></div>'
-    + '<div class="ue-note" style="color:#cdbfb3">' + newCust + ' new customers this range · ' + rep.length + ' repeat customers all-time (' + (100 * rep.length / nCust).toFixed(1) + '%) · ' + perCust.toFixed(2) + ' purchases per customer. LTV = profit per couch before ads × purchases per customer. Customers matched by phone in the Sales Log.'
+    + '<div class="ue-note" style="color:#cdbfb3">' + newCust + ' new customers this range · ' + rep.length + ' repeat customers all-time (' + (100 * rep.length / nCust).toFixed(1) + '%) · ' + perCust.toFixed(2) + ' purchases per customer. LTV = profit per couch before ads × purchases per customer. A customer is the same phone or same name in the Sales Log; rows within 3 days count as one purchase (add-ons, 2 couches, split payments).'
     + (rep.length ? '<br>Repeat: ' + rep.sort((a, b) => b.n - a.n).slice(0, 8).map(c => esc(c.name) + ' (' + c.n + ')').join(', ') : '') + '</div></div>'
     + '<div class="ue-c" style="margin-top:16px"><h3>Break-even</h3><div class="ue-mini"><div><b>' + money(fixedMo) + '</b><span>fixed costs / month</span></div><div><b>' + be(L) + '</b><span>B-Stock sales to cover it</span></div><div><b>' + be(B) + '</b><span>brand-new sales to cover it</span></div></div>'
     + '<div class="ue-note">' + (ratio ? '1 brand-new sale = ' + ratio + ' B-Stock sales. ' : '') + 'Brand New ad budget $<input id="ueBud" type="number" value="' + bnBudget + '">/day since <input id="ueStart" type="date" value="' + (bnStart ? ymd(bnStart) : '') + '"> (match it to Meta). Fixed = rent, insurance, software and other non-sale costs.</div></div></div>';
