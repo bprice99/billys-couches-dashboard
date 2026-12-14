@@ -238,11 +238,11 @@
     + '#bc-new iframe{display:block;width:100%;border:0;min-height:900px}'
     + '#bc-new{--red:#a74d4a;--ink:#1f1a17;--mut:#6b5d54;--cream:#efe9e2;--line:#e7ded4;color:var(--ink);max-width:1180px;margin:0 auto;padding:0 0 40px}#bc-new *{box-sizing:border-box}'
     + '.bci-bnh{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--red);font-weight:800;margin:6px 0 14px}.bci-bns+.bci-bns{margin-top:36px}'
-    + '.bci-sw{display:flex;align-items:center;gap:7px;margin:6px 0 2px}.bci-sw button{width:20px;height:20px;border-radius:50%;border:1px solid rgba(0,0,0,.18);padding:0;cursor:pointer;box-shadow:0 0 0 2px #fff inset}.bci-sw button.on{outline:2px solid #241a15;outline-offset:2px}.bci-sw span{font-size:12.5px;color:#6b6259;margin-left:3px}'
+    + '.bci-csw{display:flex;align-items:center;gap:7px;margin:6px 0 2px}.bci-csw button{width:20px;height:20px;border-radius:50%;border:1px solid rgba(0,0,0,.18);padding:0;cursor:pointer;box-shadow:0 0 0 2px #fff inset}.bci-csw button.on{outline:2px solid #241a15;outline-offset:2px}.bci-csw span{font-size:12.5px;color:#6b6259;margin-left:3px}'
     + '.bci-ntag{position:absolute;left:6px;bottom:6px;z-index:2;color:#fff;font-weight:800;font-size:10.5px;letter-spacing:.03em;border-radius:6px;padding:4px 7px}.bci-ntag.in{background:#2e7d4f}.bci-ntag.cs{background:#1f1a17}.bci-ntag.out{background:#8a7f78}'
     + '.bci-csub{font-size:12.5px;color:var(--mut);margin-top:3px}.bci-pill.cs i{background:#f2c230}.bci-csb{color:var(--mut);font-size:15px;line-height:1.5;margin:6px 0 14px}'
     + '.bci-csf{background:#faf6f0;border:1px solid var(--line);border-radius:14px;padding:18px}.bci-csf h3{margin:0 0 4px;font-size:19px}.bci-csf p{margin:0 0 12px;color:var(--mut);font-size:13.5px;line-height:1.45}'
-    + '.bci-csf input,.bci-csf select{display:block;width:100%;border:1px solid #ddd2c6;border-radius:9px;padding:12px;font:inherit;font-size:16px;margin:0 0 9px;background:#fff;color:var(--ink)}'
+    + '.bci-csf input,.bci-csf select{display:block;width:100%;box-sizing:border-box;border:1px solid #ddd2c6;border-radius:9px;padding:12px;font:inherit;font-size:16px;margin:0 0 9px;background:#fff;color:var(--ink)}'
     + '.bci-csf button{width:100%;border:0;cursor:pointer;background:var(--red);color:#fff;font:inherit;font-weight:700;font-size:16px;border-radius:300px;min-height:54px}.bci-csf button[disabled]{opacity:.6}'
     + '.bci-csf .msg{font-size:13.5px;margin-top:8px;color:var(--red)}.bci-csok{font-size:15px;line-height:1.5}.bci-csok b{display:block;font-size:19px;margin-bottom:4px}'
     + '.bci-bnback{border:0;background:none;font:inherit;font-weight:700;font-size:15px;color:var(--ink);cursor:pointer;padding:6px 0 14px}';
@@ -266,9 +266,10 @@
       + (photos.length > 1 ? '<button class="bci-arr l" aria-label="Previous photo">&#8249;</button><button class="bci-arr r" aria-label="Next photo">&#8250;</button><div class="bci-dots">' + photos.map(function (_, i) { return '<i' + (i ? '' : ' class="on"') + '></i>'; }).join('') + '</div>' : '') + '</div>';
   }
   function csPh(p, c) { var k = '-' + String(c || '').toLowerCase(); var f = p.photos.filter(function (u) { return u.toLowerCase().indexOf(k) > -1; }); return f.length ? f : p.photos; }
-  function csSw(p, c) { return '<div class="bci-sw">' + p.colors.map(function (x, i) { return '<button type="button" data-sw="' + esc(x) + '" aria-label="' + esc(x) + '" title="' + esc(x) + '"' + (x === c ? ' class="on"' : '') + ' style="background:' + esc((p.swatch || [])[i] || '#999') + '"></button>'; }).join('') + '<span>' + esc(c) + '</span></div>'; }
+  function csCol(p, c) { var o = p.colors.filter(function (x) { return x !== c; }); return esc(c) + (o.length ? ' (also in ' + esc(o.join(' or ')) + ')' : ''); }
+  function csSw(p, c) { return '<div class="bci-csw">' + p.colors.map(function (x, i) { return '<button type="button" data-sw="' + esc(x) + '" aria-label="' + esc(x) + '" title="' + esc(x) + '"' + (x === c ? ' class="on"' : '') + ' style="background:' + esc((p.swatch || [])[i] || '#999') + '"></button>'; }).join('') + '<span>' + esc(c) + '</span></div>'; }
   function csPick(root, p, c) { var g = root.querySelector('.bci-gal'), tag = g.querySelector('.bci-ntag'); var w = document.createElement('div'); w.innerHTML = bnGal(csPh(p, c), p.name, tag ? tag.outerHTML : ''); var ng = w.firstChild; g.parentNode.replaceChild(ng, g); slider(ng);
-    var sw = root.querySelector('.bci-sw'); if (sw) sw.outerHTML = csSw(p, c); root.setAttribute('data-c', c); var sel = root.querySelector('select[name=color]'); if (sel) sel.value = c; }
+    var sw = root.querySelector('.bci-csw'); if (sw) sw.outerHTML = csSw(p, c); root.setAttribute('data-c', c); var cc = root.querySelector('.bci-ccol'); if (cc) cc.innerHTML = csCol(p, c); var sel = root.querySelector('select[name=color]'); if (sel) sel.value = c; }
   function abs(u) { return /^https?:/.test(u) ? u : HQ + u; }
   function renderNew(bn, cs) {
     var inS = bn.map(function (p) { var out = p.left === 0;
@@ -307,13 +308,13 @@
     box.innerHTML = '<article class="bci-item" data-c="' + esc(c) + '">' + bnGal(csPh(p, c), p.name, '')
       + '<div class="bci-body"><div class="bci-left"><span class="bci-pill cs"><i></i>Coming soon &middot; arriving ' + esc(p.eta) + '</span>'
       + '<h2 class="bci-title">' + esc(p.name) + '</h2><div class="bci-price">' + money(p.price) + '</div>' + csSw(p, c) + '<p class="bci-csb">Brand new. ' + esc(p.blurb) + '</p>'
-      + '<div class="bci-accw"><div class="bci-acc"><details open><summary>Details</summary><div class="in"><p>' + p.specs.map(function (r) { return '<b>' + esc(r[0]) + ':</b> ' + esc(r[1]); }).join('<br>') + '</p></div></details></div></div>'
+      + '<div class="bci-accw"><div class="bci-acc"><details open><summary>Details</summary><div class="in"><p>' + p.specs.map(function (r) { return /^Colou?rs?$/.test(r[0]) ? '<b>Color:</b> <span class="bci-ccol">' + csCol(p, c) + '</span>' : '<b>' + esc(r[0]) + ':</b> ' + esc(r[1]); }).join('<br>') + '</p></div></details></div></div>'
       + '</div><div class="bci-right"><form class="bci-csf" novalidate><h3>Get first dibs</h3><p>We&rsquo;ll text you the day the ' + esc(first) + ' lands, before it hits the website. No payment, no obligation.</p>'
       + '<input name="name" placeholder="Name" autocomplete="name"><input name="phone" placeholder="Phone" inputmode="tel" autocomplete="tel">'
       + (p.colors.length > 1 ? '<select name="color"><option value="">Color (optional)</option>' + p.colors.map(function (x) { return '<option' + (x === c ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' : '')
       + '<button type="submit">Text me when it arrives</button><div class="msg"></div></form></div></div></article>';
     Array.prototype.forEach.call(box.querySelectorAll('.bci-gal'), slider);
-    box.onclick = function (e) { var b = e.target.closest && e.target.closest('.bci-sw button'); if (b) csPick(box.querySelector('.bci-item'), p, b.getAttribute('data-sw')); };
+    box.onclick = function (e) { var b = e.target.closest && e.target.closest('.bci-csw button'); if (b) csPick(box.querySelector('.bci-item'), p, b.getAttribute('data-sw')); };
     var f = box.querySelector('.bci-csf');
     if (f.color) f.color.addEventListener('change', function () { if (f.color.value) csPick(box.querySelector('.bci-item'), p, f.color.value); });
     f.phone.addEventListener('input', function () { f.phone.value = fmtPhone(f.phone.value); });
@@ -336,7 +337,7 @@
     if (ch) { var k = ch.getAttribute('data-k'); Array.prototype.forEach.call(nwg.querySelectorAll('.bci-chips button'), function (x) { x.classList.toggle('on', x === ch); });
       Array.prototype.forEach.call(nwg.querySelectorAll('.bci-bns'), function (el) { el.style.display = k === 'all' || el.getAttribute('data-s') === k ? '' : 'none'; }); return; }
     var c = e.target.closest('.bci-card'); if (!c || !nwg.contains(c)) return;
-    var sw = e.target.closest('.bci-sw button');
+    var sw = e.target.closest('.bci-csw button');
     if (sw && c.getAttribute('data-cs')) { var cp = CSL.filter(function (x) { return x.id === c.getAttribute('data-cs'); })[0]; if (cp) csPick(c, cp, sw.getAttribute('data-sw')); return; }
     if (c.getAttribute('data-bn')) showFrame(c.getAttribute('data-bn')); else if (c.getAttribute('data-cs')) openCS(c.getAttribute('data-cs'), c.getAttribute('data-c'));
   });

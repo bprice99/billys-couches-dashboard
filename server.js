@@ -4081,9 +4081,9 @@ const CS_PRODUCTS = [
   { id: 'luella', name: 'Luella 3-Piece Sectional with Chaise, Mushroom', brand: 'Behold', price: 1686, eta: 'January', colors: ['Mushroom'], photos: ['luella-mushroom1.jpg'],
     blurb: 'A huge, deep-seated sectional with a chaise on the end. Seats 9. Reversible cushions, high-density foam and throw pillows included.',
     specs: [['Seats', '9'], ['Pieces', 'Loveseat (76"), connecting sofa (100") and chaise (41.5" x 69.5")'], ['Depth', '39" (chaise 69.5")'], ['Height', '38.5"'], ['Cushions', 'Reversible seat and back, high-density foam'], ['Throw pillows', 'Included'], ['Color', 'Mushroom']] },
-  { id: 'bailey', name: 'Bailey Sectional with Chaise and Storage Ottoman', brand: 'Behold', price: 1486, eta: 'January', colors: ['Cream', 'Charcoal'], photos: ['bailey-cream1.jpg'],
+  { id: 'bailey', name: 'Bailey Sectional with Chaise and Storage Ottoman', brand: 'Behold', price: 1486, eta: 'January', colors: ['Cream', 'Charcoal'], photos: ['bailey-cream1.jpg', 'bailey-charcoal1.jpg'],
     blurb: 'A roomy sectional with a chaise and a storage ottoman. Reversible seat and back cushions and high-density foam. Made in the USA.',
-    specs: [['Seats', '6+'], ['Depth', '39"'], ['Height', '30"'], ['Pieces', 'Sofa with chaise, sofa, plus storage ottoman'], ['Ottoman', '41" x 29.5" x 19", lifts open for storage'], ['Cushions', 'Reversible seat and back'], ['Colors', 'Cream or Charcoal'], ['Made in', 'USA']] },
+    specs: [['Seats', '6+'], ['Overall width', 'About 183" (15 ft)'], ['Depth', '39"'], ['Height', '30"'], ['Pieces', 'Sofa with chaise (84") and sofa (99.5"), plus storage ottoman'], ['Ottoman', '41" x 29.5" x 19", lifts open for storage'], ['Cushions', 'Reversible seat and back'], ['Colors', 'Cream or Charcoal'], ['Made in', 'USA']] },
 ];
 const CS_SWATCH = { Mocha: '#7a5f4c', Sand: '#d8c8ad', Olive: '#7d7a55', Ivory: '#ece6da', Porcelain: '#e9e4da', Cream: '#efe6d2', Charcoal: '#47474a', Dove: '#e4e1da', Navy: '#2c3655', Mushroom: '#8a8580' };
 const CS_KEY = 'bcd:comingSoon';
