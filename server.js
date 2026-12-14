@@ -4072,9 +4072,12 @@ const CS_PRODUCTS = [
     photos: ['dino-olive1.jpg', 'dino-ivory1.jpg', 'dino-olive2.jpg', 'dino-ivory2.jpg'],
     blurb: 'Deep, pillowy modular sectional with a chaise and a storage ottoman. Rearrange it any way your room needs.',
     specs: [['Depth', '39" (chaise 69" long)'], ['Height', '39"'], ['Pieces', 'Chaise, 2 armless and a corner, plus storage ottoman'], ['Ottoman', '33" x 33" x 21", lifts open for storage'], ['Fabric', '100% polyester'], ['Colors', 'Olive or Ivory'], ['Modular', 'Yes, every piece moves separately']] },
-  { id: 'shay', name: 'Shay 5-Piece Sectional, Porcelain', brand: 'Franklin', price: 2686, eta: 'February', colors: ['Porcelain'], photos: [],
+  { id: 'shay', name: 'Shay 5-Piece Sectional, Porcelain', brand: 'Franklin', price: 2686, eta: 'February', colors: ['Porcelain'], photos: ['shay-porcelain1.jpg'],
     blurb: 'A big, solidly built Franklin sectional with a chaise. Throw pillows included.',
-    specs: [['Pieces', 'Loveseat, wedge, 2 armless chairs and a chaise'], ['Fabric', 'Porcelain'], ['Throw pillows', 'Included']] },
+    specs: [['Pieces', 'Chaise, 2 armless chairs, wedge and loveseat'], ['Fabric', 'Porcelain'], ['Throw pillows', 'Included']] },
+  { id: 'bailey', name: 'Bailey Sectional with Chaise and Storage Ottoman', brand: 'Behold', price: 1486, eta: 'January', colors: ['Cream', 'Charcoal'], photos: [],
+    blurb: 'A roomy sectional with a chaise and a storage ottoman. Reversible seat and back cushions and high-density foam. Made in the USA.',
+    specs: [['Seats', '6+'], ['Depth', '39"'], ['Height', '30"'], ['Pieces', 'Sofa with chaise, sofa, plus storage ottoman'], ['Ottoman', '41" x 29.5" x 19", lifts open for storage'], ['Cushions', 'Reversible seat and back'], ['Colors', 'Cream or Charcoal'], ['Made in', 'USA']] },
 ];
 const CS_KEY = 'bcd:comingSoon';
 const csGet = () => kget(CS_KEY, []);
