@@ -4075,7 +4075,7 @@ const CS_PRODUCTS = [
   { id: 'shay', name: 'Shay 5-Piece Sectional, Porcelain', brand: 'Franklin', price: 2686, eta: 'February', colors: ['Porcelain'], photos: ['shay-porcelain1.jpg'],
     blurb: 'A big, solidly built Franklin sectional with a chaise. Throw pillows included.',
     specs: [['Pieces', 'Chaise, 2 armless chairs, wedge and loveseat'], ['Fabric', 'Porcelain'], ['Throw pillows', 'Included']] },
-  { id: 'bailey', name: 'Bailey Sectional with Chaise and Storage Ottoman', brand: 'Behold', price: 1486, eta: 'January', colors: ['Cream', 'Charcoal'], photos: [],
+  { id: 'bailey', name: 'Bailey Sectional with Chaise and Storage Ottoman', brand: 'Behold', price: 1486, eta: 'January', colors: ['Cream', 'Charcoal'], photos: ['bailey-cream1.jpg'],
     blurb: 'A roomy sectional with a chaise and a storage ottoman. Reversible seat and back cushions and high-density foam. Made in the USA.',
     specs: [['Seats', '6+'], ['Depth', '39"'], ['Height', '30"'], ['Pieces', 'Sofa with chaise, sofa, plus storage ottoman'], ['Ottoman', '41" x 29.5" x 19", lifts open for storage'], ['Cushions', 'Reversible seat and back'], ['Colors', 'Cream or Charcoal'], ['Made in', 'USA']] },
 ];
