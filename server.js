@@ -4111,6 +4111,14 @@ app.post('/public/coming-soon/dibs', express.text({ type: '*/*', limit: '4kb' })
     res.json({ ok: true, count: list.filter(x => x.item === p.id).length });
   } catch (e) { console.log('[coming-soon] dibs failed', e.message); res.status(500).json({ error: 'Something went wrong. Text Billy at (314) 899-7503.' }); }
 });
+// Customers who bought before the Sales Log started (Unit Economics counts them as one extra purchase, so repeats aren't missed).
+app.get('/api/prior-customers', async (req, res) => { try { res.json({ ok: true, list: await kget('bcd:priorCust', []) }); } catch (e) { res.status(500).json({ error: e.message }); } });
+app.post('/api/prior-customers', async (req, res) => {
+  try { const b = req.body || {}, phone = String(b.phone || '').replace(/\D/g, '').slice(-10); if (phone.length !== 10) return res.status(400).json({ error: 'Need a 10-digit phone.' });
+    let list = await kget('bcd:priorCust', []); list = list.filter(x => x.phone !== phone); if (!b.remove) list.push({ phone, note: String(b.note || '').slice(0, 80), at: Date.now() });
+    await kset('bcd:priorCust', list); res.json({ ok: true, list });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
 // HQ: sign-ups per coming-soon model, newest first.
 app.get('/api/coming-soon', async (req, res) => {
   try { const list = await csGet(), n = csCounts(list);

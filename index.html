@@ -2907,11 +2907,13 @@ function render(){
   ({ fit: renderFit, cuts: renderCuts, sales: renderSales, goals: renderGoals, upsells: renderUpsells, sources: renderSources, showings: renderShowings, openhouse: renderOpenHouse, giveaways: renderGiveaways, ue: renderUE, meta: renderMeta, ads: renderAds, bstock: renderBstock, payroll: renderPayroll, cash: renderCash, hiring: renderHiring, sops: renderSops, ppl: renderPpl, offers: renderOffers, content: renderContent, thanks: renderThanks, drops: renderDrops, sched: renderSched, weekly: renderWeekly })[tab]();
 }
 // ---------- Unit Economics: profit per couch after variable costs, brand new vs B-Stock (Store Mode look) ----------
-let UE_RANGE = 'm';
+let UE_RANGE = 'm', UE_PRIOR = null;
+function uePrior(){ fetch('/api/prior-customers', { cache: 'no-store' }).then(r => r.json()).then(d => { UE_PRIOR = (d && d.list) || []; if (tab === 'ue') renderUE(); }).catch(() => { UE_PRIOR = []; }); }
 const ueGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
 const ueSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 function renderUE(){
   const box = $('ueBody'); if (!box || !RAW) return;
+  if (UE_PRIOR === null) { UE_PRIOR = []; uePrior(); }
   const t = day0(new Date());
   const from = UE_RANGE === 'm' ? new Date(t.getFullYear(), t.getMonth(), 1) : UE_RANGE === '90' ? addDays(t, -89) : new Date(2026, 9, 1);
   const inR = d => d && d >= from && d <= t, days = Math.round((t - from) / 864e5) + 1;
@@ -2947,7 +2949,8 @@ function renderUE(){
   const rowsC = RAW.sales.filter(x => (x.phone && x.phone.length === 10) || nm(x.name).split(' ').length >= 2);
   rowsC.forEach(x => { const ks = []; if (x.phone && x.phone.length === 10) ks.push('p' + x.phone); const n = nm(x.name); if (n.split(' ').length >= 2) ks.push('n' + n); ks.forEach(k => { if (!par[k]) par[k] = k; }); for (let i = 1; i < ks.length; i++) uni(ks[0], ks[i]); x._ck = ks[0]; });
   const cust = {}; rowsC.forEach(x => { const k = find(x._ck), c = cust[k] || (cust[k] = { dates: [], name: x.name }); c.dates.push(x.date); });
-  const cl = Object.values(cust).map(c => { const d = c.dates.slice().sort((a, b) => a - b); let occ = 0, last = null; d.forEach(x => { if (!last || (x - last) / 864e5 > 3) occ++; last = x; }); return { name: String(c.name).replace(/\(.*?\)/g, '').trim(), n: occ, first: d[0] }; });
+  const priorKeys = new Set(UE_PRIOR.map(x => find('p' + x.phone)));
+  const cl = Object.entries(cust).map(([k, c]) => { const d = c.dates.slice().sort((a, b) => a - b); let occ = 0, last = null; d.forEach(x => { if (!last || (x - last) / 864e5 > 3) occ++; last = x; }); const pr = priorKeys.has(k); return { name: String(c.name).replace(/\(.*?\)/g, '').trim(), n: occ + (pr ? 1 : 0), first: pr ? new Date(2000, 0, 1) : d[0] }; });
   const nCust = cl.length || 1, rep = cl.filter(c => c.n > 1), perCust = cl.reduce((a, c) => a + c.n, 0) / nCust;
   const newCust = cl.filter(c => inR(c.first)).length, cac = newCust ? ads / newCust : 0;
   const nU = g.bn.n + g.bs.n, blendEx = nU ? (((B ? (B.profit + B.ads) * g.bn.n : 0) + (L ? (L.profit + L.ads) * g.bs.n : 0)) / nU) : 0;
@@ -2958,11 +2961,15 @@ function renderUE(){
     + '<div class="ue-g">' + card('Brand new · per couch', B, g.bn.n, true, 'Brand New campaign · $' + bnBudget + '/day') + card('B-Stock · per couch', L, g.bs.n, false, 'rest of Meta spend') + '</div>'
     + '<div class="ue-c ue-big" style="margin-top:16px"><h3>Customer scores</h3><div class="ue-mini ue-dk"><div><b>' + money(ltv) + '</b><span>LTV · profit per customer</span></div><div><b>' + money(cac) + '</b><span>CAC · ad cost per new customer</span></div><div><b>' + (ltvRatio ? ltvRatio.toFixed(1) + ' : 1' : '–') + '</b><span>LTV : CAC (aim for 3 : 1+)</span></div></div>'
     + '<div class="ue-note" style="color:#cdbfb3">' + newCust + ' new customers this range · ' + rep.length + ' repeat customers all-time (' + (100 * rep.length / nCust).toFixed(1) + '%) · ' + perCust.toFixed(2) + ' purchases per customer. LTV = profit per couch before ads × purchases per customer. A customer is the same phone or same name in the Sales Log; rows within 3 days count as one purchase (add-ons, 2 couches, split payments).'
+    + '<br>Bought before the Sales Log started? Phone <input id="uePrPh" inputmode="tel" placeholder="6365551234" style="width:120px"> <button id="uePrAdd" style="border:0;border-radius:8px;padding:4px 10px;font:inherit;font-weight:700;cursor:pointer">Mark repeat</button>' + (UE_PRIOR.length ? ' · marked: ' + UE_PRIOR.map(x => x.phone.replace(/(\d{3})(\d{3})(\d{4})/, '($1) $2-$3') + ' <a href="#" data-ueprx="' + x.phone + '" style="color:#f0a493">x</a>').join(', ') : '')
     + (rep.length ? '<br>Repeat: ' + rep.sort((a, b) => b.n - a.n).slice(0, 8).map(c => esc(c.name) + ' (' + c.n + ')').join(', ') : '') + '</div></div>'
     + '<div class="ue-c" style="margin-top:16px"><h3>Break-even</h3><div class="ue-mini"><div><b>' + money(fixedMo) + '</b><span>fixed costs / month</span></div><div><b>' + be(L) + '</b><span>B-Stock sales to cover it</span></div><div><b>' + be(B) + '</b><span>brand-new sales to cover it</span></div></div>'
     + '<div class="ue-note">' + (ratio ? '1 brand-new sale = ' + ratio + ' B-Stock sales. ' : '') + 'Brand New ad budget $<input id="ueBud" type="number" value="' + bnBudget + '">/day since <input id="ueStart" type="date" value="' + (bnStart ? ymd(bnStart) : '') + '"> (match it to Meta). Fixed = rent, insurance, software and other non-sale costs.</div></div></div>';
 }
-document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ue]'); if (b) { UE_RANGE = b.dataset.ue; renderUE(); } });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ue]'); if (b) { UE_RANGE = b.dataset.ue; renderUE(); return; }
+  const post = body => fetch('/api/prior-customers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json()).then(d => { if (d.ok) { UE_PRIOR = d.list; renderUE(); } });
+  if (e.target.id === 'uePrAdd') { post({ phone: ($('uePrPh') || {}).value }); return; }
+  const x = e.target.closest && e.target.closest('[data-ueprx]'); if (x) { e.preventDefault(); post({ phone: x.dataset.ueprx, remove: true }); } });
 document.addEventListener('change', e => { if (e.target.id === 'ueBud') { ueSet('ueBnBudget', e.target.value); renderUE(); } if (e.target.id === 'ueStart') { ueSet('ueBnStart', e.target.value); renderUE(); } });
 (function () { const st = document.createElement('style'); st.textContent = ''
   + '#tab-ue .ue{background:#f5f0e9;border-radius:22px;padding:22px;color:#2b1d16;font-family:-apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif}'
