@@ -4075,10 +4075,17 @@ const CS_PRODUCTS = [
   { id: 'shay', name: 'Shay 5-Piece Sectional, Porcelain', brand: 'Franklin', price: 2686, eta: 'February', colors: ['Porcelain'], photos: ['shay-porcelain1.jpg'],
     blurb: 'A big, solidly built Franklin sectional with a chaise. Throw pillows included.',
     specs: [['Pieces', 'Chaise, 2 armless chairs, wedge and loveseat'], ['Fabric', 'Porcelain'], ['Throw pillows', 'Included']] },
+  { id: 'dakota', name: 'Dakota 3-Piece Sectional with Cuddler', brand: 'Behold', price: 1486, eta: 'January', colors: ['Dove', 'Navy'], photos: ['dakota-dove1.jpg', 'dakota-navy1.jpg'],
+    blurb: 'A big, comfy 3-piece sectional with a rounded cuddler end you can stretch out in. Seats 9. Reversible cushions and high-density foam. Made in the USA.',
+    specs: [['Seats', '9'], ['Pieces', 'Connecting sofa (89"), loveseat (59") and cuddler (41" x 64")'], ['Depth', '39"'], ['Cushions', 'Reversible seat and back, high-density foam'], ['Throw pillows', 'Included'], ['Colors', 'Dove or Navy'], ['Made in', 'USA']] },
+  { id: 'luella', name: 'Luella 3-Piece Sectional with Chaise, Mushroom', brand: 'Behold', price: 1686, eta: 'January', colors: ['Mushroom'], photos: ['luella-mushroom1.jpg'],
+    blurb: 'A huge, deep-seated sectional with a chaise on the end. Seats 9. Reversible cushions, high-density foam and throw pillows included.',
+    specs: [['Seats', '9'], ['Pieces', 'Loveseat (76"), connecting sofa (100") and chaise (41.5" x 69.5")'], ['Depth', '39" (chaise 69.5")'], ['Height', '38.5"'], ['Cushions', 'Reversible seat and back, high-density foam'], ['Throw pillows', 'Included'], ['Color', 'Mushroom']] },
   { id: 'bailey', name: 'Bailey Sectional with Chaise and Storage Ottoman', brand: 'Behold', price: 1486, eta: 'January', colors: ['Cream', 'Charcoal'], photos: ['bailey-cream1.jpg'],
     blurb: 'A roomy sectional with a chaise and a storage ottoman. Reversible seat and back cushions and high-density foam. Made in the USA.',
     specs: [['Seats', '6+'], ['Depth', '39"'], ['Height', '30"'], ['Pieces', 'Sofa with chaise, sofa, plus storage ottoman'], ['Ottoman', '41" x 29.5" x 19", lifts open for storage'], ['Cushions', 'Reversible seat and back'], ['Colors', 'Cream or Charcoal'], ['Made in', 'USA']] },
 ];
+const CS_SWATCH = { Mocha: '#7a5f4c', Sand: '#d8c8ad', Olive: '#7d7a55', Ivory: '#ece6da', Porcelain: '#e9e4da', Cream: '#efe6d2', Charcoal: '#47474a', Dove: '#e4e1da', Navy: '#2c3655', Mushroom: '#8a8580' };
 const CS_KEY = 'bcd:comingSoon';
 const csGet = () => kget(CS_KEY, []);
 const csCounts = list => Object.fromEntries(CS_PRODUCTS.map(p => [p.id, list.filter(x => x.item === p.id).length]));
@@ -4087,7 +4094,7 @@ app.get('/public/cs/:f', (req, res) => { const f = req.params.f; if (!CS_PRODUCT
 app.get('/public/coming-soon', async (req, res) => {
   dropCors(res);
   try { const n = csCounts(await csGet());
-    res.set('Cache-Control', 'no-store').json({ ok: true, products: CS_PRODUCTS.filter(p => p.photos.length).map(p => ({ ...p, photos: p.photos.map(f => PUBLIC_BASE + '/public/cs/' + f), count: n[p.id] || 0 })) });
+    res.set('Cache-Control', 'no-store').json({ ok: true, products: CS_PRODUCTS.filter(p => p.photos.length).map(p => ({ ...p, swatch: p.colors.map(c => CS_SWATCH[c] || '#999'), photos: p.photos.map(f => PUBLIC_BASE + '/public/cs/' + f), count: n[p.id] || 0 })) });
   } catch (e) { res.status(500).json({ error: 'unavailable' }); }
 });
 app.options('/public/coming-soon/dibs', (req, res) => { res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Access-Control-Allow-Headers', 'Content-Type'); res.sendStatus(204); });
