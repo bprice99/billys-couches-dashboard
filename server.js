@@ -1418,7 +1418,7 @@ async function txnSync(){
     const scopeOf = (item, t) => { const a = accts.find(x => x.item_id === item && x.mask && x.mask === t.account_mask); return a ? a.scope : ''; };
     const exp = await kget(KEYS.expenses, []), ppl = (await kget(TXN.ppl, [])) || [], inbox = (await kget(TXN.inbox, [])) || [];
     const have = new Set([...((await kget(TXN.ignored, [])) || []), ...exp.filter(x => x.auto).map(x => String(x.id).replace(/^tx_/, '')), ...ppl.map(x => x.id), ...inbox.map(x => x.id)]);
-    let added = 0, queued = 0, skipped = 0, errors = [];
+    let added = 0, queued = 0, skipped = 0, errors = []; const autoIgn = [];
     const allTx = (await kget(TXN.all, null)) || {};   // every posted transaction we got, so nothing can go missing
     const hasVenmo = items.some(x => /venmo/i.test(x.institution || ''));
     for (const it of items) {
@@ -1437,6 +1437,7 @@ async function txnSync(){
             const scope = scopeOf(it.item_id, t), key = vkey(t), rule = rules.vendors[key], amount = Math.round(t.amount * 100) / 100, review = x => { inbox.push({ ...base, scope: scope === 'ignore' ? '' : scope, suggest: '', ...x }); queued++; };
             const base = { id: t.transaction_id, date, name: (P2P.test((t.name || '') + ' ' + (t.merchant_name || '')) ? t.name : t.merchant_name) || t.name, raw: t.name, amount, key, item: it.item_id, mask: t.account_mask || '', institution: it.institution, pfc: ((t.personal_finance_category || {}).detailed || '') };
             if (rule === 'ignore') { skipped++; continue; }   // only vendors YOU said to ignore
+            if (isWeekPay(base)) { autoIgn.push(base.id); skipped++; continue; }   // weekly team pay: already on the Payroll tab
             if (scope === 'business' && date < BIZ_FROM) { skipped++; continue; }   // already tracked by hand
             if (note) { review({ note }); continue; }
             // Venmo linked too? The bank line is just Venmo pulling money; the real payment (with the name) comes from the Venmo account.
@@ -1461,6 +1462,8 @@ async function txnSync(){
         cursors[it.item_id] = cursor;
       } catch (e) { errors.push(`${it.institution}: ${e.message}`); }
     }
+    for (let i = inbox.length - 1; i >= 0; i--) if (isWeekPay(inbox[i])) { autoIgn.push(inbox[i].id); inbox.splice(i, 1); }
+    if (autoIgn.length) await kset(TXN.ignored, [...((await kget(TXN.ignored, [])) || []), ...autoIgn].slice(-3000));
     await kset(KEYS.expenses, exp); await kset(TXN.ppl, ppl.slice(-5000)); await kset(TXN.inbox, inbox.slice(-3000)); { const ks = Object.keys(allTx); if (ks.length > 6000) ks.sort((a, b) => allTx[a].date.localeCompare(allTx[b].date)).slice(0, ks.length - 6000).forEach(k => delete allTx[k]); } await kset(TXN.all, allTx); await kset(TXN.cursor, cursors); await kset(TXN.seen, [...seen].slice(-8000));
     meta.lastSync = new Date().toISOString(); meta.lastErrors = errors; await kset(TXN.meta, meta);
     return { added, queued, skipped, errors };
@@ -1472,6 +1475,8 @@ setInterval(() => txnSync().catch(e => console.log('Txn sync failed', e.message)
 async function txnMaybeSync(){ const m = (await kget(TXN.meta, null)) || {}; if (!m.lastSync || Date.now() - Date.parse(m.lastSync) > 30 * 60e3) txnSync().catch(() => {}); }
 // Best guess for anything in Review with no suggestion yet. Your own past choices come first, then patterns.
 const TEAM_RX = new RegExp(process.env.TEAM_NAMES || 'zach pierce|luke peters|finley lotzin|joey menendez|collin comer|kelly nelson|gunnarr|gunnar', 'i');
+// Venmo/Zelle to a team member with "Week of ..." in the note = weekly pay. The Payroll tab already counts it, so it never needs review.
+function isWeekPay(t) { const txt = `${t.name || ''} ${t.raw || ''}`; return (Number(t.amount) || 0) > 0 && TEAM_RX.test(txt) && /week\W*of/i.test(txt); }
 function txnGuess(t, H) {
   const txt = `${t.name || ''} ${t.raw || ''}`, low = txt.toLowerCase(), amt = Number(t.amount) || 0, inn = amt < 0, venmo = /venmo/i.test(t.institution || '');
   const G = (scope, cat, why) => ({ scope, cat: cat || '', why });
