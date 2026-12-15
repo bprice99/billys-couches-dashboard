@@ -3,7 +3,7 @@
   var root = document.getElementById('bc-hire'); if (!root || root.getAttribute('data-ok')) return; root.setAttribute('data-ok', '1');
   var B = (window.BC_HIRE_BASE || 'https://hq.billyscouches.com') + '/public/hire/';
   var APPLY = (window.BC_HIRE_BASE || 'https://hq.billyscouches.com') + '/apply';
-  var img = function (f) { return B + f + '.jpg'; };
+  var img = function (f) { return f.indexOf('dp:') === 0 ? B.replace('/hire/', '/dphoto/') + f.slice(3) + '.jpg' : B + f + '.jpg'; };
   var css = document.createElement('style');
   css.textContent = ''
     + '#bc-hire{--red:#a8463a;--red2:#8f3a30;--ink:#241a15;--mut:#6b6259;--cream:#f7f2ec;--line:#ece3d8;color:var(--ink);font-family:inherit;line-height:1.5;-webkit-font-smoothing:antialiased}'
@@ -74,7 +74,7 @@
       li: ['Steam and spot clean sectionals with pro equipment', 'Take the photos that go on our website', '$20 bonus every week you hit 4 deep cleans', 'No experience needed. We train you.'] },
     { r: 'Driver', t: '17 ft box truck', ph: 'driver', s: 'Drive the Billy\u2019s Couches truck and deliver couches to happy customers around St. Louis.',
       li: ['Drive our 17 ft box truck (regular license)', 'Load, deliver and set up couches in homes', 'Weekday afternoons and evenings', 'Customers often tip the crew'] },
-    { r: 'Forklift Operator', t: 'Truckload days', ph: 'warehouse', s: 'Unload truckloads of couches and keep the warehouse organized.',
+    { r: 'Forklift Operator', t: 'Truckload days', ph: 'dp:d7716911595caaa5', s: 'Unload truckloads of couches and keep the warehouse organized.',
       li: ['Unload full truckloads and pallets', 'Run the forklift safely and carefully', 'Stage couches for cleaning and the floor', 'Certification a plus, not required'] }
   ];
   var perks = [
@@ -108,10 +108,10 @@
 
     + '<section><div class="w"><div class="k">A day on the team</div><h2>What the work actually looks like.</h2><p class="lead">Real photos of our crew. No stock photos.</p>'
     + '<div class="day">'
-    + '<figure style="background-image:url(' + img('ramp') + ')"><figcaption>Loading the truck<small>Every couch wrapped, strapped and loaded with care</small></figcaption></figure>'
+    + '<figure style="background-image:url(' + img('dp:5ee2ace1d61f4f19') + ')"><figcaption>Truckload day<small>Unloading a fresh load of couches</small></figcaption></figure>'
     + '<figure style="background-image:url(' + img('clean') + ')"><figcaption>Deep cleaning<small>Making couches look brand new</small></figcaption></figure>'
     + '<figure style="background-image:url(' + img('porch') + ')"><figcaption>Delivery day<small>Into the customer\u2019s home</small></figcaption></figure>'
-    + '<figure style="background-image:url(' + img('deck') + ')"><figcaption>Set up right<small>Placed exactly where they want it</small></figcaption></figure>'
+    + '<figure style="background-image:url(' + img('dp:568ca3cc1c6de96f') + ')"><figcaption>Staged and ready<small>Pallets lined up for the floor</small></figcaption></figure>'
     + '<figure style="background-image:url(' + img('showroom') + ')"><figcaption>The showroom<small>126 E Orleans St, Pacific</small></figcaption></figure>'
     + '</div></div></section>'
 
