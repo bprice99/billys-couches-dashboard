@@ -1,6 +1,16 @@
 // Billy's Couches – "Just sold" pop-ups. Served from Billy's HQ; edit here, no Squarespace changes needed.
 // No sideways scrolling on any page (phones could drag the page left/right). 'clip' keeps sticky bars working.
 (function(){ var s = document.createElement('style'); s.id = 'bcNoSide'; s.textContent = 'html,body{overflow-x:hidden;overflow-x:clip}'; document.head.appendChild(s); })();
+// Hiring page: replace the Squarespace /hiring content with the HQ-built page (hire.js).
+(function(){
+  if (!/^\/hiring\/?$/.test(location.pathname) || document.getElementById('bc-hire')) return;
+  var hs = document.createElement('style'); hs.textContent = 'article .page-section,#sections>.page-section{display:none!important}'; document.head.appendChild(hs);
+  var go = function(){ var a = document.querySelector('#page article') || document.querySelector('main article') || document.querySelector('#sections') || document.querySelector('main');
+    if (!a) return setTimeout(go, 100);
+    var d = document.createElement('div'); d.id = 'bc-hire'; d.style.padding = '0 0 10px'; a.insertBefore(d, a.firstChild);
+    var sc = document.createElement('script'); sc.src = 'https://hq.billyscouches.com/public/hire.js'; document.head.appendChild(sc); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+})();
 (function(){
   if (document.getElementById('bc-sold')) return;
   var st = document.createElement('style'); st.textContent = "#bc-sold{box-sizing:border-box;position:fixed;left:16px;bottom:16px;z-index:9999;max-width:340px;width:calc(100% - 32px);\n    display:flex;gap:12px;align-items:center;background:#fff;color:#1A1716;border:2px solid #1A1716;border-radius:16px;\n    padding:12px 38px 12px 12px;box-shadow:0 12px 30px rgba(0,0,0,.18);font-family:inherit;line-height:1.3;\n    transform:translateY(140%);opacity:0;transition:transform .45s cubic-bezier(.2,.9,.3,1.2),opacity .3s,bottom .25s;pointer-events:none}\n  #bc-sold.on{transform:none;opacity:1;pointer-events:auto}\n  #bc-sold .ic{flex:none;width:56px;height:56px;overflow:hidden;border-radius:12px;background:#A5504A;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px}\n  #bc-sold .ic img{width:100%;height:100%;object-fit:cover;display:block}\n  #bc-sold .t1{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#A5504A}\n  #bc-sold .t2{font-size:15px;font-weight:700;margin:2px 0}\n  #bc-sold .t3{font-size:12.5px;color:#6B625C}\n  #bc-sold .t3 a{color:#A5504A;font-weight:700;text-decoration:underline}\n  #bc-sold .x{position:absolute;top:6px;right:8px;border:0;background:none;font-size:20px;line-height:1;color:#6B625C;cursor:pointer;padding:4px}\n  @media (max-width:640px){#bc-sold{left:10px;bottom:10px;width:calc(100% - 20px);max-width:none}}"; document.head.appendChild(st);
