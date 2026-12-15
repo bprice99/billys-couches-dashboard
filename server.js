@@ -4106,12 +4106,17 @@ const CS_SWATCH = { Mocha: '#7a5f4c', Sand: '#d8c8ad', Olive: '#7d7a55', Ivory: 
 const CS_KEY = 'bcd:comingSoon';
 const csGet = () => kget(CS_KEY, []);
 const csCounts = list => Object.fromEntries(CS_PRODUCTS.map(p => [p.id, list.filter(x => x.item === p.id).length]));
+// Coming-soon $100 reservations: Stripe link via the order proxy, confirmed on the way back (/coming-soon/done).
+const CS_DEPOSIT = 100, CSR_KEY = 'bcd:csRes';
+const csResGet = async () => (await kget(CSR_KEY, [])) || [];
+const csResCounts = list => Object.fromEntries(CS_PRODUCTS.map(p => [p.id, list.filter(x => x.item === p.id && x.status === 'paid').length]));
 app.get('/public/cs/:f', (req, res) => { const f = req.params.f; if (!CS_PRODUCTS.some(p => p.photos.includes(f))) return res.sendStatus(404);
   res.set('Cache-Control', 'public, max-age=86400').set('Access-Control-Allow-Origin', '*').sendFile(path.join(__dirname, 'cs', f)); });
 app.get('/public/coming-soon', async (req, res) => {
   dropCors(res);
   try { const n = csCounts(await csGet());
-    res.set('Cache-Control', 'no-store').json({ ok: true, products: CS_PRODUCTS.filter(p => p.photos.length).map(p => ({ ...p, swatch: p.colors.map(c => CS_SWATCH[c] || '#999'), photos: p.photos.map(f => PUBLIC_BASE + '/public/cs/' + f), count: n[p.id] || 0 })) });
+    const rv = csResCounts(await csResGet());
+    res.set('Cache-Control', 'no-store').json({ ok: true, deposit: CS_DEPOSIT, products: CS_PRODUCTS.filter(p => p.photos.length).map(p => ({ ...p, swatch: p.colors.map(c => CS_SWATCH[c] || '#999'), photos: p.photos.map(f => PUBLIC_BASE + '/public/cs/' + f), count: n[p.id] || 0, reserved: rv[p.id] || 0 })) });
   } catch (e) { res.status(500).json({ error: 'unavailable' }); }
 });
 app.options('/public/coming-soon/dibs', (req, res) => { res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Access-Control-Allow-Headers', 'Content-Type'); res.sendStatus(204); });
@@ -4135,6 +4140,50 @@ app.post('/public/coming-soon/dibs', express.text({ type: '*/*', limit: '4kb' })
     res.json({ ok: true, count: list.filter(x => x.item === p.id).length });
   } catch (e) { console.log('[coming-soon] dibs failed', e.message); res.status(500).json({ error: 'Something went wrong. Text Billy at (314) 899-7503.' }); }
 });
+app.options('/public/coming-soon/reserve', (req, res) => { res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Access-Control-Allow-Headers', 'Content-Type'); res.sendStatus(204); });
+app.post('/public/coming-soon/reserve', express.text({ type: '*/*', limit: '4kb' }), async (req, res) => {
+  dropCors(res);
+  try {
+    let b = req.body || {}; if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
+    const ip = clientIp(req), now = Date.now(), h = (csHits.get(ip) || []).filter(t => now - t < 3600e3);
+    if (h.length >= 10) return res.status(429).json({ error: 'Too many tries. Text Billy at (314) 899-7503.' }); h.push(now); csHits.set(ip, h);
+    const p = CS_PRODUCTS.find(x => x.id === b.item); if (!p) return res.status(400).json({ error: 'Pick a couch.' });
+    const name = String(b.name || '').trim().slice(0, 80), email = String(b.email || '').trim().toLowerCase().slice(0, 160), phone = String(b.phone || '').replace(/\D/g, '').replace(/^1(\d{10})$/, '$1');
+    const color = p.colors.includes(b.color) ? b.color : p.colors[0];
+    if (name.length < 2) return res.status(400).json({ error: 'Add your full name.' });
+    if (phone.length !== 10) return res.status(400).json({ error: 'Add a 10-digit phone number.' });
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ error: 'Add a valid email.' });
+    if (!b.agree) return res.status(400).json({ error: 'Tick the box to show you understand how the deposit works.' });
+    const rid = crypto.randomBytes(9).toString('hex');
+    const r = await fetch(SCHED_PROXY + '/create-stripe-link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ customerName: name,
+      orderType: `$${CS_DEPOSIT} deposit to reserve: ${p.name} (${color}), arriving ${p.eta}. $${(p.price - CS_DEPOSIT).toLocaleString()} due when it arrives. Refundable until it arrives.`, totalCents: CS_DEPOSIT * 100, totalDisplay: '$' + CS_DEPOSIT,
+      redirectUrl: `${PUBLIC_BASE}/coming-soon/done?csr=${rid}&sid={CHECKOUT_SESSION_ID}` }) });
+    const j = await r.json().catch(() => ({}));
+    if (!j.url) return res.status(502).json({ error: 'Payment link failed. Text Billy at (314) 899-7503.' });
+    const list = await csResGet(); list.push({ id: rid, item: p.id, color, name, phone, email, price: p.price, at: now, status: 'pending' }); await kset(CSR_KEY, list.slice(-600));
+    res.json({ ok: true, url: j.url });
+  } catch (e) { console.log('[coming-soon] reserve failed', e.message); res.status(500).json({ error: 'Something went wrong. Text Billy at (314) 899-7503.' }); }
+});
+// Stripe sends them back here: confirm the deposit with the proxy, mark it paid, text both sides.
+app.get('/coming-soon/done', async (req, res) => {
+  const page = (h, body) => res.type('html').send(`<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><title>Billy's Couches</title><body style="margin:0;background:#f7f2ec;font-family:Helvetica,Arial,sans-serif;color:#241a15"><div style="max-width:480px;margin:60px auto;background:#fff;border-radius:18px;padding:28px 24px;border:1px solid #ece3d8"><h1 style="font-size:26px;margin:0 0 10px">${h}</h1>${body}<a href="https://www.billyscouches.com/currentinventory#soon" style="display:block;text-align:center;background:#a8463a;color:#fff;text-decoration:none;font-weight:700;border-radius:999px;padding:14px;margin-top:22px">Back to Billy's Couches</a></div></body>`);
+  try {
+    const rid = String(req.query.csr || ''), sid = String(req.query.sid || ''), list = await csResGet(), r = list.find(x => x.id === rid);
+    if (!r) return page('Reservation not found', '<p>Text Billy at (314) 899-7503 and we will sort it out.</p>');
+    const p = CS_PRODUCTS.find(x => x.id === r.item) || { name: 'sectional', eta: 'soon' }, nm = p.name.split(' ')[0], first = r.name.split(/\s+/)[0];
+    const ok = () => page(`The ${nm} is reserved, ${first.replace(/[<>&]/g, '')}.`, `<p style="line-height:1.5;color:#6b6259">We got your $${CS_DEPOSIT} deposit. One ${nm} (${r.color}) from the ${p.eta} truck is yours. The $${CS_DEPOSIT} comes off your price, and it's fully refundable until it arrives. Billy will text you the day it lands.</p>`);
+    if (r.status === 'paid') return ok();
+    if (!/^cs_[A-Za-z0-9_]+$/.test(sid)) return page('Almost there', '<p>We could not find your payment. Text Billy at (314) 899-7503.</p>');
+    const v = await fetch(SCHED_PROXY + '/stripe-session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: sid }) }).then(x => x.json()).catch(() => ({}));
+    if (!v.paid || v.amount < CS_DEPOSIT * 100) return page('Almost there', "<p>We couldn't confirm your deposit yet. Refresh this page in a minute, or text Billy at (314) 899-7503.</p>");
+    if (list.some(x => x.sid === sid && x.id !== rid)) return ok();
+    r.status = 'paid'; r.sid = sid; r.paidAt = Date.now(); await kset(CSR_KEY, list);
+    const dl = await csGet(); if (!dl.some(x => x.item === r.item && x.phone === r.phone)) { dl.push({ item: r.item, name: r.name, phone: r.phone, color: r.color, at: Date.now(), dep: true }); await kset(CS_KEY, dl.slice(-2000)); }
+    sendText(r.phone, `Hey ${first}, this is Billy with Billy's Couches! Your ${p.name} (${r.color}) is reserved. $${CS_DEPOSIT} deposit received, and it comes off your price. It's fully refundable until it arrives. It's coming on our ${p.eta} truck, and I'll text you the day it lands.`).catch(() => {});
+    textAlert(`New coming-soon deposit: ${r.name} reserved the ${nm} (${r.color}), $${CS_DEPOSIT}. ${r.phone}`).catch(() => {});
+    ok();
+  } catch (e) { console.log('[coming-soon] done failed', e.message); page('Almost there', '<p>Something went wrong confirming your deposit. Text Billy at (314) 899-7503.</p>'); }
+});
 // Customers who bought before the Sales Log started (Unit Economics counts them as one extra purchase, so repeats aren't missed).
 app.get('/api/prior-customers', async (req, res) => { try { res.json({ ok: true, list: await kget('bcd:priorCust', []) }); } catch (e) { res.status(500).json({ error: e.message }); } });
 app.post('/api/prior-customers', async (req, res) => {
@@ -4146,7 +4195,8 @@ app.post('/api/prior-customers', async (req, res) => {
 // HQ: sign-ups per coming-soon model, newest first.
 app.get('/api/coming-soon', async (req, res) => {
   try { const list = await csGet(), n = csCounts(list);
-    res.json({ ok: true, products: CS_PRODUCTS.map(p => ({ id: p.id, name: p.name, price: p.price, eta: p.eta, live: !!p.photos.length, count: n[p.id] || 0,
+    const rl = await csResGet(), rv = csResCounts(rl);
+    res.json({ ok: true, deposits: rl.filter(x => x.status === 'paid').slice(-25).reverse(), products: CS_PRODUCTS.map(p => ({ id: p.id, name: p.name, price: p.price, eta: p.eta, live: !!p.photos.length, count: n[p.id] || 0, reserved: rv[p.id] || 0,
       colors: Object.fromEntries(p.colors.map(c => [c, list.filter(x => x.item === p.id && x.color === c).length])) })), recent: list.slice(-25).reverse() });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });

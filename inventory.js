@@ -269,7 +269,7 @@
     + '.bci-seg button small{display:block;font-size:11.5px;font-weight:600;opacity:.75;margin-top:2px}'
     + '.bci-seg button.on{background:#1f1a17;color:#fff;box-shadow:0 4px 12px rgba(31,26,23,.25)}'
     + '.bci-seg button{position:relative}.bci-seg .bci-nw{position:absolute;top:-9px;right:6px;background:#2e7d4f;color:#fff;font-size:10px;font-weight:800;letter-spacing:.06em;padding:3px 8px;border-radius:999px;box-shadow:0 2px 6px rgba(46,125,79,.35);animation:bciPl 1.8s infinite}@keyframes bciPl{70%{box-shadow:0 0 0 7px rgba(46,125,79,0)}100%{box-shadow:0 0 0 0 rgba(46,125,79,0)}}'
-    + '@media(max-width:600px){.bci-seg button{padding:10px 20px;font-size:15px}}'
+    + '@media(max-width:600px){.bci-seg button{padding:9px 12px;font-size:14px}.bci-seg button small{font-size:10px}.bci-seg .bci-nw{right:2px;font-size:9px;padding:2px 6px}}'
     + '.bci-pane{animation:bciIn .18s ease-out}@keyframes bciIn{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion:reduce){.bci-pane{animation:none}}'
     + '#bc-new iframe{display:block;width:100%;border:0;min-height:900px}'
     + '#bc-new{--red:#a74d4a;--ink:#1f1a17;--mut:#6b5d54;--cream:#efe9e2;--line:#e7ded4;color:var(--ink);max-width:1180px;margin:0 auto;padding:0 0 40px}#bc-new *{box-sizing:border-box}'
@@ -284,10 +284,14 @@
     + '.bci-csf input,.bci-csf select{display:block;width:100%;box-sizing:border-box;border:1px solid #ddd2c6;border-radius:9px;padding:12px;font:inherit;font-size:16px;margin:0 0 9px;background:#fff;color:var(--ink)}'
     + '.bci-csf button{width:100%;border:0;cursor:pointer;background:var(--red);color:#fff;font:inherit;font-weight:700;font-size:16px;border-radius:300px;min-height:54px}.bci-csf button[disabled]{opacity:.6}'
     + '.bci-csf .msg{font-size:13.5px;margin-top:8px;color:var(--red)}.bci-csok{font-size:15px;line-height:1.5}.bci-csok b{display:block;font-size:19px;margin-bottom:4px}'
+    + '.bci-csi{text-align:center;margin:0 0 20px}.bci-csi h2{font-size:26px;margin:0 0 6px}.bci-csi p{margin:0;color:var(--mut);font-size:15px}.bci-how{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0 6px}.bci-how div{background:#f7f2ec;border:1px solid #ece3d8;border-radius:12px;padding:10px 14px;font-size:13px;color:var(--mut);max-width:310px;text-align:left}.bci-how b{color:var(--ink);display:block;font-size:14px;margin-bottom:2px}'
+    + '.bci-cbt{display:grid;gap:7px;margin-top:10px}.bci-cbt button{border-radius:999px;padding:11px 8px;font:inherit;font-weight:800;font-size:14px;cursor:pointer}.bci-cbt .r{background:var(--red);color:#fff;border:0}.bci-cbt .d{background:#fff;color:var(--ink);border:1.5px solid var(--ink)}.bci-wait{font-size:12.5px;color:var(--red);font-weight:700;margin-top:4px}'
+    + '.bci-ctg{display:flex;background:#efe9e2;border-radius:999px;padding:4px;margin:0 0 12px}.bci-ctg button{flex:1;border:0;background:none;border-radius:999px;padding:9px 6px;font:inherit;font-weight:700;font-size:14px;color:var(--mut);cursor:pointer}.bci-ctg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.1)}'
+    + '.bci-csf label.ag{display:flex;gap:9px;align-items:flex-start;font-size:13px;color:var(--mut);line-height:1.4;margin:4px 0 12px;cursor:pointer}.bci-csf label.ag input{display:inline-block;width:18px;height:18px;margin:2px 0 0;padding:0;flex:none}.bci-csf .fine{font-size:12px;color:var(--mut);text-align:center;margin-top:8px}'
     + '.bci-bnback{border:0;background:none;font:inherit;font-weight:700;font-size:15px;color:var(--ink);cursor:pointer;padding:6px 0 14px}';
   document.head.appendChild(segCss);
   var seg = document.createElement('div'); seg.className = 'bci-seg';
-  seg.innerHTML = '<div role="tablist"><button type="button" role="tab" data-t="used" class="on">Like New<small>Up to 50% off retail</small></button><button type="button" role="tab" data-t="new"><span class="bci-nw">JUST LANDED</span>Brand New<small>In stock + coming soon</small></button></div>';
+  seg.innerHTML = '<div role="tablist"><button type="button" role="tab" data-t="used" class="on">Like New<small>Up to 50% off retail</small></button><button type="button" role="tab" data-t="new"><span class="bci-nw">JUST LANDED</span>Brand New<small>In stock in Pacific</small></button><button type="button" role="tab" data-t="cs">Coming Soon<small>Reserve or first dibs</small></button></div>';
   root.parentNode.insertBefore(seg, root);
   var nw = document.createElement('div'); nw.id = 'bc-new'; nw.style.display = 'none';
   root.parentNode.insertBefore(nw, root.nextSibling);
@@ -296,7 +300,7 @@
   function jump(y) { y = Math.max(0, y); try { window.scrollTo({ top: y, behavior: 'instant' }); } catch (e) { window.scrollTo(0, y); } }
   // Brand New: the same grid as Like New. In-stock sectionals open the full brand-new page (photos, ottoman, reserve/buy);
   // coming-soon models open a pop-up with a "Text me when it arrives" form, and sign-ups count per model in HQ.
-  var HQ = 'https://hq.billyscouches.com', BNL = null, CSL = [];
+  var HQ = 'https://hq.billyscouches.com', BNL = null, CSL = [], MODE = 'new', CSDEP = 100;
   var nwg = document.createElement('div'); nw.appendChild(nwg);
   var nwf = document.createElement('div'); nwf.style.display = 'none'; nwf.innerHTML = '<button type="button" class="bci-bnback">&larr; All brand-new sectionals</button>'; nw.appendChild(nwf);
   function bnGal(photos, title, tag) {
@@ -316,19 +320,20 @@
         + '<h2 class="bci-ct">' + esc(p.name) + '</h2><div class="bci-cp">' + money(p.price) + '</div><div class="bci-csub">Brand new &middot; in our showroom</div></article>'; }).join('');
     var soon = cs.map(function (p) {
       return '<article class="bci-item bci-card" data-cs="' + esc(p.id) + '" data-c="' + esc(p.colors[0] || '') + '">' + bnGal(csPh(p, p.colors[0]), p.name, '<span class="bci-ntag cs">COMING SOON &middot; ' + esc(String(p.eta || '').slice(0, 3).toUpperCase()) + '</span>')
-        + '<h2 class="bci-ct">' + esc(p.name) + '</h2><div class="bci-cp">' + money(p.price) + '</div>' + csSw(p, p.colors[0]) + (p.count >= 3 ? '<div class="bci-csub">' + p.count + ' on the list</div>' : '') + '</article>'; }).join('');
-    var n = bn.length + cs.length;
-    nwg.innerHTML = '<div class="bci-top"><span><b>' + n + '</b> brand-new sectionals</span><span>Sales tax applicable.</span></div>'
-      + (bn.length && cs.length ? '<div class="bci-chips"><button type="button" data-k="all" class="on">All<i>' + n + '</i></button><button type="button" data-k="in">In stock<i>' + bn.length + '</i></button><button type="button" data-k="cs">Coming soon<i>' + cs.length + '</i></button></div>' : '')
-      + (bn.length ? '<div class="bci-bns" data-s="in"><div class="bci-bnh">In stock &middot; come sit on it</div><div class="bci-grid">' + inS + '</div></div>' : '')
-      + (cs.length ? '<div class="bci-bns" data-s="cs"><div class="bci-bnh">Coming soon &middot; get first dibs</div><div class="bci-grid">' + soon + '</div></div>' : '');
+        + '<h2 class="bci-ct">' + esc(p.name) + '</h2><div class="bci-cp">' + money(p.price) + '</div>' + csSw(p, p.colors[0]) + (p.count >= 3 ? '<div class="bci-wait">' + p.count + ' people waiting' + (p.reserved ? ' &middot; ' + p.reserved + ' reserved' : '') + '</div>' : '')
+        + '<div class="bci-cbt"><button type="button" class="r" data-act="res">Reserve for $' + CSDEP + '</button><button type="button" class="d" data-act="dib">Get first dibs</button></div></article>'; }).join('');
+    if (MODE === 'cs') nwg.innerHTML = '<div class="bci-csi"><h2>Coming soon to the showroom</h2><p>Brand-new sectionals on our next truckloads. The most-wanted ones get ordered first.</p>'
+        + '<div class="bci-how"><div><b>Get first dibs, free</b>We text you the day it lands, before it&rsquo;s posted anywhere.</div><div><b>Reserve one, $' + CSDEP + '</b>Held for you off the first truck. Comes off your price, fully refundable until it arrives.</div></div></div>'
+        + (cs.length ? '<div class="bci-grid">' + soon + '</div>' : '<div class="bci-empty">New models are on the way. Check back soon.</div>');
+    else nwg.innerHTML = '<div class="bci-top"><span><b>' + bn.length + '</b> brand-new sectionals in stock</span><span>Sales tax applicable.</span></div>'
+        + (bn.length ? '<div class="bci-grid">' + inS + '</div>' : '<div class="bci-empty">Nothing in stock right now. See what&rsquo;s coming soon.</div>');
     Array.prototype.forEach.call(nwg.querySelectorAll('.bci-gal'), slider);
   }
   function loadNew() {
     if (BNL) return; BNL = []; nwg.innerHTML = '<div class="bci-empty">Loading couches&hellip;</div>';
     var j = function (u) { return fetch(u, { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return {}; }); };
     Promise.all([j(HQ + '/public/brand-new'), j(HQ + '/public/coming-soon')]).then(function (a) {
-      BNL = (a[0] && a[0].products) || []; CSL = (a[1] && a[1].products) || [];
+      BNL = (a[0] && a[0].products) || []; CSL = (a[1] && a[1].products) || []; if (a[1] && a[1].deposit) CSDEP = a[1].deposit;
       if (!BNL.length && !CSL.length) { BNL = null; nwg.innerHTML = '<div class="bci-empty">Couldn&rsquo;t load brand-new couches. Text Billy at (314) 899-7503.</div>'; return; }
       renderNew(BNL, CSL);
     });
@@ -341,7 +346,7 @@
   }
   nwf.querySelector('.bci-bnback').addEventListener('click', function () { nwf.style.display = 'none'; nwg.style.display = ''; var y = seg.getBoundingClientRect().top + window.pageYOffset - 110; if (window.pageYOffset > y) jump(y); });
   function fmtPhone(v) { var d = v.replace(/\D/g, '').replace(/^1/, '').slice(0, 10); return d.length > 6 ? '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6) : d.length > 3 ? '(' + d.slice(0, 3) + ') ' + d.slice(3) : d.length ? '(' + d : ''; }
-  function openCS(id, c) {
+  function openCS(id, c, act) {
     var p = CSL.filter(function (x) { return x.id === id; })[0]; if (!p) return; c = c || p.colors[0];
     var first = p.name.split(' ')[0], box = mod.querySelector('.bci-modc');
     mod.querySelector('.bci-modb').classList.remove('full');
@@ -350,24 +355,49 @@
       + '<h2 class="bci-title">' + esc(p.name) + '</h2><div class="bci-price">' + money(p.price) + '</div>' + csSw(p, c) + '<p class="bci-csb">Brand new. ' + esc(p.blurb) + '</p>'
       + '<div class="bci-accw"><div class="bci-cd"><div class="bci-cdh">Details</div>' + (p.stats && p.stats.length ? '<div class="bci-cdt">' + p.stats.map(function (t) { return '<div><b>' + esc(t[0]) + '</b><span>' + esc(t[1]) + '</span></div>'; }).join('') + '</div>' : '')
       + p.specs.filter(function (r) { return !/^(Seats|Overall width|Overall size|Depth|Height)$/.test(r[0]); }).map(function (r) { var col = /^Colou?rs?$/.test(r[0]); return '<div class="bci-cdr"><span>' + (col ? 'Color' : esc(r[0])) + '</span><span' + (col ? ' class="bci-ccol">' + csCol(p, c) : '>' + esc(r[1])) + '</span></div>'; }).join('') + '</div></div>'
-      + '</div><div class="bci-right"><form class="bci-csf" novalidate><h3>Get first dibs</h3><p>We&rsquo;ll text you the day the ' + esc(first) + ' lands, before it hits the website. No payment, no obligation.</p>'
+      + '</div><div class="bci-right"><div class="bci-ctg"><button type="button" data-m="res">Reserve, $' + CSDEP + '</button><button type="button" data-m="dib">First dibs, free</button></div>'
+      + '<form class="bci-csf" data-f="res" novalidate><h3>Reserve the ' + esc(first) + '</h3><p>$' + CSDEP + ' holds one for you off the ' + esc(p.eta) + ' truck. It comes off your total when you buy. Change your mind before it arrives? Full refund.</p>'
+      + '<input name="name" placeholder="Full name" autocomplete="name"><input name="phone" placeholder="Phone" inputmode="tel" autocomplete="tel"><input name="email" placeholder="Email (for your receipt)" inputmode="email" autocomplete="email">'
+      + (p.colors.length > 1 ? '<select name="color">' + p.colors.map(function (x) { return '<option' + (x === c ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' : '')
+      + '<label class="ag"><input type="checkbox" name="agree"><span>I understand I&rsquo;m paying a $' + CSDEP + ' deposit to hold one ' + esc(first) + '. The rest (' + money(p.price - CSDEP) + ' plus sales tax, and delivery if I want it) is due when it arrives. Refundable until it arrives.</span></label>'
+      + '<button type="submit">Pay $' + CSDEP + ' deposit</button><div class="fine">Secure checkout by Stripe</div><div class="msg"></div></form>'
+      + '<form class="bci-csf" data-f="dib" novalidate><h3>Get first dibs</h3><p>We&rsquo;ll text you the day the ' + esc(first) + ' lands, before it hits the website. No payment, no obligation.</p>'
       + '<input name="name" placeholder="Name" autocomplete="name"><input name="phone" placeholder="Phone" inputmode="tel" autocomplete="tel">'
       + (p.colors.length > 1 ? '<select name="color"><option value="">Color (optional)</option>' + p.colors.map(function (x) { return '<option' + (x === c ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' : '')
       + '<button type="submit">Text me when it arrives</button><div class="msg"></div></form></div></div></article>';
     Array.prototype.forEach.call(box.querySelectorAll('.bci-gal'), slider);
-    box.onclick = function (e) { var b = e.target.closest && e.target.closest('.bci-csw button'); if (b) csPick(box.querySelector('.bci-item'), p, b.getAttribute('data-sw')); };
-    var f = box.querySelector('.bci-csf');
-    if (f.color) f.color.addEventListener('change', function () { if (f.color.value) csPick(box.querySelector('.bci-item'), p, f.color.value); });
-    f.phone.addEventListener('input', function () { f.phone.value = fmtPhone(f.phone.value); });
-    f.addEventListener('submit', function (e) {
-      e.preventDefault(); var m = f.querySelector('.msg'), bt = f.querySelector('button'); m.textContent = '';
-      if (f.name.value.trim().length < 2) { m.textContent = 'Add your name.'; return; }
-      if (f.phone.value.replace(/\D/g, '').length !== 10) { m.textContent = 'Add a 10-digit phone number.'; return; }
+    function mode(m) { Array.prototype.forEach.call(box.querySelectorAll('.bci-ctg button'), function (b) { b.classList.toggle('on', b.getAttribute('data-m') === m); });
+      Array.prototype.forEach.call(box.querySelectorAll('form[data-f]'), function (f) { f.style.display = f.getAttribute('data-f') === m ? '' : 'none'; }); }
+    mode(act === 'dib' ? 'dib' : 'res');
+    box.onclick = function (e) { var t = e.target.closest && e.target.closest('.bci-ctg button'); if (t) { mode(t.getAttribute('data-m')); return; }
+      var b = e.target.closest && e.target.closest('.bci-csw button'); if (b) csPick(box.querySelector('.bci-item'), p, b.getAttribute('data-sw')); };
+    Array.prototype.forEach.call(box.querySelectorAll('form[data-f]'), function (f) {
+      if (f.color) f.color.addEventListener('change', function () { if (f.color.value) csPick(box.querySelector('.bci-item'), p, f.color.value); });
+      f.phone.addEventListener('input', function () { f.phone.value = fmtPhone(f.phone.value); });
+    });
+    var fr = box.querySelector('form[data-f="res"]'), fd = box.querySelector('form[data-f="dib"]');
+    fr.addEventListener('submit', function (e) {
+      e.preventDefault(); var m = fr.querySelector('.msg'), bt = fr.querySelector('button'); m.textContent = '';
+      if (fr.name.value.trim().length < 2) { m.textContent = 'Add your full name.'; return; }
+      if (fr.phone.value.replace(/\D/g, '').length !== 10) { m.textContent = 'Add a 10-digit phone number.'; return; }
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(fr.email.value.trim())) { m.textContent = 'Add a valid email.'; return; }
+      if (!fr.agree.checked) { m.textContent = 'Tick the box to show you understand how the deposit works.'; return; }
+      bt.disabled = true; bt.textContent = 'Opening checkout...';
+      fetch(HQ + '/public/coming-soon/reserve', { method: 'POST', body: JSON.stringify({ item: p.id, name: fr.name.value, phone: fr.phone.value, email: fr.email.value, color: fr.color ? fr.color.value : (box.querySelector('.bci-item').getAttribute('data-c') || ''), agree: true }) })
+        .then(function (r) { return r.json(); }).then(function (r) {
+          if (!r.ok || !r.url) { m.textContent = r.error || 'Something went wrong. Text Billy at (314) 899-7503.'; bt.disabled = false; bt.textContent = 'Pay $' + CSDEP + ' deposit'; return; }
+          try { window.top.location.href = r.url; } catch (x) { location.href = r.url; }
+        }).catch(function () { m.textContent = 'Something went wrong. Text Billy at (314) 899-7503.'; bt.disabled = false; bt.textContent = 'Pay $' + CSDEP + ' deposit'; });
+    });
+    fd.addEventListener('submit', function (e) {
+      e.preventDefault(); var m = fd.querySelector('.msg'), bt = fd.querySelector('button'); m.textContent = '';
+      if (fd.name.value.trim().length < 2) { m.textContent = 'Add your name.'; return; }
+      if (fd.phone.value.replace(/\D/g, '').length !== 10) { m.textContent = 'Add a 10-digit phone number.'; return; }
       bt.disabled = true; bt.textContent = 'Saving...';
-      fetch(HQ + '/public/coming-soon/dibs', { method: 'POST', body: JSON.stringify({ item: p.id, name: f.name.value, phone: f.phone.value, color: f.color ? f.color.value : '' }) })
+      fetch(HQ + '/public/coming-soon/dibs', { method: 'POST', body: JSON.stringify({ item: p.id, name: fd.name.value, phone: fd.phone.value, color: fd.color ? fd.color.value : '' }) })
         .then(function (r) { return r.json(); }).then(function (r) {
           if (!r.ok) { m.textContent = r.error || 'Something went wrong. Text Billy at (314) 899-7503.'; bt.disabled = false; bt.textContent = 'Text me when it arrives'; return; }
-          f.innerHTML = '<div class="bci-csok"><b>You&rsquo;re on the list.</b>We&rsquo;ll text you the day the ' + esc(first) + ' lands, before anyone else sees it.</div>';
+          fd.innerHTML = '<div class="bci-csok"><b>You&rsquo;re on the list.</b>We&rsquo;ll text you the day the ' + esc(first) + ' lands, before anyone else sees it.</div>';
         }).catch(function () { m.textContent = 'Something went wrong. Text Billy at (314) 899-7503.'; bt.disabled = false; bt.textContent = 'Text me when it arrives'; });
     });
     mod.classList.add('open'); mod.scrollTop = 0; document.documentElement.classList.add('bci-lock');
@@ -380,7 +410,8 @@
     var c = e.target.closest('.bci-card'); if (!c || !nwg.contains(c)) return;
     var sw = e.target.closest('.bci-csw button');
     if (sw && c.getAttribute('data-cs')) { var cp = CSL.filter(function (x) { return x.id === c.getAttribute('data-cs'); })[0]; if (cp) csPick(c, cp, sw.getAttribute('data-sw')); return; }
-    if (c.getAttribute('data-bn')) showFrame(c.getAttribute('data-bn')); else if (c.getAttribute('data-cs')) openCS(c.getAttribute('data-cs'), c.getAttribute('data-c'));
+    var ab = e.target.closest('[data-act]');
+    if (c.getAttribute('data-bn')) showFrame(c.getAttribute('data-bn')); else if (c.getAttribute('data-cs')) openCS(c.getAttribute('data-cs'), c.getAttribute('data-c'), ab ? ab.getAttribute('data-act') : 'dib');
   });
   function sendView() { if (!frame || !frame.contentWindow) return; var r = frame.getBoundingClientRect(); try { frame.contentWindow.postMessage({ bnView: { y: Math.max(0, -r.top), h: window.innerHeight } }, '*'); } catch (e) {} }
   window.addEventListener('message', function (e) {
@@ -391,16 +422,16 @@
   });
   var vq = 0; window.addEventListener('scroll', function () { if (vq || nw.style.display === 'none') return; vq = requestAnimationFrame(function () { vq = 0; sendView(); }); }, { passive: true });
   function show(tab) {
-    var isNew = tab === 'new'; if (isNew) loadNew();
+    var isNew = tab === 'new' || tab === 'cs'; if (isNew) { var ch = MODE !== tab; MODE = tab; if (BNL && BNL.length + CSL.length && ch) { nwf.style.display = 'none'; nwg.style.display = ''; renderNew(BNL, CSL); } loadNew(); }
     Array.prototype.forEach.call(seg.querySelectorAll('button'), function (b) { var on = b.getAttribute('data-t') === tab; b.className = on ? 'on' : ''; b.setAttribute('aria-selected', on ? 'true' : 'false'); });
     var a = isNew ? nw : root, b = isNew ? root : nw;
     b.style.display = 'none'; a.style.display = ''; a.classList.remove('bci-pane'); void a.offsetWidth; a.classList.add('bci-pane');
     var y = seg.getBoundingClientRect().top + window.pageYOffset - 110; if (window.pageYOffset > y) jump(y);
     if (isNew) sendView();
-    try { history.replaceState(null, '', location.pathname + location.search + (isNew ? '#new' : '')); } catch (e) {}
+    try { history.replaceState(null, '', location.pathname + location.search + (tab === 'new' ? '#new' : tab === 'cs' ? '#soon' : '')); } catch (e) {}
   }
   seg.addEventListener('click', function (e) { var b = e.target.closest('button[data-t]'); if (b) show(b.getAttribute('data-t')); });
-  if (location.hash === '#new') show('new');
+  if (location.hash === '#new') show('new'); else if (location.hash === '#soon') show('cs');
   // Preload Brand New once the page has settled, so the first tap is instant.
   if (document.readyState === 'complete') setTimeout(loadNew, 1200); else window.addEventListener('load', function () { setTimeout(loadNew, 1200); });
   fetch(FEED, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
