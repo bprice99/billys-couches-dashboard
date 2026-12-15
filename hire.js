@@ -81,7 +81,7 @@
     ['\ud83d\udcb5', 'Paid every Sunday', 'Hours run Monday to Sunday, and you get paid the same day the week ends.'],
     ['\ud83c\udfc6', 'Real bonuses', '$20 for every showing you host that ends in a sale. $20 extra any week you hit 4 deep cleans.'],
     ['\ud83d\udcc5', 'You pick your days', 'Block off the days you can\u2019t work. Great around school, sports or another job.'],
-    ['\ud83c\udf93', 'Learn how a business runs', 'Billy\u2019s Couches Academy: lessons on money, sales and business, written by Billy.'],
+    ['\ud83d\udee0\ufe0f', 'Learn every job', 'Cleaning, loading, delivering and the forklift. Everyone gets trained on everything.'],
     ['\ud83d\udcaa', 'Get stronger, not bored', 'You\u2019re moving, lifting and on the go. No sitting behind a register for 6 hours.'],
     ['\ud83d\udcc8', 'Room to grow', 'We\u2019re growing into a bigger store. People who step up get more hours and more responsibility.']
   ];
@@ -119,7 +119,7 @@
     + '<div class="w"><div class="perks">' + perks.map(function (p) { return '<div class="perk"><div class="ic">' + p[0] + '</div><h3>' + p[1] + '</h3><p>' + p[2] + '</p></div>'; }).join('') + '</div></div></section>'
 
     + '<section><div class="w"><div class="note"><div class="ph" style="background-image:url(' + img('billy') + ')"></div><div>'
-    + '<div class="k">A note from Billy</div><q>\u201cI don\u2019t care if you\u2019ve never moved a couch. I care if you show up, work hard and get the details right.\u201d</q>'
+    + '<div class="k">A note from Billy</div>'
     + '<p>Most of our team started with zero experience. I\u2019ll teach you how to clean, load, deliver and treat customers like a pro, and along the way you\u2019ll see how a real business runs.</p>'
     + '<p>We\u2019re growing fast, and I want people who want to grow with us.</p>'
     + '<div class="sig">Billy Price<small>Owner, Billy\u2019s Couches</small></div></div></div></div></section>'
