@@ -46,8 +46,15 @@
     + '@media (max-width:600px){.bci-ct{font-size:13px}.bci-cp{font-size:15px}.bci-cp s{font-size:12.5px;margin-left:4px}.bci-tag{font-size:10.5px;padding:4px 6px;left:6px;top:6px}}'
     + '.bci-mod{--red:#a74d4a;--ink:#1f1a17;--mut:#6b5d54;--cream:#efe9e2;--line:#e7ded4;position:fixed;inset:0;z-index:100000;background:rgba(20,15,12,.55);display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;color:var(--ink)}.bci-mod.open{display:block}'
     + '.bci-modb{position:relative;background:#fff;max-width:1000px;margin:40px auto;border-radius:16px;padding:52px 28px 32px}.bci-mod .bci-item{margin:0;padding:0;border:0}'
-    + '.bci-modx{position:absolute;top:12px;right:12px;z-index:5;width:38px;height:38px;border-radius:50%;border:0;background:#f1ebe4;color:var(--ink);font-size:24px;line-height:38px;cursor:pointer}'
-    + '@media (max-width:767px){.bci-modb{margin:0;border-radius:0;min-height:100%;padding:52px 0 28px}.bci-mod .bci-body{padding:0 16px}.bci-modx{position:fixed}}'
+    + '.bci-modx{position:absolute;top:12px;right:12px;z-index:7;width:44px;height:44px;border-radius:50%;border:0;background:rgba(36,26,21,.88);color:#fff;font-size:28px;line-height:44px;cursor:pointer;box-shadow:0 2px 12px rgba(0,0,0,.35)}'
+    + '.bci-cnt{position:absolute;right:12px;bottom:12px;z-index:3;background:rgba(36,26,21,.75);color:#fff;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px}'
+    + '.bci-fp{display:flex;align-items:baseline;flex-wrap:wrap;gap:10px;margin:0 0 4px}.bci-fp b{font-size:28px;font-weight:800}.bci-fp s{color:#9a8f86;font-size:17px}.bci-save{background:#e8f4ec;color:#2e7d4f;font-weight:800;font-size:12.5px;padding:4px 10px;border-radius:999px}'
+    + '.bci-fch{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}.bci-fch>*{background:#f4efe8!important;border:0;border-radius:999px;padding:8px 13px!important;margin:0!important;font:inherit;font-size:13px!important;font-weight:600;color:#241a15!important;display:inline-flex;align-items:center;gap:6px;cursor:default;line-height:1.2}.bci-fch .bci-sw,.bci-fch .bci-q2{cursor:pointer}.bci-fch .bci-del:not([style*=flex]){display:none!important}'
+    + '.bci-bar{display:none}'
+    + '@media (max-width:767px){.bci-modb{margin:0;border-radius:0;min-height:100%;padding:52px 0 28px}.bci-mod .bci-body{padding:0 16px}.bci-modx{position:fixed}'
+    + '.bci-modb.full{padding:0 0 110px}.bci-full .bci-right .bci-buy,.bci-full .bci-right .bci-show{display:none}'
+    + '.bci-mod.open .bci-modb.full .bci-bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:6;gap:10px;background:#fff;border-top:1px solid #eee;padding:12px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(0,0,0,.08)}'
+    + '.bci-bar a{flex:1;display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:999px;font-weight:800;font-size:15px;text-decoration:none!important}.bci-bar .b1{background:#a74d4a;color:#fff!important}.bci-bar .b2{border:1.5px solid #a74d4a;color:#a74d4a!important}}'
     + 'html.bci-lock,html.bci-lock body{overflow:hidden}'
     + '.bci-item:last-child{border-bottom:0}'
     + '.bci-gal{position:relative;max-width:820px;margin:0 auto 28px;aspect-ratio:4/3;background:#f4efe9;border-radius:6px;overflow:hidden;touch-action:pan-y}'
@@ -188,6 +195,34 @@
       + '</div></div></article>';
   }
 
+  // Product pop-up: photo, price with savings, quick-fact chips, a cream Details card, ways to pay, and (on phones) Buy / See it buttons pinned to the bottom.
+  function dimTiles(dim) { var m = String(dim || '').match(/(\d+(?:\.\d+)?)\s*(?:in\.?|")?\s*[x\u00d7]\s*(\d+(?:\.\d+)?)\s*(?:in\.?|")?\s*[x\u00d7]\s*(\d+(?:\.\d+)?)/i);
+    if (!m) return ''; var v = [+m[1], +m[2], +m[3]].sort(function (a, b) { return b - a; }), f = function (x) { return Math.round(x) + '&quot;'; };
+    return '<div class="bci-cdt"><div><b>' + f(v[0]) + '</b><span>wide</span></div><div><b>' + f(v[1]) + '</b><span>deep</span></div><div><b>' + f(v[2]) + '</b><span>tall</span></div></div>'; }
+  function full(c, fee) {
+    var base = item(c, fee), g0 = base.indexOf('<div class="bci-gal"'), g1 = base.indexOf('<div class="bci-body">'), r0 = base.indexOf('<div class="bci-right">');
+    var gal = g0 > -1 && g1 > g0 ? base.slice(g0, g1) : '', n = (c.photos || []).length;
+    if (gal && n > 1) gal = gal.replace('<div class="bci-track">', '<span class="bci-cnt">1 / ' + n + '</span><div class="bci-track">');
+    var right = base.slice(r0, base.lastIndexOf('</div></div></article>') + 6);
+    var buy = ORDER_URL + '?couch=' + encodeURIComponent(c.title), g = GRADE[c.grade], was = c.was || (c.retail > c.price ? c.retail : 0);
+    var flaws = (c.imperfections || []).filter(function (x) { return x && !/^none$/i.test(x); });
+    var rows = [];
+    if (g) rows.push(['Condition', 'Grade ' + esc(c.grade) + ' &middot; ' + esc(g[0]) + ' <button type="button" class="bci-q">what&rsquo;s this?</button>']);
+    rows.push(['Flaws', flaws.length ? flaws.map(esc).join('<br>') : 'None noted']);
+    if ((c.details || []).length) rows.push(['Features', c.details.map(esc).join('<br>')]);
+    rows.push(['Size', (esc(c.dimensions) || 'Ask Billy for exact measurements') + '<br><a href="' + FIT_URL + '?couch=' + encodeURIComponent(c.id) + '">Will it fit your room? &rarr;</a>']);
+    rows.push(['Delivery', '$' + fee + ' within 50 miles of Pacific, MO. Further out? <a href="/contact">Ask Billy</a>']);
+    return '<article class="bci-item bci-full" data-cid="' + esc(c.id) + '">' + gal + '<div class="bci-body"><div class="bci-left">'
+      + (c.stored ? '<span class="bci-pill st"><i></i>In our back warehouse &middot; online purchase only</span><div class="bci-whn">We&rsquo;re still processing this one, so it isn&rsquo;t available to see in person yet. Online purchase only for now.</div>' : '<span class="bci-pill"><i></i>In our showroom &middot; come sit on it</span>')
+      + '<h2 class="bci-title">' + esc(c.title) + '</h2>'
+      + '<div class="bci-fp"><b>' + money(c.price) + '</b>' + (was > c.price ? '<s>' + money(was) + '</s><span class="bci-save">Save ' + money(was - c.price) + '</span>' : '') + '</div>'
+      + (c.was ? '<div class="bci-bf"><span class="off">$' + c.saleOff + ' OFF</span><span class="nm">' + esc(c.saleName || 'SALE') + '<small>Ends in <span class="cd" data-end="' + esc(c.saleEnds || '') + '"></span></small></span></div>' : '')
+      + '<div class="bci-fch">' + (g ? '<span>Grade ' + esc(c.grade) + ' &middot; ' + esc(g[0]) + '</span>' : '') + '<span class="bci-del"></span><button type="button" class="bci-sw">&#128260; 7-day swap</button></div>'
+      + '<div class="bci-cd"><div class="bci-cdh">Details</div>' + dimTiles(c.dimensions) + rows.map(function (r) { return '<div class="bci-cdr"><span>' + r[0] + '</span><span>' + r[1] + '</span></div>'; }).join('') + '</div>'
+      + '</div>' + right + '</div>'
+      + '<div class="bci-bar">' + (c.stored ? '' : '<a class="b2" href="' + SHOWING_URL + '">See it in person</a>') + '<a class="b1" href="' + esc(buy) + '">Buy now</a></div></article>';
+  }
+
   function card(c, fee) {
     var full = item(c, fee), g0 = full.indexOf('<div class="bci-gal"'), g1 = full.indexOf('<div class="bci-body">');
     var gal = g0 > -1 && g1 > g0 ? full.slice(g0, g1) : '';
@@ -202,7 +237,7 @@
   var LIST = [], DFEE = 150, DEL = '';
   function openCouch(id) {
     var c = LIST.filter(function (x) { return String(x.id) === String(id); })[0]; if (!c) return;
-    var box = mod.querySelector('.bci-modc'); box.innerHTML = item(c, DFEE).replace(' id="couch-', ' data-cid="');
+    var box = mod.querySelector('.bci-modc'); box.innerHTML = full(c, DFEE); mod.querySelector('.bci-modb').classList.add('full');
     Array.prototype.forEach.call(box.querySelectorAll('.bci-gal'), slider); tick();
     if (DEL) Array.prototype.forEach.call(box.querySelectorAll('.bci-del'), function (el) { el.innerHTML = DEL; el.style.display = 'flex'; });
     mod.classList.add('open'); mod.scrollTop = 0; document.documentElement.classList.add('bci-lock');
@@ -216,7 +251,7 @@
   function slider(gal) {
     var n = +gal.getAttribute('data-n'); if (n < 2) return;
     var tr = gal.querySelector('.bci-track'), dots = gal.querySelectorAll('.bci-dots i'), i = 0, x0 = null;
-    function go(k) { i = (k + n) % n; tr.style.transform = 'translateX(' + (-100 * i) + '%)'; for (var d = 0; d < dots.length; d++) dots[d].className = d === i ? 'on' : ''; }
+    function go(k) { i = (k + n) % n; tr.style.transform = 'translateX(' + (-100 * i) + '%)'; for (var d = 0; d < dots.length; d++) dots[d].className = d === i ? 'on' : ''; var cn = gal.querySelector('.bci-cnt'); if (cn) cn.textContent = (i + 1) + ' / ' + n; }
     gal.querySelector('.l').onclick = function () { go(i - 1); };
     gal.querySelector('.r').onclick = function () { go(i + 1); };
     gal.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
@@ -239,9 +274,9 @@
     + '#bc-new{--red:#a74d4a;--ink:#1f1a17;--mut:#6b5d54;--cream:#efe9e2;--line:#e7ded4;color:var(--ink);max-width:1180px;margin:0 auto;padding:0 0 40px}#bc-new *{box-sizing:border-box}'
     + '.bci-bnh{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--red);font-weight:800;margin:6px 0 14px}.bci-bns+.bci-bns{margin-top:36px}'
     + '.bci-csw{display:flex;align-items:center;gap:7px;margin:6px 0 2px}.bci-csw button{width:20px;height:20px;border-radius:50%;border:1px solid rgba(0,0,0,.18);padding:0;cursor:pointer;box-shadow:0 0 0 2px #fff inset}.bci-csw button.on{outline:2px solid #241a15;outline-offset:2px}.bci-csw span{font-size:12.5px;color:#6b6259;margin-left:3px}'
-    + '.bci-cd{background:#241a15;color:#f6efe7;border-radius:16px;padding:16px;margin-top:18px;max-width:460px}.bci-cdh{font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:#d9b27c;font-weight:700;margin-bottom:12px}'
-    + '.bci-cdt{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:6px;margin-bottom:6px}.bci-cdt div{background:#33271f;border-radius:10px;padding:10px 4px;text-align:center}.bci-cdt b{display:block;font-size:19px;font-weight:800;color:#f6efe7}.bci-cdt span{font-size:11px;color:#cdbfb3}'
-    + '.bci-cdr{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid #3d3128;font-size:14px;line-height:1.45}.bci-cdr span:first-child{color:#cdbfb3;flex:none}.bci-cdr span:last-child{text-align:right}.bci-cdr i{font-style:normal;color:#a8998c}'
+    + '.bci-cd{background:#f7f2ec;color:#241a15;border:1px solid #ece3d8;border-radius:16px;padding:16px;margin-top:18px;max-width:460px}.bci-cdh{font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:#a8463a;font-weight:700;margin-bottom:12px}'
+    + '.bci-cdt{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:6px;margin-bottom:6px}.bci-cdt div{background:#fff;border:1px solid #ece3d8;border-radius:10px;padding:10px 4px;text-align:center}.bci-cdt b{display:block;font-size:19px;font-weight:800;color:#241a15}.bci-cdt span{font-size:11px;color:#8a7d70}'
+    + '.bci-cdr{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid #e6ddd2;font-size:14px;line-height:1.45}.bci-cdr span:first-child{color:#8a7d70;flex:none}.bci-cdr span:last-child{text-align:right}.bci-cdr i{font-style:normal;color:#9a8f86}.bci-cdr a{color:#a8463a}'
     + '.bci-ntag{position:absolute;left:6px;bottom:6px;z-index:2;color:#fff;font-weight:800;font-size:10.5px;letter-spacing:.03em;border-radius:6px;padding:4px 7px}.bci-ntag.in{background:#2e7d4f}.bci-ntag.cs{background:#1f1a17}.bci-ntag.out{background:#8a7f78}'
     + '.bci-csub{font-size:12.5px;color:var(--mut);margin-top:3px}.bci-pill.cs i{background:#f2c230}.bci-csb{color:var(--mut);font-size:15px;line-height:1.5;margin:6px 0 14px}'
     + '.bci-csf{background:#faf6f0;border:1px solid var(--line);border-radius:14px;padding:18px}.bci-csf h3{margin:0 0 4px;font-size:19px}.bci-csf p{margin:0 0 12px;color:var(--mut);font-size:13.5px;line-height:1.45}'
@@ -308,6 +343,7 @@
   function openCS(id, c) {
     var p = CSL.filter(function (x) { return x.id === id; })[0]; if (!p) return; c = c || p.colors[0];
     var first = p.name.split(' ')[0], box = mod.querySelector('.bci-modc');
+    mod.querySelector('.bci-modb').classList.remove('full');
     box.innerHTML = '<article class="bci-item" data-c="' + esc(c) + '">' + bnGal(csPh(p, c), p.name, '')
       + '<div class="bci-body"><div class="bci-left"><span class="bci-pill cs"><i></i>Coming soon &middot; arriving ' + esc(p.eta) + '</span>'
       + '<h2 class="bci-title">' + esc(p.name) + '</h2><div class="bci-price">' + money(p.price) + '</div>' + csSw(p, c) + '<p class="bci-csb">Brand new. ' + esc(p.blurb) + '</p>'
