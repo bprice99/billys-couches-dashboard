@@ -4098,8 +4098,11 @@ const CS_PRODUCTS = [
   { id: 'dahlia', stats: [['39.75"', 'deep'], ['70"', 'chaise'], ['38.5"', 'tall']],  name: 'Dahlia 3-Piece Sectional with Chaise, Pebble', brand: 'Behold', price: 1686, eta: 'January', colors: ['Pebble'], photos: ['dahlia-pebble1.jpg'],
     blurb: 'A big, deep-seated 3-piece sectional with a chaise on the end. Plush cushions, accent pillows included and a light pebble color that goes with everything.',
     specs: [['Pieces', 'Loveseat (76"), connecting sofa (100.5") and chaise (40" x 70")'], ['Depth', '39.75" (chaise 70")'], ['Height', '38.5"'], ['Cushions', 'Reversible seat and back, high-density foam'], ['Throw pillows', 'Included'], ['Color', 'Pebble']] },
+  { id: 'willet', stats: [['120"', 'wide'], ['65"', 'chaise'], ['41"', 'tall']],  name: 'Willet U-Shape Sectional with Storage Ottoman, Stone', brand: 'Behold', price: 1686, eta: 'January', colors: ['Stone'], photos: ['willet-stone1.jpg'],
+    blurb: 'A big U-shaped sectional in a soft cream chenille. Push the storage ottoman in to make a giant lounge spot. Reversible cushions, machine-washable seat covers and throw pillows included.',
+    specs: [['Overall size', 'About 120" wide x 96" deep with the ottoman'], ['Pieces', 'Connecting sofa (96"), sofa with chaise (82" x 65") and storage ottoman (33" x 34.5")'], ['Depth', '40" (chaise 65")'], ['Height', '41"'], ['Cushions', 'Reversible top and bottom, machine-washable seat covers'], ['Throw pillows', 'Included'], ['Color', 'Stone (light cream)']] },
 ];
-const CS_SWATCH = { Mocha: '#7a5f4c', Sand: '#d8c8ad', Olive: '#7d7a55', Ivory: '#ece6da', Porcelain: '#e9e4da', Cream: '#efe6d2', Charcoal: '#47474a', Dove: '#e4e1da', Navy: '#2c3655', Mushroom: '#8a8580', Gray: '#9a9ca0', Pebble: '#d9d2c5' };
+const CS_SWATCH = { Mocha: '#7a5f4c', Sand: '#d8c8ad', Olive: '#7d7a55', Ivory: '#ece6da', Porcelain: '#e9e4da', Cream: '#efe6d2', Charcoal: '#47474a', Dove: '#e4e1da', Navy: '#2c3655', Mushroom: '#8a8580', Gray: '#9a9ca0', Pebble: '#d9d2c5', Stone: '#e3ded4' };
 const CS_KEY = 'bcd:comingSoon';
 const csGet = () => kget(CS_KEY, []);
 const csCounts = list => Object.fromEntries(CS_PRODUCTS.map(p => [p.id, list.filter(x => x.item === p.id).length]));
