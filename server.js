@@ -4052,7 +4052,7 @@ const BN_LAUNCH = Date.parse(process.env.BN_LAUNCH || '2026-12-04T06:00:00Z'); /
 const BN_DEPOSIT = 100;
 const BN_PRODUCTS = [
   { id: 'harmont', name: 'Hazel 5-Piece Sectional', brand: "Billy's Couches", color: 'Camel', tagline: 'Pillows included · deepest seats · plush reversible cushions', price: 2386, launch: 2186, ottoman: 286, units: 4,
-    photos: ['h6', 'h9', 'h7', 'h8', 'h2', 'h3', 'h4', 'h5'], cover: ['h6', 'h7', 'h8'], note: 'Throw pillows included. Add the matching ottoman for $286.',
+    photos: ['h6', 'h7', 'h8', 'h2', 'h3', 'h4', 'h5'], video: 'hazel-home', cover: ['h6', 'h7', 'h8'], note: 'Throw pillows included. Add the matching ottoman for $286.',
     pieces: [{ name: 'Corner wedge', w: 45, d: 45 }, { name: 'Armless', w: 38, d: 45, qty: 2 }, { name: 'Left arm', w: 41, d: 45, side: 'L' }, { name: 'Right arm', w: 41, d: 45, side: 'R' }, { name: 'Ottoman', w: 43, d: 43 }],
     blurb: "Deep seats and high backs that feel genuinely comfortable without losing the support to keep you there all day. Plush reversible seat and back cushions hold their shape long after the new-couch feeling wears off.",
     specs: [['Overall size', 'About 124" x 124" corner'], ['Depth', '45"'], ['Back height', '37" (top of back cushion)'], ['Seat height', '19"'], ['Arm height', '26"'],
@@ -4324,6 +4324,8 @@ app.get('/public/relay', (req, res) => res.type('html').send(`<!doctype html><me
 app.get('/brand-new', (req, res) => res.sendFile(path.join(__dirname, 'brandnew.html')));
 // Brand-new ad landing page (Hazel + Ozark) with the showing form built in (?src=new). Point the brand-new Meta ads here.
 app.get('/new-sectionals', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'newcouches.html')));
+app.get('/public/bn-vid/:f', (req, res) => { const f = String(req.params.f || ''); if (!/^[a-z-]+\.(mp4|jpg)$/.test(f) || !fs.existsSync(path.join(__dirname, 'bn', 'vid', f))) return res.sendStatus(404);
+  res.set('Cache-Control', 'public, max-age=86400').set('Access-Control-Allow-Origin', '*').sendFile(path.join(__dirname, 'bn', 'vid', f)); });
 app.get('/public/bn/:f', async (req, res) => { const f = req.params.f; if (!BN_PRODUCTS.some(p => p.photos.includes(f) || p.fitPhoto === f)) return res.sendStatus(404);
   const file = /^[hr]\d+$/.test(f) && fs.existsSync(path.join(__dirname, 'bn', 'x', f + '.jpg')) ? path.join(__dirname, 'bn', 'x', f + '.jpg') : path.join(__dirname, 'bn', f, 'image.png'), w = Number(req.query.w) || 0;
   res.set('Cache-Control', 'public, max-age=86400').set('Access-Control-Allow-Origin', '*');
