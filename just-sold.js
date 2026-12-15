@@ -8,7 +8,7 @@
   var go = function(){ var a = document.querySelector('#page article') || document.querySelector('main article') || document.querySelector('#sections') || document.querySelector('main');
     if (!a) return setTimeout(go, 100);
     var d = document.createElement('div'); d.id = 'bc-hire'; d.style.padding = '0 0 10px'; a.insertBefore(d, a.firstChild);
-    var pad = function(){ var hd = document.querySelector('header'); var t = hd ? Math.max(0, Math.round(hd.getBoundingClientRect().bottom + window.scrollY - d.getBoundingClientRect().top - window.scrollY)) : 0; if (t > 0) d.style.paddingTop = (t + 12) + 'px'; }; pad(); setTimeout(pad, 800); window.addEventListener('resize', pad);
+    var lw = 0, pad = function(){ if (window.scrollY > 5 || innerWidth === lw) return; var hd = document.querySelector('header'); if (!hd) return; lw = innerWidth; d.style.paddingTop = '0px'; var t = Math.round(hd.getBoundingClientRect().bottom - d.getBoundingClientRect().top); d.style.paddingTop = (t > 0 ? t + 12 : 0) + 'px'; }; pad(); setTimeout(function(){ lw = 0; pad(); }, 800); window.addEventListener('resize', pad);
     var sc = document.createElement('script'); sc.src = 'https://hq.billyscouches.com/public/hire.js'; document.head.appendChild(sc); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
