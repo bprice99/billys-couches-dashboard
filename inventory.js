@@ -95,7 +95,7 @@
     + '.bci-ft a{color:#b0524c!important;font-weight:600;text-decoration:underline;text-underline-offset:3px}'
     + '.bci-ft svg{display:inline-block;width:16px;height:16px;vertical-align:-3px;margin-right:5px}'
     + '.bci-empty{text-align:center;padding:60px 16px;color:var(--mut);font-size:16px}.bci-empty a{color:var(--red)}'
-    + '.bci-gm{position:fixed;inset:0;z-index:99999;background:rgba(20,12,8,.55);display:none;align-items:center;justify-content:center;padding:16px}.bci-gm.open{display:flex}'
+    + '.bci-gm{position:fixed;inset:0;z-index:100010;background:rgba(20,12,8,.55);display:none;align-items:center;justify-content:center;padding:16px}.bci-gm.open{display:flex}'
     + '.bci-gmb{background:#fff;border-radius:18px;max-width:440px;width:100%;padding:24px 22px 20px;position:relative;color:#222;box-shadow:0 20px 50px rgba(0,0,0,.25)}'
     + '.bci-gmb h3{font-size:20px;margin:0 0 4px}.bci-gmb .sub{font-size:13px;color:var(--mut);margin:0 0 14px;line-height:1.45}'
     + '.bci-gmx{position:absolute;top:10px;right:12px;background:none;border:0;font-size:26px;line-height:1;color:#8a7f75;cursor:pointer}'
