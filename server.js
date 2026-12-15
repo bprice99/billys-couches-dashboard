@@ -3219,6 +3219,9 @@ async function syncWarmLeads() {
     }).filter(x => x.phone && !isNaN(x.at));
     const buyers = new Set(rows.filter(x => x.status === 'bought').map(x => x.phone));
     try { Object.values(await getSched()).forEach(o => { const p = tmPhone(o.phone); if (p) buyers.add(p); }); } catch {}
+    // Anyone in the Sales Log (walk-ins, pickups, online orders) or marked a prior customer comes off the list too.
+    try { const H = ((g.sales && g.sales.headers) || []).map(x => String(x).toLowerCase().trim()), iP = H.indexOf('number'); if (iP > -1) ((g.sales && g.sales.rows) || []).forEach(r => { const p = tmPhone(r[iP]); if (p) buyers.add(p); }); } catch {}
+    try { ((await kget('bcd:priorCust', [])) || []).forEach(x => { const p = tmPhone(x.phone); if (p) buyers.add(p); }); } catch {}
     const want = new Map();
     for (const x of rows) {
       if (buyers.has(x.phone)) continue;
@@ -5500,7 +5503,9 @@ app.post('/api/showform/cfg', async (req, res) => {
 // Daily log of showing availability (kept ~13 months) so past weeks can be compared later: hours open, slots offered,
 // showings booked and canceled. Recorded every hour for today, so special hours set for a trip are saved before they expire.
 // ---- Weekend showings checklist (HQ home card Wed through Sat noon) + the First Dibs "open times this weekend" email ----
-const WK_TASKS = ['film', 'email', 'mkt', 'fbpage', 'texts', 'storyFri', 'storySat'];
+const WK_TASKS = ['film', 'email', 'mkt', 'fbpage', 'texts', 'warm'];
+// Warm leads list gets the walk-in text every other weekend (even ISO-ish week of the Saturday) so it isn't every weekend.
+const wkWarm = sat => Math.floor(Date.parse(sat + 'T12:00:00Z') / (7 * 864e5)) % 2 === 0;
 const wkAscii = v => String(v ?? '').normalize('NFKD').replace(/[‘’]/g, "'").replace(/[“”]/g, '').replace(/[–—]/g, '-').replace(/[^\x20-\x7E]/g, '').replace(/[<>"]/g, '').replace(/&/g, 'and').trim();
 function wkWeekend(now = new Date()) {
   const today = ctYmd(now), dow = new Date(today + 'T12:00:00Z').getUTCDay(), hr = +ctParts(now).hour;
@@ -5545,17 +5550,18 @@ async function wkEmail(w, sat, sun) {
   const dayWords = both ? 'this Saturday and Sunday' : !sun.closed && sun.hours.length ? 'this Sunday' : 'this Saturday';
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;padding:0;background:#efe9e2">
-<div style="display:none;max-height:0;overflow:hidden">Open times ${dayWords} at our Pacific showroom.</div>
+<div style="display:none;max-height:0;overflow:hidden">Walk in ${dayWords}, 11 to 3. No appointment needed.</div>
 <table width="100%" cellpadding="0" cellspacing="0" style="background:#efe9e2"><tr><td align="center" style="padding:20px 12px">
 <table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;table-layout:fixed;background:#ffffff;border-radius:16px;overflow:hidden;font-family:Arial,Helvetica,sans-serif">
 <tr><td><img src="${WK_HERO}" width="560" alt="Billy's Couches showroom" style="display:block;width:100%;height:auto;border:0"></td></tr>
 <tr><td style="padding:26px 26px 8px">
-<p style="margin:0 0 8px;font-size:12px;letter-spacing:2px;font-weight:bold;color:#b0524c">OPEN TIMES THIS WEEKEND - ${when}</p>
-<h1 style="margin:0 0 16px;font-size:26px;line-height:1.2;color:#2b1d16">Pick a time to come out this weekend</h1>
+<p style="margin:0 0 8px;font-size:12px;letter-spacing:2px;font-weight:bold;color:#b0524c">WALK-IN HOURS - ${when} - 11 AM TO 3 PM</p>
+<h1 style="margin:0 0 16px;font-size:26px;line-height:1.2;color:#2b1d16">Walk in this weekend, no appointment needed</h1>
 <p style="${P}">Hey, it's Billy.</p>
-<p style="${P}">We still have open times ${dayWords}. Pick a time, drive out to Pacific and sit on everything. Take as long as you need.</p>
-<table width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 10px;background:#f7f3ee;border-radius:12px"><tr><td style="padding:16px 18px 6px">${day('Saturday', sat)}${day('Sunday', sun)}</td></tr></table>
-<table cellpadding="0" cellspacing="0" style="margin:12px 0 6px"><tr><td style="background:#b0524c;border-radius:999px"><a href="${WK_LINK}" style="display:inline-block;padding:14px 30px;color:#ffffff;font-weight:bold;font-size:16px;text-decoration:none">Book a showing</a></td></tr></table>
+<p style="${P}">We're open for walk-ins ${dayWords} from 11 AM to 3 PM. Just drive out to Pacific and sit on everything. Take as long as you need.</p>
+<table width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 10px;background:#f7f3ee;border-radius:12px"><tr><td style="padding:16px 18px;font-size:15px;line-height:1.7;color:#2b1d16"><b>Saturday ${wkMd(sat.date)}</b> - 11 AM to 3 PM<br><b>Sunday ${wkMd(sun.date)}</b> - 11 AM to 3 PM<br><span style="color:#6b5d54">126 E Orleans St, Pacific, MO 63069</span></td></tr></table>
+<table cellpadding="0" cellspacing="0" style="margin:12px 0 6px"><tr><td style="background:#b0524c;border-radius:999px"><a href="https://www.google.com/maps/dir/?api=1&destination=126+E+Orleans+St+Pacific+MO+63069" style="display:inline-block;padding:14px 30px;color:#ffffff;font-weight:bold;font-size:16px;text-decoration:none">Get directions</a></td></tr></table>
+<p style="margin:10px 0 0;font-size:14px;color:#6b5d54">Can't make 11 to 3? <a href="${WK_LINK}" style="color:#b0524c;font-weight:bold">Book a time that works</a></p>
 </td></tr>
 ${shown.length ? `<tr><td style="padding:22px 21px 0"><p style="margin:0 0 12px 5px;font-size:12px;letter-spacing:2px;font-weight:bold;color:#b0524c">ON THE FLOOR RIGHT NOW</p>
 <p style="margin:-6px 0 10px 5px;font-size:13px;color:#6b5d54">Swipe to see more</p><div style="width:100%;max-width:518px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-left:5px"><table cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr>${grid}</tr></table></div>
@@ -5574,8 +5580,9 @@ async function wkData(any) {
 }
 app.get('/api/weekend', async (req, res) => {
   try { const d = await wkData(req.query.any);
-    res.json({ ok: true, show: d.show, sat: d.sat, sun: d.sun, done: d.st.done || {}, oh: d.oh, link: WK_LINK,
-      subject: 'Open times this Saturday and Sunday', html: await wkEmail(d.w, d.sat, d.sun) }); }
+    const ls = jbAdd(d.w.sat, -7), lu = jbAdd(ls, 1), W = (await kget('bcd:walkins', {})) || {}, B = (await kget('bcd:walkinsBought', {})) || {};
+    res.json({ ok: true, show: d.show, sat: d.sat, sun: d.sun, done: d.st.done || {}, oh: d.oh, link: WK_LINK, warm: wkWarm(d.w.sat), last: { walk: (W[ls] || 0) + (W[lu] || 0), sold: (B[ls] || 0) + (B[lu] || 0) },
+      subject: 'Walk in this Saturday and Sunday, 11-3', html: await wkEmail(d.w, d.sat, d.sun) }); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
 app.post('/api/weekend/check', async (req, res) => {
