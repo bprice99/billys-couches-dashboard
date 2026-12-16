@@ -1579,6 +1579,32 @@ app.get('/api/txn/all', async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 // Re-sort an ignored transaction straight into personal or business (and drop an "ignore" vendor rule so the next one shows up in Review).
+// One-time cleanup after a bank is removed and re-linked: Plaid re-sends old charges with NEW ids, so they land twice.
+// Keeps the first copy of each same-day / same-amount / same-vendor charge from that bank, takes the rest off the tracker
+// (saved to bcd:dedupeBackup so nothing is lost), and moves Review items that are already sorted to Ignored. ?dry=1 previews.
+app.post('/api/txn/dedupe', async (req, res) => {
+  try {
+    const bank = String((req.body && req.body.bank) || 'Chase'), dry = !!(req.body && req.body.dry), rx = new RegExp(bank.replace(/[^a-z ]/gi, ''), 'i');
+    const [exp, ppl, inbox, ign, all] = await Promise.all([kget(KEYS.expenses, []), kget(TXN.ppl, []), kget(TXN.inbox, []), kget(TXN.ignored, []), kget(TXN.all, {})]);
+    const nk = (d, a, n) => d + '|' + Number(a).toFixed(2) + '|' + String(n || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 12);
+    const fromBank = id => { const t = all && all[String(id).replace(/^tx_/, '')]; return t ? rx.test(String(t.institution || '')) : null; };
+    const seenE = new Set(), keepE = [], dropE = [];
+    for (const x of exp || []) { const k = nk(x.date, x.amount, x.vendor), mine = x.auto && (fromBank(x.id) === true || rx.test(String(x.notes || '')));
+      if (mine && seenE.has(k)) { dropE.push(x); continue; } if (mine) seenE.add(k); keepE.push(x); }
+    const seenP = new Set(), keepP = [], dropP = [];
+    for (const x of ppl || []) { const k = nk(x.date, x.amount, x.name), mine = fromBank(x.id) === true;
+      if (mine && seenP.has(k)) { dropP.push(x); continue; } if (mine) seenP.add(k); keepP.push(x); }
+    const have = new Set([...keepE.map(x => nk(x.date, x.amount, x.vendor)), ...keepP.map(x => nk(x.date, x.amount, x.name))]);
+    const dropI = (inbox || []).filter(t => have.has(nk(t.date, t.amount, t.name))), keepI = (inbox || []).filter(t => !dropI.includes(t));
+    const sum = l => Math.round(l.reduce((a, x) => a + (Number(x.amount) || 0), 0) * 100) / 100;
+    const out = { ok: true, dry, business: { removed: dropE.length, amount: sum(dropE) }, personal: { removed: dropP.length, amount: sum(dropP) }, review: { ignored: dropI.length },
+      list: [...dropE.map(x => `B ${x.date} $${x.amount} ${x.vendor}`), ...dropP.map(x => `P ${x.date} $${x.amount} ${x.name}`), ...dropI.map(x => `R ${x.date} $${x.amount} ${x.name}`)] };
+    if (dry) return res.json(out);
+    const bk = (await kget('bcd:dedupeBackup', [])) || []; bk.push({ at: new Date().toISOString(), bank, expenses: dropE, ppl: dropP, inbox: dropI });
+    await Promise.all([kset('bcd:dedupeBackup', bk.slice(-10)), kset(KEYS.expenses, keepE), kset(TXN.ppl, keepP), kset(TXN.inbox, keepI), kset(TXN.ignored, [...(ign || []), ...dropI.map(t => t.id)].slice(-3000))]);
+    res.json(out);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
 app.post('/api/txn/unignore', async (req, res) => {
   try {
     const { id, scope, cat } = req.body || {};
