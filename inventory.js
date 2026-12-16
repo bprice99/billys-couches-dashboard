@@ -295,6 +295,40 @@
   root.parentNode.insertBefore(seg, root);
   var nw = document.createElement('div'); nw.id = 'bc-new'; nw.style.display = 'none';
   root.parentNode.insertBefore(nw, root.nextSibling);
+  // Bottom of the page: First Dibs sign-up + first-come note (replaces the two old Squarespace sections, which are hidden here).
+  (function () {
+    var FD = 'https://script.google.com/macros/s/AKfycbx3xXIMqZiYgB5ijDi4MrkofyGbmOzeDATrKcE5kvhc_UC7UQOByUNrpCDChv_NOS46/exec';
+    var hide = document.createElement('style');
+    hide.textContent = 'section[data-section-id="6ad2604555b802453bf3c9b4"],section[data-section-id="697a9b9ce5eb0c259f1a44dd"]{display:none!important}'
+      + '.bci-foot{max-width:1180px;margin:10px auto 40px;padding:0 16px;display:grid;grid-template-columns:1.4fr 1fr;gap:16px;font-family:inherit}'
+      + '.bci-fd{background:#241a15;color:#fff;border-radius:22px;padding:34px 34px 30px}.bci-fd .k{font-size:12px;font-weight:800;letter-spacing:.14em;color:#e3a196;text-transform:uppercase}'
+      + '.bci-fd h2{margin:10px 0 8px;font-size:30px;line-height:1.15;color:#fff}.bci-fd p{margin:0 0 20px;color:#d8cec4;line-height:1.55;font-size:15.5px}'
+      + '.bci-fd form{display:flex;gap:10px}.bci-fd input[type=email]{flex:1;min-width:0;border:0;border-radius:999px;padding:15px 20px;font-size:16px;font-family:inherit}'
+      + '.bci-fd button{border:0;border-radius:999px;background:#a74d4a;color:#fff;font-weight:800;font-size:15.5px;padding:15px 24px;cursor:pointer;font-family:inherit;white-space:nowrap}'
+      + '.bci-fd .sm{margin-top:12px;font-size:12.5px;color:#a99a8e}.bci-fd .ms{margin-top:12px;font-size:15px;font-weight:700}'
+      + '.bci-fc{background:#efe9e2;border:1px solid #e7ded4;border-radius:22px;padding:30px;color:#1f1a17}.bci-fc .k{font-size:12px;font-weight:800;letter-spacing:.14em;color:#a74d4a;text-transform:uppercase}'
+      + '.bci-fc h3{margin:10px 0 14px;font-size:22px;color:#1f1a17}.bci-fc ul{margin:0;padding:0;list-style:none}.bci-fc li{display:flex;gap:10px;padding:9px 0;border-top:1px solid #e0d5c9;font-size:14.5px;line-height:1.45;color:#4a3f38}.bci-fc li b{color:#a74d4a}'
+      + '@media(max-width:820px){.bci-foot{grid-template-columns:1fr}.bci-fd{padding:26px 20px}.bci-fd h2{font-size:26px}.bci-fd form{flex-direction:column}.bci-fc{padding:24px 20px}}';
+    document.head.appendChild(hide);
+    var ft = document.createElement('div'); ft.className = 'bci-foot';
+    ft.innerHTML = '<div class="bci-fd"><div class="k">The First Dibs list</div><h2>Didn&rsquo;t see the one?</h2><p>New sectionals land every week and the best ones sell in days. Join the list and we&rsquo;ll send you the next load before it goes on this page.</p>'
+      + '<form novalidate><input type="email" name="email" placeholder="your@email.com" autocomplete="email" required><input type="text" name="bc_hp_fld" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true"><button type="submit">Get First Dibs</button></form>'
+      + '<div class="ms" role="status"></div><div class="sm">A few emails a month. Unsubscribe anytime.</div></div>'
+      + '<div class="bci-fc"><div class="k">How buying works</div><h3>First come, first served</h3><ul>'
+      + '<li><b>1</b><span>Couches go to whoever pays first. We don&rsquo;t hold couches without payment.</span></li>'
+      + '<li><b>2</b><span>Full payment reserves it and marks it under your name.</span></li>'
+      + '<li><b>3</b><span>Want to see it first? Book a showing or walk in Sat &amp; Sun 11&ndash;3.</span></li></ul></div>';
+    nw.parentNode.insertBefore(ft, nw.nextSibling);
+    var f = ft.querySelector('form'), ms = ft.querySelector('.ms'), t0 = Date.now();
+    f.addEventListener('submit', function (e) {
+      e.preventDefault(); var em = f.email.value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { ms.style.color = '#e08a80'; ms.textContent = 'Enter a valid email.'; return; }
+      var b = f.querySelector('button'); b.disabled = true; b.textContent = 'Joining...';
+      fetch(FD, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ email: em, page: location.pathname + ' (bottom of inventory)', website: f.bc_hp_fld.value || '', t: String(Date.now() - t0) }) })
+        .then(function () { f.style.display = 'none'; ms.style.color = '#9fd8b0'; ms.textContent = 'You’re on the list. You’ll see the next load first.'; })
+        .catch(function () { b.disabled = false; b.textContent = 'Get First Dibs'; ms.style.color = '#e08a80'; ms.textContent = 'Something went wrong. Try again.'; });
+    });
+  })();
   var frame = null;
   // Jump straight there (Squarespace turns on smooth scrolling, which looks like the page sliding up).
   function jump(y) { y = Math.max(0, y); try { window.scrollTo({ top: y, behavior: 'instant' }); } catch (e) { window.scrollTo(0, y); } }
