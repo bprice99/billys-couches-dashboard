@@ -128,7 +128,7 @@ app.get('/logout', async (req, res) => {
 });
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, authed(req) ? 'index.html' : 'login.html')));
 app.get('/healthz', (req, res) => res.send('ok'));
-// Weekly Cash: Monday app notification with this week's spotlight headline (so it's worth opening).
+// Weekly Cash: Monday + Thursday app notification with this week's spotlight headline (so it's worth opening).
 // HQ computes the spotlight when it's opened and saves it here; we send once it's in (8am on), or a plain one at noon.
 app.get('/api/weekly/spot', async (req, res) => { try { const spot = await kget('bcd:weeklySpot', null); res.json({ spot, prev: spot && spot.kind || '' }); } catch (e) { res.status(500).json({ error: e.message }); } });
 app.post('/api/weekly/spot', express.json(), async (req, res) => {
@@ -142,8 +142,9 @@ app.post('/api/weekly/spot', express.json(), async (req, res) => {
 setInterval(async () => {
   try {
     const ct = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Chicago' }));
-    if (ct.getDay() !== 1 || ct.getHours() < 8) return;
+    if ((ct.getDay() !== 1 && ct.getDay() !== 4) || ct.getHours() < 8) return;
     const wk = ct.toLocaleDateString('en-CA'); if ((await kget('bcd:weeklySent', '')) === wk) return;
+    if (ct.getDay() === 4) { await kset('bcd:weeklySent', wk); await pushAll('📊 Mid-week cash check', 'Cash, sales and taxes set aside. Tap to read.', '/weekly', 'weekly-' + wk); return; }
     const mon = new Date(ct); mon.setDate(mon.getDate() - 7); const repWk = mon.toLocaleDateString('en-CA');
     const spot = await kget('bcd:weeklySpot', null), has = spot && spot.week === repWk && spot.title;
     if (!has && ct.getHours() < 12) return;
