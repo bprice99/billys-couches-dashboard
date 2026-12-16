@@ -2182,7 +2182,7 @@ async function buildRecent() {
     const row = { title: o.title || 'A couch from our showroom', at: o.at, exact: o.exact };
     if (saleLive() && o.saved) row.saved = o.saved;   // only while the sale is on
     const who = shortName(o.customer); if (who) row.who = who;
-    if (o.photo) row.photo = /^https?:/.test(o.photo) ? o.photo + '?format=300w' : o.photo;
+    if (o.photo) row.photo = /^https?:/.test(o.photo) && !o.photo.includes('?') ? o.photo + '?format=300w' : o.photo;
     return row; }) };
 }
 // HQ: pick which website couch each recent order bought (for the pop-up title + photo).
