@@ -94,6 +94,7 @@ function detail(p){
         <div class="opt" style="display:block"><span>How do you want it?</span>
           <div class="seg"><button class="${HOW === 'delivery' ? 'on' : ''}" onclick="HOW='delivery';detail(cur())">White-glove delivery<small>${money(D.deliveryFee)}</small></button><button class="${HOW === 'pickup' ? 'on' : ''}" onclick="HOW='pickup';detail(cur())">Pick up wrapped<small>Free</small></button></div></div></div>` : ''}
       <a class="card fit" href="${esc(D.fitUrl)}" style="display:flex"><div class="ic">📏</div><div><b>Will it fit your room?</b><small>Put in your wall size and see the layout</small></div><span class="go">→</span></a>
+      ${p.video ? `<div class="card"><h3>IN A REAL CUSTOMER\u2019S HOME</h3><video src="/public/bn-vid/${esc(p.video)}.mp4" poster="/public/bn-vid/${esc(p.video)}.jpg" muted loop playsinline controls preload="metadata" style="display:block;width:100%;max-height:520px;border-radius:12px;background:#000;object-fit:contain"></video></div>` : ''}
       <div class="card"><h3>WHY PEOPLE PICK IT</h3><div style="font-size:14px;line-height:1.5">${esc(p.blurb)}</div></div>
       <div class="card"><h3>DETAILS</h3>${p.specs.filter(s => !/^Ottoman$/.test(s[0])).map(s => `<div class="spec"><span>${esc(s[0])}</span><b>${esc(s[1])}</b></div>`).join('')}</div>
       ${other ? `<div class="card"><h3>COMPARE WITH THE OTHER ONE ON THE FLOOR</h3><div class="vs">
