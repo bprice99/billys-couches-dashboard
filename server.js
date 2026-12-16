@@ -2097,8 +2097,8 @@ function bnSoldPop(t){
   const s = String(t || '').toLowerCase(); if (!s.includes('brand new')) return null;
   const p = BN_PRODUCTS.find(p => s.includes(p.name.split(' ')[0].toLowerCase())); if (!p) return null;
   const sec = s.split(/[|,;+]/).some(x => x.includes(p.name.split(' ')[0].toLowerCase()) && !x.includes('ottoman')) || !s.includes('ottoman');
-  return sec ? { title: p.name + ' (Brand New, ' + p.color + ')', photo: '/public/bn/' + (p.cover || p.photos)[0] + '?w=300' }
-    : { title: p.name.split(' ')[0] + ' Matching Ottoman (Brand New, ' + p.color + ')', photo: '/public/bn/' + p.id + '-ott' };
+  return sec ? { title: p.name + ' (Brand New, ' + p.color + ')', photo: PUBLIC_BASE + '/public/bn/' + (p.cover || p.photos)[0] + '?w=300' }
+    : { title: p.name.split(' ')[0] + ' Matching Ottoman (Brand New, ' + p.color + ')', photo: PUBLIC_BASE + '/public/bn/' + p.id + '-ott' };
 }
 async function recentOrders(days) {
   const [loads, purchases, picks, site, pidx, drops] = await Promise.all([getLoads(), getPurchases(), kget('bcd:soldPicks', {}).catch(() => ({})), siteCouches(false), kget('bcd:photos', {}).catch(() => ({})), getDrops().catch(() => [])]);
@@ -4085,7 +4085,7 @@ const BN_PRODUCTS = [
       ['Fabric', 'Camel, a light warm beige'], ['Cushions', 'Deep, plush, reversible seat and back cushions'], ['Pieces', 'Left-arm, right-arm, 2 armless and a corner wedge'], ['Ottoman', 'Optional add-on, +$286. Same fabric, 43" x 43" x 19" tall'], ['Throw pillows', 'Included'],
       ['Modular', 'Yes, every piece moves separately'], ['Legs', 'Removable, 1" tall']] },
   { id: 'ryker', name: 'Ozark 5-Piece Sectional', brand: "Billy's Couches", color: 'Stone', tagline: 'Pillows included · performance fabric · washable covers', price: 2786, launch: 2586, ottoman: 336, units: 4,
-    photos: ['r9', 'r10', 'r11', 'r5', 'r3', 'r7', 'r4', 'r6', 'r8'], cover: ['r9', 'r10', 'r11'], fitPhoto: 'r3', note: 'Throw pillows included. Add the matching ottoman for $336.',
+    photos: ['r9', 'r10', 'r11', 'r5', 'r3', 'r7', 'r4', 'r6', 'r8'], cover: ['r9', 'r10', 'r11'], note: 'Throw pillows included. Add the matching ottoman for $336.',
     pieces: [{ name: 'Corner wedge', w: 44, d: 44 }, { name: 'Armless', w: 37, d: 44, qty: 2 }, { name: 'Left arm', w: 42, d: 44, side: 'L' }, { name: 'Right arm', w: 42, d: 44, side: 'R' }, { name: 'Ottoman', w: 43, d: 43 }],
     blurb: 'A deep, sink-in corner sectional with a gel-infused cushion topper and performance fabric you can actually live on. Fully modular, so it fits your room your way.',
     specs: [['Overall size', '123" x 123" corner'], ['Depth', '44"'], ['Back height', '36" (top of back cushion)'], ['Seat height', '20"'], ['Arm height', '26"'],
