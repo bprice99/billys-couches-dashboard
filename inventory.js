@@ -291,7 +291,7 @@
     + '.bci-bnback{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;font:inherit;font-weight:700;font-size:15px;color:var(--ink);cursor:pointer;padding:11px 18px;border-radius:999px;margin:4px 0 16px;box-shadow:0 2px 8px rgba(31,26,23,.06)}.bci-bnback:hover{background:var(--cream)}';
   document.head.appendChild(segCss);
   var seg = document.createElement('div'); seg.className = 'bci-seg';
-  seg.innerHTML = '<div role="tablist"><button type="button" role="tab" data-t="used" class="on">Like New<small>Up to 50% off retail</small></button><button type="button" role="tab" data-t="new"><span class="bci-nw">JUST LANDED</span>Brand New<small>In stock in Pacific</small></button><button type="button" role="tab" data-t="cs">Coming Soon<small>Reserve or first dibs</small></button></div>';
+  seg.innerHTML = '<div role="tablist"><button type="button" role="tab" data-t="used" class="on">Like New<small>Up to 50% off retail</small></button><button type="button" role="tab" data-t="new"><span class="bci-nw">JUST LANDED</span>Brand New<small>In stock in Pacific</small></button></div>';
   root.parentNode.insertBefore(seg, root);
   var nw = document.createElement('div'); nw.id = 'bc-new'; nw.style.display = 'none';
   root.parentNode.insertBefore(nw, root.nextSibling);
@@ -354,11 +354,12 @@
       return '<article class="bci-item bci-card" data-cs="' + esc(p.id) + '" data-c="' + esc(p.colors[0] || '') + '">' + bnGal(csPh(p, p.colors[0]), p.name, '<span class="bci-ntag cs">COMING SOON &middot; ' + esc(String(p.eta || '').slice(0, 3).toUpperCase()) + '</span>')
         + '<h2 class="bci-ct">' + esc(p.name) + '</h2><div class="bci-cp">' + money(p.price) + '</div>' + csSw(p, p.colors[0]) + (p.count >= 3 ? '<div class="bci-wait">' + p.count + ' people waiting' + (p.reserved ? ' &middot; ' + p.reserved + ' reserved' : '') + '</div>' : '')
         + '<div class="bci-cbt"><button type="button" class="r" data-act="res">Reserve for $' + CSDEP + '</button><button type="button" class="d" data-act="dib">Get first dibs</button></div></article>'; }).join('');
-    if (MODE === 'cs') nwg.innerHTML = '<div class="bci-csi"><h2>Coming soon to the showroom</h2><p>Brand-new sectionals on our next truckloads. The most-wanted ones get ordered first.</p>'
+    // Brand New tab: in-stock couches first, then the coming-soon models underneath.
+    nwg.innerHTML = '<div class="bci-top"><span><b>' + bn.length + '</b> brand-new sectionals in stock</span><span>Sales tax applicable.</span></div>'
+        + (bn.length ? '<div class="bci-grid">' + inS + '</div>' : '<div class="bci-empty">Nothing in stock right now. See what&rsquo;s coming soon below.</div>')
+        + (cs.length ? '<div id="bci-soon" class="bci-csi" style="margin-top:44px;padding-top:34px;border-top:1px solid #e6ded5"><h2>Coming soon to the showroom</h2><p>Brand-new sectionals on our next truckloads. The most-wanted ones get ordered first.</p>'
         + '<div class="bci-how"><div><b>Get first dibs, free</b>We text you the day it lands, before it&rsquo;s posted anywhere.</div><div><b>Reserve one, $' + CSDEP + '</b>Held for you off the first truck. Comes off your price, fully refundable until it arrives.</div></div></div>'
-        + (cs.length ? '<div class="bci-grid">' + soon + '</div>' : '<div class="bci-empty">New models are on the way. Check back soon.</div>');
-    else nwg.innerHTML = '<div class="bci-top"><span><b>' + bn.length + '</b> brand-new sectionals in stock</span><span>Sales tax applicable.</span></div>'
-        + (bn.length ? '<div class="bci-grid">' + inS + '</div>' : '<div class="bci-empty">Nothing in stock right now. See what&rsquo;s coming soon.</div>');
+        + '<div class="bci-grid">' + soon + '</div>' : '');
     Array.prototype.forEach.call(nwg.querySelectorAll('.bci-gal'), slider);
   }
   function loadNew() {
@@ -460,10 +461,10 @@
     b.style.display = 'none'; a.style.display = ''; a.classList.remove('bci-pane'); void a.offsetWidth; a.classList.add('bci-pane');
     var y = seg.getBoundingClientRect().top + window.pageYOffset - 110; if (window.pageYOffset > y) jump(y);
     if (isNew) sendView();
-    try { history.replaceState(null, '', location.pathname + location.search + (tab === 'new' ? '#new' : tab === 'cs' ? '#soon' : '')); } catch (e) {}
+    try { history.replaceState(null, '', location.pathname + location.search + (tab === 'new' ? '#new' : '')); } catch (e) {}
   }
   seg.addEventListener('click', function (e) { var b = e.target.closest('button[data-t]'); if (b) show(b.getAttribute('data-t')); });
-  if (location.hash === '#new') show('new'); else if (location.hash === '#soon') show('cs');
+  if (location.hash === '#new') show('new'); else if (location.hash === '#soon') { show('new'); (function go(n){ var el = document.getElementById('bci-soon'); if (el) jump(el.getBoundingClientRect().top + window.pageYOffset - 110); else if (n < 40) setTimeout(function(){ go(n + 1); }, 250); })(0); }
   // Preload Brand New once the page has settled, so the first tap is instant.
   if (document.readyState === 'complete') setTimeout(loadNew, 1200); else window.addEventListener('load', function () { setTimeout(loadNew, 1200); });
   fetch(FEED, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
