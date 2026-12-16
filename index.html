@@ -2833,7 +2833,8 @@ function renderTxPplList(){
 }
 async function loadPplIgnored(){
   const card = $('pplIgnCard'); if (!card || !TX || !TX.configured) return; const m = PPLF.m;
-  let l = []; try { const j = await (await fetch('/api/txn/all?month=' + m, { cache: 'no-store' })).json(); l = (j.list || []).filter(t => /^Ignored/.test(t.status)); } catch (e) { return; }
+  let l = []; try { const j = await (await fetch('/api/txn/all?month=' + m, { cache: 'no-store' })).json(); const dk = t => t.date + '|' + Number(t.amount).toFixed(2) + '|' + String(t.name || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 8), sorted = new Set((j.list || []).filter(t => !/^Ignored|Not sorted|In Review/.test(t.status)).map(dk));
+    l = (j.list || []).filter(t => /^Ignored/.test(t.status) && !sorted.has(dk(t))); } catch (e) { return; }   // hide copies left over from re-linking a bank
   if (m !== PPLF.m) return; card.hidden = false;
   $('pplIgnNote').textContent = `${l.length} in ${new Date(m + '-15').toLocaleDateString('en-US', { month: 'long' })}`;
   const opts = `<option value="">Ignored</option><optgroup label="Personal income"><option value="personal|ownerPay">Owner's pay (from Billy's Couches)</option><option value="personal|coachIn">Coaching income</option><option value="personal|otherIn">Other income</option></optgroup>`
