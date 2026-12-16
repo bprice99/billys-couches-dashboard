@@ -1,3 +1,11 @@
+(function(){
+  // Jump straight to the booking form on the showroom page when a link ends in #book (from "See it in person").
+  if (!/^\/visitshowroom\/?$/.test(location.pathname) || location.hash !== '#book') return;
+  var n = 0, go = function(){ var f = document.querySelector('iframe[src*="hq.billyscouches.com/showing"]');
+    if (!f) { if (n++ < 40) setTimeout(go, 150); return; }
+    var y = f.getBoundingClientRect().top + window.pageYOffset - 90; window.scrollTo(0, Math.max(0, y)); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+})();
 // Billy's Couches – "Just sold" pop-ups. Served from Billy's HQ; edit here, no Squarespace changes needed.
 // No sideways scrolling on any page (phones could drag the page left/right). 'clip' keeps sticky bars working.
 (function(){ var s = document.createElement('style'); s.id = 'bcNoSide'; s.textContent = 'html,body{overflow-x:hidden;overflow-x:clip}'; document.head.appendChild(s); })();

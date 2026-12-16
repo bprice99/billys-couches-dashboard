@@ -6,7 +6,7 @@
 (function () {
   var FEED = 'https://hq.billyscouches.com/public/inventory';
   var ORDER_URL = 'https://order.billyscouches.com/';
-  var SHOWING_URL = '/warehouseshowing';
+  var SHOWING_URL = '/visitshowroom#book';
   var FIT_URL = '/will-it-fit';   // your Squarespace "Will it fit?" page
   var PHONE = '+13148997503';
   var TAX = 0.0968, FEE = 0.06;
