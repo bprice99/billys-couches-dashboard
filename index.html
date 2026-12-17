@@ -1405,11 +1405,11 @@ const WK_MSG_DM = "Hey, just checking in to see if you're still looking for a co
 const WK_MSG_TXT = "Hey, it's Billy from Billy's Couches. Still looking for a couch? We're open for walk-ins this Saturday and Sunday 11-3, no appointment needed. 126 E Orleans St, Pacific.";
 const WK_ALL = [
   { k: 'film', n: 'Film walk-in videos', m: "At the store. Say we're open Sat & Sun 11-3, no appointment needed." },
-  { k: 'email', n: 'Email First Dibs', m: "Walk-in hours and this weekend's couches are filled in. Paste into TextMagic.", b: [['html', 'Copy HTML'], ['subj', 'Copy subject']] },
+  { k: 'email', n: 'Schedule the First Dibs email', m: "Walk-in hours and this weekend's couches are filled in. Paste into TextMagic and schedule it for Friday morning.", b: [['html', 'Copy HTML'], ['subj', 'Copy subject']] },
   { k: 'mkt', n: 'Message recent Marketplace leads', m: 'Paste into every recent chat.', b: [['dm', 'Copy message']] },
   { k: 'fbpage', n: 'Message recent Facebook page leads', m: 'Paste into every recent chat.', b: [['dm', 'Copy message']] },
   { k: 'texts', n: 'Text recent leads from your phone', m: 'Anyone who texted about a couch lately.', b: [['txt', 'Copy message']] },
-  { k: 'warm', n: 'Text the warm leads list', m: 'Every other weekend only, so they don\'t get bugged. Buyers are taken off the list automatically.', w: 1, b: [['txt', 'Copy message']] }];
+  { k: 'warm', n: 'Schedule the warm leads text', m: 'Schedule it in TextMagic for Friday morning. Every other weekend only, so they don\'t get bugged. Buyers are taken off the list automatically.', w: 1, b: [['txt', 'Copy message']] }];
 let WK_LIST = WK_ALL.filter(t => !t.w);
 async function renderWeekend(force){
   const el = $('wkCard'); if (!el) return;
