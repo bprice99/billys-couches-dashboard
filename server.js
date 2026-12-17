@@ -2383,7 +2383,7 @@ app.post('/api/drops/cut', async (req, res) => {
     const items = Array.isArray(req.body.items) ? req.body.items : [req.body], list = await getDrops(), now = Date.now(); let n = 0;
     items.forEach(it => { const d = list.find(x => x.id === String(it.id || '')); const step = Number(it.step), price = Math.round(Number(it.price) || 0);
       if (!d || !(step >= 1 && step <= 3) || !(price > 0)) return;
-      d.cuts = (d.cuts || []).filter(c => c.step !== step); d.cuts.push({ step, from: d.price, to: price, at: now }); d.price = price; d.updatedAt = now; n++; });
+      d.cuts = (d.cuts || []).filter(c => c.step !== step); d.cuts.push({ step, from: Math.round(Number(it.from) || 0) || d.price, to: price, at: now }); d.price = price; d.updatedAt = now; n++; });
     await setDrops(list); dropsAt = now; res.json({ ok: true, done: n, drops: list });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
