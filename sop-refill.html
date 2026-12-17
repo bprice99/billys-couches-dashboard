@@ -70,8 +70,8 @@ function render(){
 }
 document.addEventListener('click', async e => {
   const c = e.target.closest('[data-ck]'); if (c) { const id = c.dataset.ck; DONE[id] = !DONE[id]; save(); render(); sync({ id, on: DONE[id] }); return; }
-  const u = e.target.closest('[data-up]'); if (u) { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = () => upload(u.dataset.up, i.files[0]); i.click(); return; }
-  if (e.target.id === 'addph') { if (AFTER.length >= 3) return; const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = () => afterShot(i.files[0]); i.click(); return; }
+  const u = e.target.closest('[data-up]'); if (u) { pick(f => upload(u.dataset.up, f)); return; }
+  if (e.target.id === 'addph') { if (AFTER.length >= 3) return; pick(f => afterShot(f)); return; }
   if (e.target.id === 'reset') { if (confirm('Clear all checkmarks?')) { DONE = {}; save(); render(); sync({ reset: true }); scrollTo(0, 0); } return; }
   if (e.target.id === 'done') {
     const who = $('who').value.trim(); if (!who) { $('msg').textContent = 'Add your name first.'; $('who').focus(); return; }
@@ -82,6 +82,7 @@ document.addEventListener('click', async e => {
     catch (err) { $('msg').textContent = err.message; e.target.disabled = false; }
   }
 });
+function pick(cb){ const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.style.cssText = 'position:fixed;left:-9999px;opacity:0'; document.body.appendChild(i); window._pick = i; i.addEventListener('change', () => { const f = i.files && i.files[0]; i.remove(); window._pick = null; cb(f); }); i.click(); }
 async function afterShot(f){
   if (!f) return; $('msg').textContent = 'Uploading photo...';
   try { const img = await createImageBitmap(f), sc = Math.min(1, 1400 / Math.max(img.width, img.height)), cv = document.createElement('canvas');
