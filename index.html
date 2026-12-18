@@ -491,8 +491,6 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
         <button class="btn p" id="tuPost">Post update</button>
         <p class="empty" style="font-size:12.5px;margin-top:8px">Every update shows at the top of their weekly availability form until they check "I read these". Urgent ones are also texted to everyone right away with a one-tap "Got it" link.</p>
         <div id="tuList"></div></div>
-      <div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Work log post <small>paste in the team chat before payday</small></h2><button class="btn" id="wlCopy" type="button">📋 Copy post</button></div>
-        <pre id="wlPost" style="white-space:pre-wrap;font:inherit;font-size:14px;background:var(--bg,#f7f3ee);border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0 0"></pre></div>
     </section>
 
     <!-- SALES & SOURCING -->
@@ -1820,7 +1818,6 @@ function venmoBtn(l, W){
   return `<a class="btn sm ${sent ? '' : 'p'}" style="text-decoration:none;white-space:nowrap" target="_blank" rel="noopener" href="${venmoLink(user, Math.round(l.total * 100) / 100, note)}" data-venmo="${esc(l.key)}">${sent ? 'Opened ✓' : 'Pay ' + money(l.total)}</a>`;
 }
 document.addEventListener('click', async e => {
-  if (e.target.id === 'wlCopy') { const t = $('wlPost').textContent; try { await navigator.clipboard.writeText(t); toast('Post copied'); } catch (x) { prompt('Copy this post', t); } return; }
   const c = e.target.closest && e.target.closest('[data-copylog]'); if (c) { try { await navigator.clipboard.writeText(c.dataset.copylog); toast('Link copied'); } catch (x) { prompt('Copy this link', c.dataset.copylog); } return; }
   const d = e.target.closest && e.target.closest('[data-wldel]'); if (!d) return;
   if (!confirm('Remove this shift from payroll?')) return;
@@ -1963,9 +1960,6 @@ function renderPayroll(){
       <td class="n"><b>${money(l.total)}</b></td>${W.single && !paidAt ? `<td class="n">${venmoBtn(l, W)}</td>` : ''}</tr>`).join('') +
       `<tr><td><b>Total</b></td><td class="n"><b>${W.hours.toFixed(2)}</b></td><td></td><td class="hide-m"></td><td class="hide-m"></td><td class="hide-m"></td><td class="n"><b>${money(W.lines.reduce((t,l)=>t+l.showBonus+l.cleanBonus,0))}</b></td><td class="n"><b>${money(W.lines.reduce((t,l)=>t+l.tip,0))}</b></td><td class="n"><b>${money(W.lines.reduce((t,l)=>t+l.adj,0))}</b></td><td class="n"><b>${money(W.total)}</b></td>${W.single && !paidAt ? '<td></td>' : ''}</tr>`
       : `<tr><td colspan="11" class="empty">${PAY.error ? esc(PAY.error) : 'No Work Log entries in this range.'}</td></tr>`);
-  // Work log post for the team chat: everyone on this week's log with days and hours, then the react line.
-  $('wlPost').textContent = W.lines.length ? `📋 Work log: ${fmtD(R.from)} – ${fmtD(sun)}\n\n` + W.lines.map(l => `${l.name}: ${l.days} day${l.days === 1 ? '' : 's'}, ${l.hours.toFixed(1)} hrs`).join('\n')
-    + `\n\nReact to this message if your name is listed on the work log. If your name is missing or your hours look off, message me before payday.` : 'No one on the work log yet this week.';
   $('payBtn').hidden = !W.single || paidAt === 'before dashboard';
   $('payBtn').textContent = paidAt ? 'Undo paid' : 'Mark week paid';
   $('payBtn').disabled = !W.lines.length && !paidAt;
