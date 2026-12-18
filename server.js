@@ -2949,8 +2949,18 @@ app.post('/public/fit-sess/:id/saved', async (req, res) => {
 });
 // HQ: sizing tool leads as a spreadsheet. Hot = typed their room and tried 2+ couches or saved a picture, Warm = opened the link, Cold = never opened.
 // Sidebar badges: one small read (lead ids only).
+// HQ > Showing Tracker: open virtual showing requests. Done hides one (kept in the list with done: true).
+app.get('/api/virtual', async (req, res) => {
+  try { const L = ((await kget('bcd:virtual', [])) || []); res.json({ ok: true, list: L.filter(x => !x.done) }); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.post('/api/virtual/done', async (req, res) => {
+  try { const at = Number((req.body || {}).at), L = ((await kget('bcd:virtual', [])) || []), x = L.find(v => v.at === at);
+    if (!x) return res.status(404).json({ error: 'Not found' }); x.done = Date.now(); await kset('bcd:virtual', L); res.json({ ok: true }); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
 app.get('/api/badges', async (req, res) => {
-  try { const L = ((await kget('bcd:fitLeads', [])) || []).slice(-800); res.json({ ok: true, fit: L.map(l => l.id) }); }
+  try { const L = ((await kget('bcd:fitLeads', [])) || []).slice(-800), V = ((await kget('bcd:virtual', [])) || []).filter(x => !x.done); res.json({ ok: true, fit: L.map(l => l.id), virtual: V.map(x => 'v' + x.at) }); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
 app.get('/api/fit', async (req, res) => {
@@ -5589,7 +5599,7 @@ app.post('/public/virtual', async (req, res) => {
     list.unshift({ at: Date.now(), name, phone, when, couch, utm }); await kset('bcd:virtual', list.slice(0, 300));
     const first = name.split(' ')[0];
     sendText(phone, `Hi ${first}! Got your virtual showing request. We'll text you soon to set a time for your video call. - Billy's Couches`).catch(() => {});
-    pushAll('📱 Virtual showing request', `${name} · ${fmtPhone(phone)} · ${when}${couch ? ' · ' + couch : ''}`, '/?tab=sched', 'virtual').catch(() => {});
+    pushAll('📱 Virtual showing request', `${name} · ${fmtPhone(phone)} · ${when}${couch ? ' · ' + couch : ''}`, '/?tab=showings', 'virtual').catch(() => {});
     res.json({ ok: true });
   } catch (e) { console.log('Virtual showing failed', e.message); res.status(500).json({ error: 'Could not send that. Text Billy at (314) 899-7503.' }); }
 });
