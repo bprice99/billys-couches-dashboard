@@ -65,6 +65,12 @@ body{font-family:Inter,-apple-system,Segoe UI,Arial,sans-serif;background:var(--
 .cc img{width:100%;height:78px;object-fit:cover;display:block;background:#efe9e2}.cc div{padding:6px 8px;font-size:12px;font-weight:700;line-height:1.25}.cc small{display:block;color:var(--muted);font-weight:600;margin-top:2px}
 .bnp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.bnp button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:6px;font:inherit;cursor:pointer;text-align:center;color:inherit}.bnp button.on{border-color:var(--red);box-shadow:0 0 0 2px #fbf0ee inset}.bnp img,.bnp .both{display:block;width:100%;height:56px;object-fit:cover;border-radius:8px;background:#efe9e2}.bnp .both{display:flex;gap:2px;overflow:hidden}.bnp .both img{width:50%;height:56px;border-radius:0}.bnp b{display:block;font-size:13px;margin-top:5px}
 .cc.on{border-color:var(--red);box-shadow:0 0 0 2px #fbf0ee inset}
+.vor{display:flex;align-items:center;gap:12px;margin:40px 0 14px;color:var(--muted);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.vor:before,.vor:after{content:'';flex:1;height:1px;background:var(--line)}
+.vs{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:16px}
+.vs .vh{display:flex;align-items:center;gap:10px;font-weight:900;font-size:17px}.vs .vh span{width:36px;height:36px;border-radius:50%;background:#fbf0ee;color:var(--red);display:flex;align-items:center;justify-content:center;flex:none}
+.vs .vp{font-size:13.5px;color:var(--muted);margin:6px 0 12px;line-height:1.45}.vs .f{margin-bottom:10px}.vs .pills{margin-bottom:4px}
+.vs .btn{margin-top:12px;background:var(--dark)}.vs .vn{font-size:12.5px;color:var(--muted);text-align:center;margin-top:8px}
+.vs .vok{text-align:center;padding:6px 0}.vs .vok b{display:block;font-size:16px;margin:6px 0 4px}
 </style></head>
 <body><div class="wrap">
   <div class="top"><a class="logo" href="https://billyscouches.com"><img src="/public/logo.png" alt="Billy's Couches"></a><small>Book a showing</small></div>
@@ -104,7 +110,7 @@ function step1(msg){
       <small>${dn(d.date).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })}</small><b>${dn(d.date).getUTCDate()}</b>${d.slots.length ? '' : `<em>${d.closed ? 'Closed' : 'Full'}</em>`}</button>`).join('')}</div>
     ${day ? `<div class="lbl">${esc(day.label)}</div><div class="slots g2">${day.slots.map(s => `<button class="slot${ST.min === s.min ? ' on' : ''}" onclick="ST.min=${s.min};step1()">${esc(s.label)}</button>`).join('')}</div>`
       : '<p class="empty">No open times in the next few days. Text Billy at <a href="sms:+13148997503">(314) 899-7503</a> and we\'ll find a time.</p>'}
-    <button class="btn" ${ST.min === null ? 'disabled' : ''} onclick="step2()">Continue →</button>${STOP}</div>`;
+    <button class="btn" ${ST.min === null ? 'disabled' : ''} onclick="step2()">Continue →</button>${STOP}<div class="vor">Or see them from home</div>${virt()}</div>`;
 }
 function save(){ ['first', 'last', 'phone'].forEach(k => { if ($('f_' + k)) ST[k] = $('f_' + k).value; }); }
 // Phone box formats as they type: (314) 555-0123. Autofill with +1 works too.
@@ -129,6 +135,32 @@ function step2(err){
   window.scrollTo(0, 0); try { parent.postMessage({ bcShowTop: 1 }, '*'); } catch (e) {}   // land at the top of the details, not down by the reviews
 }
 // Pick without re-drawing the page, so the couch row doesn't jump back to the start.
+// Virtual showing: separate request under the showroom form. They leave name, cell and a rough time; Billy texts back to set it.
+const VS = { name: '', phone: '', when: '', sent: false, err: '' }, VS_WHEN = ['Today', 'Tomorrow', 'This weekend', 'Evenings'];
+const PHONE_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5 -2.5l5 2v4a2 2 0 0 1 -2 2a16 16 0 0 1 -15 -15a2 2 0 0 1 2 -2"/></svg>';
+function virt(){
+  if (VS.sent) return `<div class="vs" id="vs"><div class="vok"><div class="ck">✓</div><b>Got it, ${esc(VS.name.split(' ')[0])}!</b><div class="vp" style="margin:0">We'll text you soon to set a time for your video call.</div></div></div>`;
+  return `<div class="vs" id="vs"><div class="vh"><span>${PHONE_SVG}</span>Virtual showing</div>
+    <div class="vp">Can't make it in? See the couches on a live video call. It takes about 15 minutes.</div>
+    <div class="f"><input id="v_name" placeholder="Your name" autocomplete="name" value="${esc(VS.name)}" oninput="VS.name=this.value"></div>
+    <div class="f"><input id="v_phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(314) 555-0123" value="${esc(VS.phone)}" oninput="VS.phone=this.value"></div>
+    <div class="lbl" style="margin-top:4px">When's best?</div>
+    <div class="pills">${VS_WHEN.map(v => `<button type="button" class="pill${VS.when === v ? ' on' : ''}" onclick="VS.when='${v}';this.parentNode.querySelectorAll('.pill').forEach(x=>x.classList.toggle('on',x===this))">${v}</button>`).join('')}</div>
+    <div class="err${VS.err ? ' show' : ''}" id="v_err">${esc(VS.err)}</div>
+    <button class="btn" id="v_go" onclick="virtGo()">Request a video call</button>
+    <div class="vn">We'll text you to confirm a time.</div></div>`;
+}
+async function virtGo(){
+  const ph = VS.phone.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, ''), show = m => { VS.err = m; $('v_err').textContent = m; $('v_err').classList.toggle('show', !!m); };
+  if (VS.name.trim().length < 2) return show('Add your name.');
+  if (ph.length !== 10) return show('Enter a 10-digit cell number.');
+  if (!VS.when) return show("Pick when's best.");
+  show(''); $('v_go').disabled = true; $('v_go').textContent = 'Sending…';
+  try { const r = await fetch('/public/virtual', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: VS.name, phone: ph, when: VS.when, couch: ST.couch, ...UTM }) }), j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'Something went wrong.');
+    VS.sent = true; $('vs').outerHTML = virt();
+  } catch (e) { $('v_go').disabled = false; $('v_go').textContent = 'Request a video call'; show(e.message || 'Something went wrong. Text Billy at (314) 899-7503.'); }
+}
 function pickPill(el, k){ ST[k] = el.dataset.v; el.parentNode.querySelectorAll('.pill').forEach(x => x.classList.toggle('on', x === el)); }
 function pickCouch(id){ ST.couch = ST.couch === id ? '' : id; document.querySelectorAll('.cc').forEach(x => x.classList.toggle('on', x.dataset.id === ST.couch)); }
 async function book(){

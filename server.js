@@ -5570,6 +5570,28 @@ app.post('/public/showing', async (req, res) => {
     res.json({ ok: true, when, first, couch: couch ? couch.title : '' });
   } catch (e) { console.log('Showing booking failed', e.message); res.status(500).json({ error: 'Could not book that time. Text Billy at (314) 899-7503.' }); }
 });
+// Virtual showing requests (the section under the showing form): saved, HQ notification, and a confirmation text.
+// No set time: Billy texts them back to pick one. Kept 90 days in bcd:virtual.
+const vsHits = new Map();
+app.post('/public/virtual', async (req, res) => {
+  try {
+    const ip = clientIp(req), n = (vsHits.get(ip) || 0) + 1; vsHits.set(ip, n); setTimeout(() => vsHits.delete(ip), 3600e3);
+    if (n > 8) return res.status(429).json({ error: 'Too many tries. Text Billy at (314) 899-7503.' });
+    const b = req.body || {}, name = shfCap(clean(b.name, 60)), phone = String(b.phone || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, ''), when = ['Today', 'Tomorrow', 'This weekend', 'Evenings'].includes(b.when) ? b.when : '';
+    if (name.length < 2) return res.status(400).json({ error: 'Add your name.' });
+    if (phone.length !== 10) return res.status(400).json({ error: 'Enter a 10-digit cell number.' });
+    if (!when) return res.status(400).json({ error: "Pick when's best." });
+    const bnP = /^bn-/.test(b.couch || '') && BN_PRODUCTS.find(p => 'bn-' + p.id === b.couch);
+    const couch = b.couch === 'bn-both' ? 'Hazel + Ozark (Brand New)' : bnP ? bnP.name.replace(' 5-Piece Sectional', '') + ' (Brand New)' : '';
+    const utm = {}; ['fbcamp', 'fbsource', 'utm_adset', 'utm_ad', 'utm_source', 'utm_campaign', 'src'].forEach(k => { if (b[k]) utm[k] = clean(b[k], 120); });
+    const list = ((await kget('bcd:virtual', [])) || []).filter(x => x.at > Date.now() - 90 * 864e5);
+    list.unshift({ at: Date.now(), name, phone, when, couch, utm }); await kset('bcd:virtual', list.slice(0, 300));
+    const first = name.split(' ')[0];
+    sendText(phone, `Hi ${first}! Got your virtual showing request. We'll text you soon to set a time for your video call. - Billy's Couches`).catch(() => {});
+    pushAll('📱 Virtual showing request', `${name} · ${fmtPhone(phone)} · ${when}${couch ? ' · ' + couch : ''}`, '/?tab=sched', 'virtual').catch(() => {});
+    res.json({ ok: true });
+  } catch (e) { console.log('Virtual showing failed', e.message); res.status(500).json({ error: 'Could not send that. Text Billy at (314) 899-7503.' }); }
+});
 // HQ: showing form settings + the next few days.
 app.get('/api/showform', async (req, res) => {
   try { const s = await shfState(), c = s.cfg, sp = c.special || {}, g = await google(false).catch(() => ({})), today = ctYmd(new Date());
