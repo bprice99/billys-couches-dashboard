@@ -41,6 +41,9 @@ if (window.top !== window || /[?&]emb=1/.test(location.search)) document.body.cl
 const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ICON = { walkin: '🚪', run: '🚚', pick: '🙋', show: '🏠', clean: '🧽', truck: '🚛', warehouse: '🏭', refill: '🔄', cal: '📌' };
 let D = null, tmr = null;
+// Every board ends with the react line (added if it's missing, on load and on copy).
+const REACT = 'React to this message if your name is listed on the job board.';
+const withReact = t => (t = String(t || '').replace(/\s+$/, ''), t.includes(REACT) ? t : t + '\n\n' + REACT);
 const tomorrow = () => { const t = new Date(Date.now() + 864e5); return t.toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }); };
 const hm = ms => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Chicago' }).replace(':00', '').replace(' ', '').toLowerCase();
 async function load(){
@@ -59,12 +62,12 @@ async function load(){
     else { bar = `<div class="bar">${wins.map(([a, b]) => `<i style="left:${pct(a)}%;right:${100 - pct(b)}%"></i>`).join('')}${p.red.map(([a, b]) => `<i class="red" style="left:${pct(a)}%;right:${100 - pct(b)}%"></i>`).join('')}</div>`;
       t = `<span class="t">${wins.map(([a, b]) => (b - a > 20 * 3600e3 ? 'All day' : hm(a) + '–' + hm(b))).join(', ')}${red ? '<br><span style="color:#b3261e">busy event</span>' : ''}</span>`; }
     return `<div class="p"><b>${esc(p.name)}</b>${bar}${t}</div>`; }).join('');
-  $('plan').value = D.plan ? D.plan.text : D.draft; $('st').textContent = D.plan ? 'Saved ' + new Date(D.plan.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : 'This is a draft from the calendar. Edit it, then copy.';
+  $('plan').value = withReact(D.plan ? D.plan.text : D.draft); $('st').textContent = D.plan ? 'Saved ' + new Date(D.plan.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : 'This is a draft from the calendar. Edit it, then copy.';
 }
 async function save(){ try { await fetch('/api/daily/plan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ date: $('date').value, text: $('plan').value }) }); $('st').innerHTML = '<span class="saved">Saved</span>'; } catch { $('st').textContent = 'Could not save. Check your connection.'; } }
 $('plan').addEventListener('input', () => { clearTimeout(tmr); $('st').textContent = 'Saving...'; tmr = setTimeout(save, 800); });
 $('date').addEventListener('change', load);
-$('copy').addEventListener('click', async () => { const t = $('plan').value; try { await navigator.clipboard.writeText(t); } catch { $('plan').select(); document.execCommand('copy'); } save(); $('copy').textContent = '✅ Copied. Paste it in Telegram'; setTimeout(() => $('copy').textContent = '📋 Copy for Telegram', 2500); });
-$('redraft').addEventListener('click', () => { if (D && confirm('Replace what you typed with a fresh draft from the calendar?')) { $('plan').value = D.draft; save(); } });
+$('copy').addEventListener('click', async () => { $('plan').value = withReact($('plan').value); const t = $('plan').value; try { await navigator.clipboard.writeText(t); } catch { $('plan').select(); document.execCommand('copy'); } save(); $('copy').textContent = '✅ Copied. Paste it in Telegram'; setTimeout(() => $('copy').textContent = '📋 Copy for Telegram', 2500); });
+$('redraft').addEventListener('click', () => { if (D && confirm('Replace what you typed with a fresh draft from the calendar?')) { $('plan').value = withReact(D.draft); save(); } });
 load();
 </script></body></html>
