@@ -74,7 +74,7 @@ app.use((req, res, next) => {
   res.setHeader('Strict-Transport-Security', 'max-age=15552000; includeSubDomains');
   // The sizing tool's "Arrange pieces" screen opens inside HQ itself, so /fit may be framed by HQ (same site only).
   if (req.path === '/fit' || req.path === '/jobs') res.setHeader('X-Frame-Options', 'SAMEORIGIN');
-  else if (!req.path.startsWith('/public/') && req.path !== '/brand-new' && req.path !== '/showing') res.setHeader('X-Frame-Options', 'SAMEORIGIN');   // SAMEORIGIN so HQ's home-screen app can show its own pages in a Back-button panel. /showing is embedded on billyscouches.com/visitshowroom
+  else if (!req.path.startsWith('/public/') && req.path !== '/brand-new' && req.path !== '/showing' && req.path !== '/virtual') res.setHeader('X-Frame-Options', 'SAMEORIGIN');   // SAMEORIGIN so HQ's home-screen app can show its own pages in a Back-button panel. /showing is embedded on billyscouches.com/visitshowroom
   next();
 });
 // "Will it fit?" on its own address (e.g. fit.billyscouches.com). Set FIT_BASE in Railway after adding the
@@ -5520,6 +5520,7 @@ async function shfDays(s, onlyDate) {
   }
   return out;
 }
+app.get('/virtual', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'virtual.html')));
 app.get('/showing', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'showing.html')));
 // Showing page data is cached for 15 seconds (cleared on every booking) so the page loads instantly.
 let SHF_CACHE = { at: 0, body: null };

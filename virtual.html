@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Virtual Showing · Billy's Couches</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--red:#b0524c;--red2:#963f3a;--dark:#2b1d16;--cream:#f7f3ee;--line:#e8e0d6;--muted:#7a6f66;--green:#2e7d4f}
+*{box-sizing:border-box}html,body{margin:0;background:transparent}
+body{font-family:Inter,-apple-system,Segoe UI,Arial,sans-serif;color:var(--dark);-webkit-font-smoothing:antialiased}
+.wrap{max-width:480px;margin:0 auto;padding:4px}
+.f{margin-bottom:12px}.f input{width:100%;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:13px;font:inherit;font-size:16px;color:var(--dark);outline:none}.f input:focus{border-color:var(--red)}
+.lbl{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
+.btn{display:block;width:100%;border:0;background:var(--red);color:#fff;text-align:center;font-weight:800;border-radius:14px;padding:16px;font-size:16px;margin-top:18px;cursor:pointer;font-family:inherit}.btn:disabled{opacity:.45}
+.err{background:#fdecea;color:#b91c1c;border-radius:12px;padding:12px 14px;font-size:14px;margin-top:12px;display:none}.err.show{display:block}
+.ck{width:56px;height:56px;border-radius:50%;background:#e3f1e8;color:var(--green);font-size:28px;font-weight:900;display:flex;align-items:center;justify-content:center;margin:4px auto 6px}
+.pills{display:flex;flex-wrap:wrap;gap:7px}.pill{background:#fff;border:1.5px solid var(--line);border-radius:99px;padding:9px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;color:inherit}.pill.on{border-color:var(--red);background:#fbf0ee;color:var(--red)}
+.vor{display:flex;align-items:center;gap:12px;margin:40px 0 14px;color:var(--muted);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.vor:before,.vor:after{content:'';flex:1;height:1px;background:var(--line)}
+.vs{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:16px}
+.vs .vh{display:flex;align-items:center;gap:10px;font-weight:900;font-size:17px}.vs .vh span{width:36px;height:36px;border-radius:50%;background:#fbf0ee;color:var(--red);display:flex;align-items:center;justify-content:center;flex:none}
+.vs .vp{font-size:13.5px;color:var(--muted);margin:6px 0 12px;line-height:1.45}.vs .f{margin-bottom:10px}.vs .pills{margin-bottom:4px}
+.vs .btn{margin-top:12px;background:var(--dark)}.vs .vn{font-size:12.5px;color:var(--muted);text-align:center;margin-top:8px}
+.vs .vok{text-align:center;padding:6px 0}.vs .vok b{display:block;font-size:16px;margin:6px 0 4px}
+.vs{margin-top:0}
+</style></head>
+<body><div class="wrap" id="app"></div>
+<script>
+// Virtual showing card on its own, embedded on billyscouches.com under "On the floor now" (Visit Showroom + Brand New pages).
+// Tells the parent page its height so the iframe fits. ?couch=bn-hazel etc. tags the Brand New page.
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const Q = new URLSearchParams(location.search), UTM = {};
+['fbcamp', 'fbsource', 'utm_adset', 'utm_ad', 'utm_source', 'utm_campaign', 'src'].forEach(k => { if (Q.get(k)) UTM[k] = Q.get(k); });
+const ST = { couch: Q.get('couch') || (Q.get('src') === 'new' ? 'bn-both' : '') };
+// Virtual showing: separate request under the showroom form. They leave name, cell and a rough time; Billy texts back to set it.
+const VS = { name: '', phone: '', when: '', sent: false, err: '' }, VS_WHEN = ['Today', 'Tomorrow', 'This weekend', 'Evenings'];
+const PHONE_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5 -2.5l5 2v4a2 2 0 0 1 -2 2a16 16 0 0 1 -15 -15a2 2 0 0 1 2 -2"/></svg>';
+function virt(){
+  if (VS.sent) return `<div class="vs" id="vs"><div class="vok"><div class="ck">✓</div><b>Got it, ${esc(VS.name.split(' ')[0])}!</b><div class="vp" style="margin:0">We'll text you soon to set a time for your video call.</div></div></div>`;
+  return `<div class="vs" id="vs"><div class="vh"><span>${PHONE_SVG}</span>Virtual showing</div>
+    <div class="vp">Can't make it in? See the couches on a live video call. It takes about 15 minutes.</div>
+    <div class="f"><input id="v_name" placeholder="Your name" autocomplete="name" value="${esc(VS.name)}" oninput="VS.name=this.value"></div>
+    <div class="f"><input id="v_phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(314) 555-0123" value="${esc(VS.phone)}" oninput="VS.phone=this.value"></div>
+    <div class="lbl" style="margin-top:4px">When's best?</div>
+    <div class="pills">${VS_WHEN.map(v => `<button type="button" class="pill${VS.when === v ? ' on' : ''}" onclick="VS.when='${v}';this.parentNode.querySelectorAll('.pill').forEach(x=>x.classList.toggle('on',x===this))">${v}</button>`).join('')}</div>
+    <div class="err${VS.err ? ' show' : ''}" id="v_err">${esc(VS.err)}</div>
+    <button class="btn" id="v_go" onclick="virtGo()">Request a video call</button>
+    <div class="vn">We'll text you to confirm a time.</div></div>`;
+}
+async function virtGo(){
+  const ph = VS.phone.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, ''), show = m => { VS.err = m; $('v_err').textContent = m; $('v_err').classList.toggle('show', !!m); };
+  if (VS.name.trim().length < 2) return show('Add your name.');
+  if (ph.length !== 10) return show('Enter a 10-digit cell number.');
+  if (!VS.when) return show("Pick when's best.");
+  show(''); $('v_go').disabled = true; $('v_go').textContent = 'Sending…';
+  try { const r = await fetch('/public/virtual', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: VS.name, phone: ph, when: VS.when, couch: ST.couch, ...UTM }) }), j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'Something went wrong.');
+    VS.sent = true; $('vs').outerHTML = virt(); fit();
+  } catch (e) { $('v_go').disabled = false; $('v_go').textContent = 'Request a video call'; show(e.message || 'Something went wrong. Text Billy at (314) 899-7503.'); }
+}
+function fit(){ try { parent.postMessage({ bcVirtualH: document.documentElement.scrollHeight }, '*'); } catch (e) {} }
+$('app').innerHTML = virt(); new ResizeObserver(fit).observe(document.body); fit();
+</script></body></html>
