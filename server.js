@@ -582,6 +582,16 @@ app.post('/api/loads', async (req, res) => {
     res.json({ ok: true, id: load.id });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
+// Remove a load entered by mistake. Refuses if any unit is already sold.
+app.post('/api/loads/remove', async (req, res) => {
+  try {
+    const id = String((req.body || {}).id || ''), loads = await getLoads(), i = loads.findIndex(l => l.id === id);
+    if (i < 0) return res.status(404).json({ error: 'Load not found' });
+    if (loads[i].units.some(u => u.status === 'sold')) return res.status(409).json({ error: 'This load has sold units' });
+    const [gone] = loads.splice(i, 1); await kset(KEYS.loads, loads);
+    res.json({ ok: true, removed: gone.loadId, units: gone.units.length });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
 app.post('/api/loads/unit', async (req, res) => {
   try {
     const { id, uid, status, soldPrice, soldDate } = req.body || {};
