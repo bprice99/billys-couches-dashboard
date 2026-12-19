@@ -21,7 +21,7 @@ a{color:inherit}.serif{font-family:Georgia,"Times New Roman",serif;font-weight:4
 .chips{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.chips span{background:#fff;border:1px solid #e6dcd5;border-radius:999px;padding:9px 16px;font-size:14px;font-weight:600}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:24px;padding:28px 24px 36px}
 .card{background:#fff;border-radius:18px;overflow:hidden;border:1px solid var(--line);display:flex;flex-direction:column}
-.ph{position:relative;aspect-ratio:16/10;background:#fff center 78%/cover no-repeat;cursor:pointer;border-bottom:1px solid var(--line)}.ph.cover{background-size:cover}
+.ph{position:relative;aspect-ratio:16/10;background:#fff center 78%/cover no-repeat;cursor:pointer;border-bottom:1px solid var(--line)}.ph.cover{background-size:cover}.ph.cut{background-size:84% auto,100% 100%,100% 100%;background-position:center 56%,center,center;background-repeat:no-repeat}
 .badge{position:absolute;top:12px;left:12px;color:#fff;font-size:11px;font-weight:800;letter-spacing:.06em;padding:6px 10px;border-radius:999px;background:var(--red)}.badge.g{background:var(--green)}
 .bd{padding:18px 20px 20px;display:flex;flex-direction:column;flex:1}.bd h3{margin:0 0 4px;font-size:20px}.br{font-size:13.5px;color:var(--muted)}
 .pr{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:12px 0 2px}.pr b{font-size:26px;font-weight:800}.pr s{color:#9a8f86;font-size:14px}.save{background:#e3efe6;color:var(--green);font-weight:800;font-size:12.5px;padding:4px 9px;border-radius:999px}
@@ -156,7 +156,7 @@ function grid(){
     : `<div class="hero"><span class="tag">Brand new · first truckload · arriving Dec 4</span><h1 class="serif">Reserve a brand-new sectional <br>before it lands.</h1><p>Only 4 of each are coming on this truck. Hold yours with a $${D.deposit} deposit, and it's set aside with your name on it.</p>
       <div class="cd" data-cd="big"></div>
       <div class="chips"><span>✓ Brand new, never sat on</span><span>✓ $${D.deliveryFee} white-glove delivery</span><span>✓ Deposit comes off your price</span><span>✓ Refundable until it arrives</span></div></div>`;
-  const cards = D.products.map(p => `<div class="card"><div class="ph" data-view="${p.id}" style="background-image:url(${p.photos[0]})${cov(p.photos[0]) ? '' : ';background-size:contain;background-position:center'}"><span class="badge${L ? ' g' : ''}">${L ? (p.left ? 'IN STOCK' : 'SOLD OUT') : 'ARRIVING DEC 4'}</span></div>
+  const cards = D.products.map(p => `<div class="card"><div class="ph${p.cut ? ' cut' : ''}" data-view="${p.id}" style="${p.cut ? `background-image:url(${p.cut}),radial-gradient(ellipse 42% 9% at 50% 80%,rgba(70,45,25,.3),rgba(70,45,25,0) 70%),linear-gradient(180deg,#f7f1e9 0%,#eadfcf 100%)` : `background-image:url(${p.photos[0]})${cov(p.photos[0]) ? '' : ';background-size:contain;background-position:center'}`}"><span class="badge${L ? ' g' : ''}">${L ? (p.left ? 'IN STOCK' : 'SOLD OUT') : 'ARRIVING DEC 4'}</span></div>
     <div class="bd"><h3>${esc(p.name)}</h3><div class="br">${esc(p.brand)}</div>${sw(p)}${p.tagline ? `<div class="tl">${esc(p.tagline)}</div>` : ''}${priceRow(p)}
     <div class="specs">${p.specs.filter(s => ['Overall size', 'Fabric', 'Pieces'].includes(s[0])).map(s => `<span>${esc(s[0])}</span><b>${esc(s[1])}</b>`).join('')}</div>
     ${stockBar(p)}<div class="row">${ctas(p)}</div></div></div>`).join('');

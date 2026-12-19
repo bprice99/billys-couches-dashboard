@@ -4089,14 +4089,14 @@ const BN_LAUNCH = Date.parse(process.env.BN_LAUNCH || '2026-12-04T06:00:00Z'); /
 const BN_DEPOSIT = 100;
 const BN_PRODUCTS = [
   { id: 'harmont', name: 'Hazel 5-Piece Sectional', brand: "Billy's Couches", color: 'Camel', tagline: 'Pillows included · deepest seats · plush reversible cushions', price: 2386, launch: 2186, ottoman: 286, units: 4,
-    photos: ['h6', 'h7', 'h8'], video: 'hazel-home', cover: ['h6', 'h7', 'h8'], note: 'Throw pillows included. Add the matching ottoman for $286.',
+    photos: ['h6', 'h7', 'h8'], video: 'hazel-home', cut: 'hazel', cover: ['h6', 'h7', 'h8'], note: 'Throw pillows included. Add the matching ottoman for $286.',
     pieces: [{ name: 'Corner wedge', w: 45, d: 45 }, { name: 'Armless', w: 38, d: 45, qty: 2 }, { name: 'Left arm', w: 41, d: 45, side: 'L' }, { name: 'Right arm', w: 41, d: 45, side: 'R' }, { name: 'Ottoman', w: 43, d: 43 }],
     blurb: "Deep seats and high backs that feel genuinely comfortable without losing the support to keep you there all day. Plush reversible seat and back cushions hold their shape long after the new-couch feeling wears off.",
     specs: [['Overall size', 'About 124" x 124" corner'], ['Depth', '45"'], ['Back height', '37" (top of back cushion)'], ['Seat height', '19"'], ['Arm height', '26"'],
       ['Fabric', 'Camel, a light warm beige'], ['Cushions', 'Deep, plush, reversible seat and back cushions'], ['Pieces', 'Left-arm, right-arm, 2 armless and a corner wedge'], ['Ottoman', 'Optional add-on, +$286. Same fabric, 43" x 43" x 19" tall'], ['Throw pillows', 'Included'],
       ['Modular', 'Yes, every piece moves separately'], ['Legs', 'Removable, 1" tall']] },
   { id: 'ryker', name: 'Ozark 5-Piece Sectional', brand: "Billy's Couches", color: 'Stone', tagline: 'Pillows included · performance fabric · washable covers', price: 2786, launch: 2586, ottoman: 336, units: 4,
-    photos: ['r9', 'r10', 'r11'], cover: ['r9', 'r10', 'r11'], note: 'Throw pillows included. Add the matching ottoman for $336.',
+    photos: ['r9', 'r10', 'r11'], cut: 'ozark', cover: ['r9', 'r10', 'r11'], note: 'Throw pillows included. Add the matching ottoman for $336.',
     pieces: [{ name: 'Corner wedge', w: 44, d: 44 }, { name: 'Armless', w: 37, d: 44, qty: 2 }, { name: 'Left arm', w: 42, d: 44, side: 'L' }, { name: 'Right arm', w: 42, d: 44, side: 'R' }, { name: 'Ottoman', w: 43, d: 43 }],
     blurb: 'A deep, sink-in corner sectional with a gel-infused cushion topper and performance fabric you can actually live on. Fully modular, so it fits your room your way.',
     specs: [['Overall size', '123" x 123" corner'], ['Depth', '44"'], ['Back height', '36" (top of back cushion)'], ['Seat height', '20"'], ['Arm height', '26"'],
@@ -4368,11 +4368,14 @@ app.get('/public/bn/:f', async (req, res) => { const f = req.params.f; if (!BN_P
   res.set('Cache-Control', 'public, max-age=86400').set('Access-Control-Allow-Origin', '*');
   if (w) { const tk = 'bn:' + f + ':' + w, t = THUMBS.get(tk) || await thumbOf(tk, await fs.promises.readFile(file), w); if (t) return res.type('image/jpeg').send(t); }
   res.sendFile(file); });
+// Background-removed product shots for the Brand New cards (made in Canva from Billy's own floor photos).
+app.get('/public/bn-cut/:f', (req, res) => { const f = String(req.params.f || ''); if (!BN_PRODUCTS.some(p => p.cut === f) || !fs.existsSync(path.join(__dirname, 'bn', 'cut', f + '.webp'))) return res.sendStatus(404);
+  res.set('Cache-Control', 'public, max-age=86400').set('Access-Control-Allow-Origin', '*').type('image/webp').sendFile(path.join(__dirname, 'bn', 'cut', f + '.webp')); });
 app.get('/public/brand-new', async (req, res) => {
   dropCors(res);
   try { const st = await bnGet(), live = bnLive();
     res.set('Cache-Control', 'no-store').json({ ok: true, now: Date.now(), launchAt: BN_LAUNCH, live, deposit: BN_DEPOSIT, deliveryFee: deliveryFee(), fitUrl: FIT_BASE ? FIT_BASE + '/' : PUBLIC_BASE + '/fit',
-      products: BN_PRODUCTS.map(p => { const taken = bnCount(st, p.id); return { ...p, photos: p.photos.map(bnPhoto), cover: (p.cover || []).map(bnPhoto), crop: Object.fromEntries(Object.entries(p.crop || {}).map(([k, v]) => ['/public/bn/' + k, v])), reserved: taken, left: Math.max(0, p.units - taken), now: live ? p.price : p.launch }; }) });
+      products: BN_PRODUCTS.map(p => { const taken = bnCount(st, p.id); return { ...p, photos: p.photos.map(bnPhoto), cover: (p.cover || []).map(bnPhoto), cut: p.cut ? '/public/bn-cut/' + p.cut : '', crop: Object.fromEntries(Object.entries(p.crop || {}).map(([k, v]) => ['/public/bn/' + k, v])), reserved: taken, left: Math.max(0, p.units - taken), now: live ? p.price : p.launch }; }) });
   } catch (e) { res.status(500).json({ error: 'unavailable' }); }
 });
 const bnHits = new Map();
