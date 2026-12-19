@@ -2607,6 +2607,8 @@ const SST_KEY = 'bcd:soldStory', SST_EVERY = () => Math.max(1, Math.min(6, Numbe
 // One sale = one id: a couch marked Sold in Drops keeps its Drops id after its Sales Log order is matched (so it isn't counted twice).
 // Not the couch title: the same model can sell twice (two Tisdales), and each one counts.
 const sstSig = o => o.dkey || o.key || (o.title || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 40);
+// Add-on pieces (a lone ottoman or an extra armless piece) aren't their own story tile. "Sectional with Storage Ottoman" is still a sectional.
+const sstAddOn = t => /ottoman|armless/i.test(t || '') && !/sectional|sofa|couch|chair|loveseat|recliner/i.test(t || '');
 const sstName = t => String(t || '').replace(/\s*[~&(].*$/, '').replace(/\bwith\b.*$/i, '').replace(/\b(fabric|leather|power|reclining|convertible|thomasville|\d+\s*-?\s*(piece|pc))\b/gi, ' ').replace(/\s+/g, ' ').trim() || 'Sectional';
 async function soldStorySweep() {
   const orders = await recentOrders(14), st = await kget(SST_KEY, null);
@@ -2616,7 +2618,7 @@ async function soldStorySweep() {
   const seen = new Set(st.seen || []), fresh = orders.filter(o => !seen.has(sstSig(o))).reverse();   // oldest first
   if (!fresh.length) { if (st.mig) { delete st.mig; await kset(SST_KEY, st); } return; }
   delete st.mig; st.seen = (st.seen || []).concat(fresh.map(sstSig)).slice(-400);
-  st.pending = (st.pending || []).concat(fresh.filter(o => !/ottoman|armless/i.test(o.title || '')).map(o => ({ title: sstName(o.title), who: igName(o.customer), photo: o.photo || '', at: o.at })));
+  st.pending = (st.pending || []).concat(fresh.filter(o => !sstAddOn(o.title)).map(o => ({ title: sstName(o.title), who: igName(o.customer), photo: o.photo || '', at: o.at })));
   const n = SST_EVERY(); let made = 0;
   while (st.pending.length >= n) {
     const items = st.pending.splice(0, n).reverse(), id = crypto.randomBytes(5).toString('hex');   // newest sale is the big photo
@@ -2634,9 +2636,9 @@ app.get('/api/story/sold', async (req, res) => {
     // ?day=today (or YYYY-MM-DD): every sale from that day, not just the last 3.
     const dq = String(req.query.day || ''), day = dq === 'today' ? ctYmd(new Date()) : /^\d{4}-\d{2}-\d{2}$/.test(dq) ? dq : '';
     const pick = o => ({ title: sstName(o.title), who: igName(o.customer), photo: o.photo || '' });
-    let items = s ? s.items : day ? (await recentOrders(10)).filter(o => o.at && ctYmd(new Date(o.at)) === day && !/ottoman|armless/i.test(o.title || '')).slice(0, 9).map(pick)
-      : (await recentOrders(30)).filter(o => !/ottoman|armless/i.test(o.title || '')).slice(0, SST_EVERY()).map(pick);
-    items = items.filter(x => !/ottoman|armless/i.test(x.title || '')).map(x => ({ ...x, photo: x.photo ? '/api/story/img?u=' + encodeURIComponent(x.photo) : '' }));
+    let items = s ? s.items : day ? (await recentOrders(10)).filter(o => o.at && ctYmd(new Date(o.at)) === day && !sstAddOn(o.title)).slice(0, 9).map(pick)
+      : (await recentOrders(30)).filter(o => !sstAddOn(o.title)).slice(0, SST_EVERY()).map(pick);
+    items = items.filter(x => !sstAddOn(x.title)).map(x => ({ ...x, photo: x.photo ? '/api/story/img?u=' + encodeURIComponent(x.photo) : '' }));
     { const pics = items.filter(x => x.photo); if (pics.length) items = pics; }   // a sale with no couch photo (add-on piece, Sales Log-only row) would post as a blank tile
     res.json({ ok: true, at: s ? s.at : Date.now(), day, items, stories: (st.stories || []).slice(0, 10).map(x => ({ id: x.id, at: x.at })) });
   } catch (e) { res.status(500).json({ error: e.message }); }
