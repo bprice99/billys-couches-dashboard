@@ -5500,7 +5500,7 @@ function demoData() {
 // assigned the day before on the job board / work log. Each booking becomes a "Showing for <name>" event on the
 // Billy's Couches calendar in the same format Jotform used, so the job board, no-show texts and warm leads keep working.
 const SHF_KEY = 'bcd:showForm';
-const SHF_DEFAULT = { hosts: ['Finley', 'Collin', 'Gunnarr', 'Luke', 'Zach'], billyAway: [], closed: [], special: {}, quick: [], slot: 20, notice: 2, days: 3,
+const SHF_DEFAULT = { hosts: ['Finley', 'Collin', 'Gunnarr', 'Luke', 'Zach'], billyAway: [], closed: [], special: {}, quick: [], slot: 20, notice: 4, days: 3,
   hours: { 0: [840, 1260], 1: [540, 1260], 2: [540, 1260], 3: [540, 1260], 4: [540, 1260], 5: [540, 1260], 6: [540, 1260] } };
 // Days the store is closed no matter what HQ's showing settings say (holidays). More closed dates can be added in HQ.
 const SHF_HOLIDAYS = ['2026-11-26'];   // Thanksgiving
