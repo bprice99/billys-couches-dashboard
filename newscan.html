@@ -49,6 +49,7 @@ h1{font-size:27px;line-height:1.12;margin:4px 0 4px;font-weight:900}
 .hv ul{margin:0;padding:0;list-style:none}.hv li{padding:8px 0;border-top:1px solid var(--line);font-size:14.5px}.hv li b{color:#2e7d4f;margin-right:8px}
 .why{background:#241a15;color:#fff;border-radius:16px;padding:20px 18px;margin-bottom:12px}.why .k{color:#e0a397}.why p{margin:0 0 16px;font-size:15px;line-height:1.55;color:#eee5dc}
 .why .wg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.why .wg div{background:rgba(255,255,255,.07);border-radius:12px;padding:12px}.why .wg i{display:block;font-style:normal;font-size:20px;margin-bottom:4px}.why .wg b{font-size:14px}
+.stp{display:flex;align-items:center;gap:8px}.stp button{width:30px;height:30px;border-radius:9px;border:1.5px solid #cbbfb3;background:#fff;font:inherit;font-weight:800;font-size:16px;line-height:1;cursor:pointer;color:inherit}.stp span{min-width:12px;text-align:center;font-weight:800}.xn{font-size:12.5px;color:#7a5a2e;background:#f8efe1;border-radius:8px;padding:7px 10px;margin:6px 0 2px}
 </style></head><body>
 <div class="top"><b>BILLY'S COUCHES</b><span>📍 You're in the showroom</span></div>
 <div id="app"><div class="empty">Loading…</div></div>
@@ -58,20 +59,22 @@ const $ = id => document.getElementById(id);
 const money = n => '$' + Math.round(n).toLocaleString('en-US');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ORDER = 'https://order.billyscouches.com/', NEWPAGE = 'https://www.billyscouches.com/new', SMS = 'sms:+13148997503';
-let D = null, OTT = {}, HOW = 'delivery';
+let D = null, OTT = {}, ARM = {}, HOW = 'delivery';
 const spec = (p, k) => (p.specs.find(s => s[0] === k) || [])[1] || '';
 const short = p => p.name.split(' ')[0];
 const titleOf = p => p.name + ' (Brand New, ' + p.color + ')';                       // must match HQ /public/orderable
 const ottTitle = p => short(p) + ' Matching Ottoman (Brand New, ' + p.color + ')';
+const armTitle = (p, n) => short(p) + (n === 2 ? ' 2 Armless Middle Pieces' : ' Armless Middle Piece') + ' (Brand New, ' + p.color + ', made to order)';   // must match HQ /public/orderable
+const armN = p => p.arm ? (ARM[p.id] || 0) : 0;
 const perks = { harmont: 'Deepest seats · reversible cushions', ryker: 'Washable covers · gel-infused topper' };
-const total = p => p.now + (OTT[p.id] ? p.ottoman : 0) + (HOW === 'delivery' ? D.deliveryFee : 0);
+const total = p => p.now + (OTT[p.id] ? p.ottoman : 0) + armN(p) * (p.arm || 0) + (HOW === 'delivery' ? D.deliveryFee : 0);
+const armStep = (p, d) => { ARM[p.id] = Math.max(0, Math.min(2, armN(p) + d)); detail(cur()); };
 
 function list(){
   $('bar').innerHTML = '';
   $('app').innerHTML = `<div class="pad"><div class="eye">✨ BRAND NEW · STILL IN THE PLASTIC</div>
     <h1>Which one are you sitting on?</h1><div class="sub">Tap it to see the price and details, then take one home.</div>
     <div class="stock" style="background:#fff8ec;border-color:#e8c98a"><span style="font-size:20px">🛋️</span><div><b>You're sitting on our display model.</b><br><span style="color:var(--mut)">Yours comes brand new from our back stock, still wrapped in the factory plastic and never sat on.</span></div></div>
-      <div class="stock" style="background:#eef7f1;border-color:#9fcfb2"><span style="font-size:20px">💳</span><div><b>Take it home today, pay over time.</b><br><span style="color:var(--mut)">Split it into monthly payments with Affirm, Klarna or Snap. See your monthly price at checkout in about a minute.</span></div></div>
     ${D.products.map(p => `<a class="pick" href="#${slug(p)}"><div class="ph" style="background-image:url('${esc(p.photos[0])}')"><span class="badge">${esc(p.color.toUpperCase())}</span></div>
       <div class="row"><div><b class="n">${esc(short(p))}</b><div class="sub" style="font-size:13px">${esc(perks[p.id] || p.tagline)}</div></div>
       <div class="pr"><b>${money(p.now)}</b><span class="go">See details →</span></div></div></a>`).join('')}
@@ -92,10 +95,10 @@ function detail(p){
       ${!D.live && p.launch < p.price ? `<span class="tag">Launch price · save ${money(p.price - p.launch)}</span>` : ''}
       ${stock}
       <div class="stock" style="background:#fff8ec;border-color:#e8c98a"><span style="font-size:20px">🛋️</span><div><b>This one on the floor is our display model.</b><br><span style="color:var(--mut)">Yours comes brand new from our back stock, still wrapped in the factory plastic and never sat on.</span></div></div>
-      <div class="stock" style="background:#eef7f1;border-color:#9fcfb2"><span style="font-size:20px">💳</span><div><b>Take it home today, pay over time.</b><br><span style="color:var(--mut)">Split it into monthly payments with Affirm, Klarna or Snap. See your monthly price at checkout in about a minute.</span></div></div>
       <div class="chips"><span>${esc(spec(p, 'Overall size').replace(/^About /, ''))}</span><span>${esc(spec(p, 'Depth'))} deep seats</span><span>Fully modular</span><span>Throw pillows included</span></div>
       ${!D.live || p.left ? `<div class="card"><h3>BUILD YOURS</h3>
         ${p.ottoman ? `<div class="opt"><span>Matching ottoman <span style="color:var(--mut)">43" × 43"</span></span><span style="display:flex;gap:10px;align-items:center"><b>+${money(p.ottoman)}</b><button class="tog${OTT[p.id] ? ' on' : ''}" aria-label="Add the matching ottoman" onclick="OTT['${p.id}']=!OTT['${p.id}'];detail(cur())"></button></span></div>` : ''}
+        ${p.arm && D.live ? `<div class="opt"><span>Armless middle piece <span style="color:var(--mut)">makes it longer</span></span><span style="display:flex;gap:10px;align-items:center"><b>+${money(p.arm)}</b><span class="stp"><button aria-label="Remove a piece" onclick="armStep(cur(),-1)">−</button><span>${armN(p)}</span><button aria-label="Add a piece" onclick="armStep(cur(),1)">+</button></span></span></div>${armN(p) ? `<div class="xn">Made to order for you. Take your sectional home today, and the extra piece${armN(p) > 1 ? 's arrive' : ' arrives'} in about 4 weeks with free delivery.</div>` : ''}` : ''}
         <div class="opt" style="display:block"><span>How do you want it?</span>
           <div class="seg"><button class="${HOW === 'delivery' ? 'on' : ''}" onclick="HOW='delivery';detail(cur())">White-glove delivery<small>${money(D.deliveryFee)}</small></button><button class="${HOW === 'pickup' ? 'on' : ''}" onclick="HOW='pickup';detail(cur())">Pick up wrapped<small>Free</small></button></div></div></div>` : ''}
       <a class="card fit" href="${esc(D.fitUrl)}" style="display:flex"><div class="ic">📏</div><div><b>Will it fit your room?</b><small>Put in your wall size and see the layout</small></div><span class="go">→</span></a>
@@ -116,7 +119,7 @@ function detail(p){
 function bar(p){
   if (!D.live) { $('bar').innerHTML = `<div class="sticky"><div class="in"><div class="tot"><small>Launch price (+ tax)</small><b>${money(total(p))}</b></div><a class="btn" href="${NEWPAGE}">Reserve →</a></div></div>`; return; }
   if (!p.left) { $('bar').innerHTML = `<div class="sticky"><div class="in"><div class="tot"><small>Sold out</small><b>${money(p.now)}</b></div><a class="btn" href="${SMS}&body=${encodeURIComponent('Hi Billy, put me on the list for the next ' + short(p) + ' sectional.')}">Get on the list</a></div></div>`; return; }
-  const q = new URLSearchParams(); q.append('couch', titleOf(p)); if (OTT[p.id]) q.append('couch', ottTitle(p)); q.append('type', HOW);
+  const q = new URLSearchParams(); q.append('couch', titleOf(p)); if (OTT[p.id]) q.append('couch', ottTitle(p)); if (armN(p)) q.append('couch', armTitle(p, armN(p))); q.append('type', HOW);
   $('bar').innerHTML = `<div class="sticky"><div class="in"><div class="tot"><small>Your total (+ tax)</small><b>${money(total(p))}</b></div><a class="btn" href="${ORDER}?${q}">Buy it now →</a></div></div>`;
 }
 const slug = p => short(p).toLowerCase();   // #hazel / #ozark in the link (ids stay the same inside HQ)

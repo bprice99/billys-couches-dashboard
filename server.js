@@ -2107,7 +2107,7 @@ const saleSaved = (salePrice, listPrice) => listPrice ? (listPrice >= SALE_WIN.m
 function bnSoldPop(t){
   const s = String(t || '').toLowerCase(); if (!s.includes('brand new')) return null;
   const p = BN_PRODUCTS.find(p => s.includes(p.name.split(' ')[0].toLowerCase())); if (!p) return null;
-  const sec = s.split(/[|,;+]/).some(x => x.includes(p.name.split(' ')[0].toLowerCase()) && !x.includes('ottoman')) || !s.includes('ottoman');
+  const sec = s.split(/[|,;+]/).some(x => x.includes(p.name.split(' ')[0].toLowerCase()) && !x.includes('ottoman') && !x.includes('armless')) || !/ottoman|armless/.test(s);
   return sec ? { title: p.name + ' (Brand New, ' + p.color + ')', photo: PUBLIC_BASE + '/public/bn/' + (p.cover || p.photos)[0] + '?w=300' }
     : { title: p.name.split(' ')[0] + ' Matching Ottoman (Brand New, ' + p.color + ')', photo: PUBLIC_BASE + '/public/bn/' + p.id + '-ott' };
 }
@@ -2189,7 +2189,7 @@ async function buildRecent() {
   const shortName = n => { const w = String(n || '').trim().split(/\s+/).filter(Boolean); if (!w.length) return '';
     const f = w[0][0].toUpperCase() + w[0].slice(1).toLowerCase(); return w.length > 1 ? f + ' ' + w[w.length - 1][0].toUpperCase() + '.' : f; };
   const list = await recentOrders(5);
-  recentCache = { at: Date.now(), live: saleLive(), data: list.filter(o => !(/ottoman/i.test(o.title || '') && !/sectional|sofa|couch|chair|loveseat|recliner/i.test(o.title || ''))).slice(0, 20).map(o => {   // ottoman-only sales never show in the pop-up (couches sold WITH an ottoman do)
+  recentCache = { at: Date.now(), live: saleLive(), data: list.filter(o => !(/ottoman|armless/i.test(o.title || '') && !/sectional|sofa|couch|chair|loveseat|recliner/i.test(o.title || ''))).slice(0, 20).map(o => {   // ottoman-only sales never show in the pop-up (couches sold WITH an ottoman do)
     const row = { title: o.title || 'A couch from our showroom', at: o.at, exact: o.exact };
     if (saleLive() && o.saved) row.saved = o.saved;   // only while the sale is on
     const who = shortName(o.customer); if (who) row.who = who;
@@ -3153,7 +3153,8 @@ app.get('/public/orderable', async (req, res) => {
     const list = (await getDrops()).filter(d => d.status === 'live' || d.status === 'emailed');
     // Brand-new sectionals (once they've landed) + their matching ottomans, so the in-store scan page can send people here to buy.
     let bn = []; if (bnLive()) { const st = await bnGet(); BN_PRODUCTS.filter(p => bnCount(st, p.id) < p.units).forEach(p => { const photo = 'https://hq.billyscouches.com' + bnPhoto(p.photos[0]);
-      bn.push({ id: 'bn-' + p.id, title: bnTitle(p), price: p.price, retail: 0, photo }); if (p.ottoman) bn.push({ id: 'bn-' + p.id + '-ott', title: bnOttTitle(p), price: p.ottoman, retail: 0, photo: BN_OTT[p.id] ? 'https://hq.billyscouches.com/public/bn/' + p.id + '-ott' : photo }); }); }
+      bn.push({ id: 'bn-' + p.id, title: bnTitle(p), price: p.price, retail: 0, photo }); if (p.ottoman) bn.push({ id: 'bn-' + p.id + '-ott', title: bnOttTitle(p), price: p.ottoman, retail: 0, photo: BN_OTT[p.id] ? 'https://hq.billyscouches.com/public/bn/' + p.id + '-ott' : photo });
+      if (p.arm) [1, 2].forEach(n => bn.push({ id: 'bn-' + p.id + '-arm' + (n === 2 ? '2' : ''), title: bnArmTitle(p, n), price: p.arm * n, retail: 0, photo })); }); }
     res.set('Cache-Control', 'public, max-age=30').json({ ok: true, couches: bn.concat(list.map(d => ({ id: d.id, title: d.title, ...(req.query.sale === '1' ? bfPrice(d) : { price: d.price }), retail: d.retail || 0, photo: (d.photos || [])[0] ? dropPhotoUrl(d.photos[0]) : '' }))) });
   } catch (e) { res.status(500).json({ error: 'unavailable' }); }
 });
@@ -3460,6 +3461,7 @@ async function finalizeOrder(o, via) {
     const bnP = BN_PRODUCTS.find(p => normT(bnTitle(p)) === normT(it.title));
     if (bnP) { bnSold.push({ p: bnP, it }); return; }                                   // brand-new sectional: counts against its stock
     if (BN_PRODUCTS.some(p => normT(bnOttTitle(p)) === normT(it.title))) return;        // its ottoman add-on: nothing to link
+    if (isBnArm(it.title)) return;                                                       // extra armless piece: special order, nothing in stock to link
     const d = dropFor(list, it); if (d) it.dropId = d.id;
     if (!d) { if (it.dropId) unlinked.push(it.title || 'a couch'); return; }   // no dropId = couch that was never on the website
     if (d.status === 'sold' && d.soldRef && d.soldRef !== o.ref) clash.push(d.title);
@@ -3561,6 +3563,7 @@ app.get('/api/pending/:ref/snapinv', async (req, res) => {
     const drops = await getDrops(), items = o.items || [], couches = Math.round(items.reduce((t, i) => t + (+i.price || 0), 0) * 100) / 100;
     const delivery = +o.delivery || 0, total = Math.round((couches + delivery) * 100) / 100;
     const desc = items.map(i => { const bp = BN_PRODUCTS.find(p => normT(bnTitle(p)) === normT(i.title) || normT(bnOttTitle(p)) === normT(i.title));
+      if (isBnArm(i.title)) return 'Brand new, made to order. ' + i.title.replace(/ \(.*$/, '');
       if (bp) return /ottoman/i.test(i.title) ? `Brand new, never used. Matching ottoman, ${bp.color}, 43 x 43 x 19 in` : `Brand new, never used. ${bp.name}, ${bp.color}. Corner wedge, 2 armless, left-arm and right-arm pieces. Throw pillows included`;
       const d = drops.find(y => y.id === i.dropId) || {}, g = { A: 'Like-new', B: 'Excellent', C: 'Good' }[d.grade] || 'Like-new';
       return [g + ' condition, inspected and cleaned', ...(d.details || []).slice(0, 3).map(x => String(x).replace(/^[•\-\s]+/, '')), d.dimensions ? 'Size: ' + d.dimensions : ''].filter(Boolean).join('. '); }).join(' | ');
@@ -4098,14 +4101,14 @@ app.post('/api/sched/delete', async (req, res) => {
 const BN_LAUNCH = Date.parse(process.env.BN_LAUNCH || '2026-12-04T06:00:00Z'); // Dec 4, 12:00 AM Central
 const BN_DEPOSIT = 100;
 const BN_PRODUCTS = [
-  { id: 'harmont', name: 'Hazel 5-Piece Sectional', brand: "Billy's Couches", color: 'Camel', tagline: 'Pillows included · deepest seats · plush reversible cushions', price: 2386, launch: 2186, ottoman: 286, units: 4,
+  { id: 'harmont', name: 'Hazel 5-Piece Sectional', brand: "Billy's Couches", color: 'Camel', tagline: 'Pillows included · deepest seats · plush reversible cushions', price: 2386, launch: 2186, ottoman: 286, arm: 299, units: 4,
     photos: ['h6', 'h7', 'h8'], video: 'hazel-home', cut: 'hazel', cover: ['h6', 'h7', 'h8'], note: 'Throw pillows included. Add the matching ottoman for $286.',
     pieces: [{ name: 'Corner wedge', w: 45, d: 45 }, { name: 'Armless', w: 38, d: 45, qty: 2 }, { name: 'Left arm', w: 41, d: 45, side: 'L' }, { name: 'Right arm', w: 41, d: 45, side: 'R' }, { name: 'Ottoman', w: 43, d: 43 }],
     blurb: "Deep seats and high backs that feel genuinely comfortable without losing the support to keep you there all day. Plush reversible seat and back cushions hold their shape long after the new-couch feeling wears off.",
     specs: [['Overall size', 'About 124" x 124" corner'], ['Depth', '45"'], ['Back height', '37" (top of back cushion)'], ['Seat height', '19"'], ['Arm height', '26"'],
       ['Fabric', 'Camel, a light warm beige'], ['Cushions', 'Deep, plush, reversible seat and back cushions'], ['Pieces', 'Left-arm, right-arm, 2 armless and a corner wedge'], ['Ottoman', 'Optional add-on, +$286. Same fabric, 43" x 43" x 19" tall'], ['Throw pillows', 'Included'],
       ['Modular', 'Yes, every piece moves separately'], ['Legs', 'Removable, 1" tall']] },
-  { id: 'ryker', name: 'Ozark 5-Piece Sectional', brand: "Billy's Couches", color: 'Stone', tagline: 'Pillows included · performance fabric · washable covers', price: 2786, launch: 2586, ottoman: 336, units: 4,
+  { id: 'ryker', name: 'Ozark 5-Piece Sectional', brand: "Billy's Couches", color: 'Stone', tagline: 'Pillows included · performance fabric · washable covers', price: 2786, launch: 2586, ottoman: 336, arm: 399, units: 4,
     photos: ['r9', 'r10', 'r11'], cut: 'ozark', cover: ['r9', 'r10', 'r11'], note: 'Throw pillows included. Add the matching ottoman for $336.',
     pieces: [{ name: 'Corner wedge', w: 44, d: 44 }, { name: 'Armless', w: 37, d: 44, qty: 2 }, { name: 'Left arm', w: 42, d: 44, side: 'L' }, { name: 'Right arm', w: 42, d: 44, side: 'R' }, { name: 'Ottoman', w: 43, d: 43 }],
     blurb: 'A deep, sink-in corner sectional with a gel-infused cushion topper and performance fabric you can actually live on. Fully modular, so it fits your room your way.',
@@ -4349,6 +4352,9 @@ app.post('/api/bn/receive', async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 const bnTitle = p => p.name + ' (Brand New, ' + p.color + ')', bnOttTitle = p => p.name.split(' ')[0] + ' Matching Ottoman (Brand New, ' + p.color + ')';
+// Extra armless middle piece: made to order on the next Behold truck (about 4 weeks), never pulled from a 5-piece set. Free delivery when it lands.
+const bnArmTitle = (p, n) => p.name.split(' ')[0] + (n === 2 ? ' 2 Armless Middle Pieces' : ' Armless Middle Piece') + ' (Brand New, ' + p.color + ', made to order)';
+const isBnArm = t => BN_PRODUCTS.some(p => [1, 2].some(n => normT(bnArmTitle(p, n)) === normT(t)));
 // Brand-new pick list for the delivery / pickup calendar event: which storage unit, what the box tags say, and a piece checklist.
 // The plastic on every piece is tagged with the factory name (Harmont = our Hazel, Ryker = our Ozark).
 const BN_PICK = { harmont: { tag: 'HARMONT', unit: 37 }, ryker: { tag: 'RYKER', unit: 42 } };
