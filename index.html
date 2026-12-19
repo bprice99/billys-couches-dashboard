@@ -2984,6 +2984,17 @@ function renderUE(){
     + '<div class="ue-c ue-big" style="margin-top:16px"><h3>Customer scores</h3><div class="ue-mini ue-dk"><div><b>' + money(ltv) + '</b><span>LTV · profit per customer</span></div><div><b>' + money(cac) + '</b><span>CAC · ad cost per new customer</span></div><div><b>' + (ltvRatio ? ltvRatio.toFixed(1) + ' : 1' : '–') + '</b><span>LTV : CAC (aim for 3 : 1+)</span></div></div>'
     + '<div class="ue-note" style="color:#cdbfb3">CAC = $' + Math.round(ads).toLocaleString() + ' Meta spend ÷ ' + newCust + ' new customers. ' + rep.length + ' repeat customers.'
     + '</div></div>'
+    + (function () {
+      // Brand new scale check (Keon, 12/18): gross profit per brand-new sale ÷ brand-new ad cost per sale. 3:1+ = scale.
+      const n = g.bn.n; if (!n) return '<div class="ue-c ue-big" style="margin-top:16px"><h3>Brand new · scale check</h3><div class="ue-sub">No brand-new sales in this range yet.</div></div>';
+      const spKey = 'ueBnSpend:' + UE_RANGE + ':' + ymd(t).slice(0, 7), spOv = Number(ueGet(spKey, '')) || 0, bnSp = spOv || bnAds;
+      const gp = (g.bn.price - g.bn.cost) / n + delPer, cacB = bnSp / n, r = cacB ? gp / cacB : 0;
+      const v = !cacB ? ['–', 'Set the Brand New budget below.'] : r < 3 ? ['Hold', 'Under 3 : 1. Keep the budget and test new creative.'] : r < 3.5 ? ['Hold', 'Right at 3 : 1. Keep the budget steady.'] : r < 5 ? ['Scale ~10%', 'Raise the Brand New budget about 10%.'] : ['Scale big', '5 : 1 or better. Make a big budget jump.'];
+      const thin = n < 10 ? ' Only ' + n + ' brand-new sale' + (n === 1 ? '' : 's') + ' so far, so treat this as early. Wait for about 10 before a big jump.' : '';
+      return '<div class="ue-c ue-big" style="margin-top:16px"><h3>Brand new · scale check</h3><div class="ue-mini ue-dk"><div><b>' + money(gp) + '</b><span>gross profit per brand-new sale</span></div><div><b>' + money(cacB) + '</b><span>CAC · Brand New ads per sale</span></div><div><b>' + (r ? r.toFixed(1) + ' : 1' : '–') + '</b><span>Gross profit : CAC</span></div></div>'
+        + '<div class="ue-note" style="color:#cdbfb3"><b style="color:#fff">' + v[0] + '.</b> ' + v[1] + thin + '<br>Gross profit = sale price + delivery − couch cost. CAC = $' + Math.round(bnSp).toLocaleString() + ' Brand New spend ÷ ' + n + ' brand-new sales. Under 3 : 1 hold · 3.5–4 : 1 raise ~10% · 5 : 1+ big jump.'
+        + '<br>Real Brand New spend from Ads Manager: $<input id="ueBnSp" data-k="' + spKey + '" type="number" placeholder="' + Math.round(bnAds) + '" value="' + (spOv || '') + '"> ' + (spOv ? '(using your number)' : '(blank = budget × days estimate)') + '</div></div>';
+    })()
     + '<div class="ue-c" style="margin-top:16px"><h3>Break-even</h3><div class="ue-mini"><div><b>' + money(fixedMo) + '</b><span>fixed costs / month</span></div><div><b>' + be(L) + '</b><span>B-Stock sales to cover it</span></div><div><b>' + be(B) + '</b><span>brand-new sales to cover it</span></div></div>'
     + '<div class="ue-note">' + (ratio ? '1 brand-new sale = ' + ratio + ' B-Stock sales. ' : '') + 'Brand New ad budget $<input id="ueBud" type="number" value="' + bnBudget + '">/day since <input id="ueStart" type="date" value="' + (bnStart ? ymd(bnStart) : '') + '"> (match it to Meta).</div></div></div>';
 }
@@ -2991,7 +3002,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   const post = body => fetch('/api/prior-customers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json()).then(d => { if (d.ok) { UE_PRIOR = d.list; renderUE(); } });
   if (e.target.id === 'uePrAdd') { post({ phone: ($('uePrPh') || {}).value }); return; }
   const x = e.target.closest && e.target.closest('[data-ueprx]'); if (x) { e.preventDefault(); post({ phone: x.dataset.ueprx, remove: true }); } });
-document.addEventListener('change', e => { if (e.target.id === 'ueBud') { ueSet('ueBnBudget', e.target.value); renderUE(); } if (e.target.id === 'ueStart') { ueSet('ueBnStart', e.target.value); renderUE(); } });
+document.addEventListener('change', e => { if (e.target.id === 'ueBud') { ueSet('ueBnBudget', e.target.value); renderUE(); } if (e.target.id === 'ueStart') { ueSet('ueBnStart', e.target.value); renderUE(); } if (e.target.id === 'ueBnSp') { ueSet(e.target.dataset.k, e.target.value); renderUE(); } });
 (function () { const st = document.createElement('style'); st.textContent = ''
   + '#tab-ue .ue{background:#f5f0e9;border-radius:22px;padding:22px;color:#2b1d16;font-family:-apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif}'
   + '#tab-ue .ue-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}#tab-ue .ue-top h1{font-size:26px;letter-spacing:-.5px;margin:0}#tab-ue .ue-top h1 small{font-size:14px;color:#8a7b70;font-weight:500;margin-left:8px}'
