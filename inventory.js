@@ -38,7 +38,7 @@
     + '.bci-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 22px;margin:0 auto 48px}'
     + '@media (max-width:900px){.bci-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (max-width:600px){.bci-grid{gap:22px 10px;margin-bottom:32px}}'
     + '.bci-grid .bci-card{margin:0;padding:0;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}'
-    + '.bci-card .bci-gal{aspect-ratio:1/1;margin:0 0 10px;max-width:none;border-radius:10px;background:#f4efe9}.bci-card .bci-track img{object-fit:cover}'
+    + '.bci-card .bci-gal{aspect-ratio:1/1;margin:0 0 10px;max-width:none;border-radius:10px;background:#f4efe9}.bci-card .bci-track img{object-fit:cover}.bci-track img.cut{object-fit:contain!important;padding:6% 7% 10%;box-sizing:border-box;background:radial-gradient(ellipse 42% 7% at 50% 78%,rgba(70,45,25,.28),rgba(70,45,25,0) 70%),linear-gradient(180deg,#f7f1e9 0%,#eadfcf 100%)}'
     + '.bci-card .bci-arr{width:30px;height:30px;line-height:30px;font-size:17px;opacity:0;transition:opacity .15s}.bci-card:hover .bci-arr{opacity:1}.bci-card .bci-dots{bottom:8px}.bci-card .bci-dots i{width:6px;height:6px}'
     + '@media (hover:none){.bci-card .bci-arr{display:none}}'
     + '.bci-tag{position:absolute;left:8px;top:8px;z-index:2;background:#1b1410;color:#f2c230;font-weight:900;font-size:12px;letter-spacing:.02em;border-radius:6px;padding:5px 8px}'
@@ -337,7 +337,7 @@
   var nwf = document.createElement('div'); nwf.style.display = 'none'; nwf.innerHTML = '<button type="button" class="bci-bnback">&larr; All brand-new sectionals</button>'; nw.appendChild(nwf);
   function bnGal(photos, title, tag) {
     return '<div class="bci-gal" data-n="' + photos.length + '">' + tag + '<div class="bci-track">'
-      + photos.map(function (u, i) { return '<img src="' + esc(u) + '" alt="' + esc(title) + (i ? ' photo ' + (i + 1) : '') + '"' + (i ? ' loading="lazy"' : '') + '>'; }).join('') + '</div>'
+      + photos.map(function (u, i) { return '<img' + (/\/bn-cut\//.test(u) ? ' class="cut"' : '') + ' src="' + esc(u) + '" alt="' + esc(title) + (i ? ' photo ' + (i + 1) : '') + '"' + (i ? ' loading="lazy"' : '') + '>'; }).join('') + '</div>'
       + (photos.length > 1 ? '<button class="bci-arr l" aria-label="Previous photo">&#8249;</button><button class="bci-arr r" aria-label="Next photo">&#8250;</button><div class="bci-dots">' + photos.map(function (_, i) { return '<i' + (i ? '' : ' class="on"') + '></i>'; }).join('') + '</div>' : '') + '</div>';
   }
   function csPh(p, c) { var k = '-' + String(c || '').toLowerCase(); var f = p.photos.filter(function (u) { return u.toLowerCase().indexOf(k) > -1; }); return f.length ? f : p.photos; }
@@ -348,7 +348,7 @@
   function abs(u) { return /^https?:/.test(u) ? u : HQ + u; }
   function renderNew(bn, cs) {
     var inS = bn.map(function (p) { var out = p.left === 0;
-      return '<article class="bci-item bci-card" data-bn="' + esc(p.id) + '">' + bnGal((p.cover && p.cover.length ? p.cover : p.photos).map(abs), p.name, '<span class="bci-ntag ' + (out ? 'out">SOLD OUT' : 'in">IN STOCK') + '</span>')
+      return '<article class="bci-item bci-card" data-bn="' + esc(p.id) + '">' + bnGal((p.cut ? [p.cut] : []).concat(p.cover && p.cover.length ? p.cover : p.photos).map(abs), p.name, '<span class="bci-ntag ' + (out ? 'out">SOLD OUT' : 'in">IN STOCK') + '</span>')
         + '<h2 class="bci-ct">' + esc(p.name) + '</h2><div class="bci-cp">' + money(p.price) + '</div><div class="bci-csub">Brand new &middot; in our showroom</div></article>'; }).join('');
     var soon = cs.map(function (p) {
       return '<article class="bci-item bci-card" data-cs="' + esc(p.id) + '" data-c="' + esc(p.colors[0] || '') + '">' + bnGal(csPh(p, p.colors[0]), p.name, '<span class="bci-ntag cs">COMING SOON &middot; ' + esc(String(p.eta || '').slice(0, 3).toUpperCase()) + '</span>')
