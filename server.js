@@ -4134,12 +4134,12 @@ const bnCount = (st, id) => (st.res || []).filter(r => r.item === id && (r.statu
 // Photos live in /cs. A model with no photos stays hidden until it gets some.
 // ===================================================================
 const CS_PRODUCTS = [
-  { id: 'bowmore', stats: [['96"', 'wide'], ['66"', 'chaise'], ['38"', 'tall']],  name: 'Sherwood Sofa Chaise', brand: 'Behold', price: 1086, eta: 'January 25', colors: ['Gray', 'Navy'], photos: ['bowmore-navy1.jpg', 'bowmore-gray2.jpg'],
+  { id: 'bowmore', stats: [['96"', 'wide'], ['66"', 'chaise'], ['38"', 'tall']],  name: 'Sherwood Sofa Chaise', brand: 'Behold', price: 1186, eta: 'January 25', colors: ['Gray', 'Navy'], photos: ['bowmore-navy1.jpg', 'bowmore-gray2.jpg'],
     blurb: 'A plush sofa with a chaise you can put on either side. Reversible cushions, high-density foam and accent pillows included.',
     specs: [['Pieces', 'Sofa with reversible chaise (96" x 66")'], ['Depth', '40.5" (chaise 66")'], ['Height', '38"'], ['Chaise', 'Reversible, goes on the left or right'], ['Cushions', 'Reversible seat and back, high-density foam'], ['Throw pillows', 'Included'], ['Colors', 'Gray or Navy']] },
-  { id: 'bailey', stats: [['15 ft', 'wide'], ['39"', 'deep'], ['30"', 'tall']],  name: 'Hudson Sectional with Chaise and Storage Ottoman', brand: 'Behold', price: 1486, eta: 'January 25', colors: ['Cream', 'Charcoal'], photos: ['bailey-cream1.jpg', 'bailey-charcoal1.jpg'],
-    blurb: 'A roomy sectional with a chaise and a storage ottoman. Reversible seat and back cushions and high-density foam. Made in the USA.',
-    specs: [['Overall width', 'About 183" (15 ft)'], ['Depth', '39"'], ['Height', '30"'], ['Pieces', 'Sofa with chaise (84") and sofa (99.5"), plus storage ottoman'], ['Ottoman', '41" x 29.5" x 19", lifts open for storage'], ['Cushions', 'Reversible seat and back'], ['Colors', 'Cream or Charcoal'], ['Made in', 'USA']] },
+  { id: 'bailey', stats: [['15 ft', 'wide'], ['39"', 'deep'], ['30"', 'tall']],  name: 'Hudson Sectional with Chaise', brand: 'Behold', price: 1486, ott: 299, eta: 'January 25', colors: ['Cream', 'Charcoal'], photos: ['bailey-cream1.jpg', 'bailey-charcoal1.jpg'],
+    blurb: 'A roomy sectional with a chaise. Add the matching storage ottoman for $299. Reversible seat and back cushions and high-density foam. Made in the USA.',
+    specs: [['Overall width', 'About 183" (15 ft)'], ['Depth', '39"'], ['Height', '30"'], ['Pieces', 'Sofa with chaise (84") and sofa (99.5")'], ['Ottoman', 'Optional add-on, +$299. 41" x 29.5" x 19", lifts open for storage'], ['Cushions', 'Reversible seat and back'], ['Colors', 'Cream or Charcoal'], ['Made in', 'USA']] },
   { id: 'cardiff', stats: [['110"', 'wide'], ['39"', 'deep'], ['39"', 'tall']],  name: 'Camden 6-Piece Modular Sectional with Ottoman', brand: 'Peak Living', price: 2186, eta: 'February', colors: ['Mocha', 'Sand'],
     photos: ['cardiff-mocha1.jpg', 'cardiff-sand1.jpg', 'cardiff-mocha2.jpg', 'cardiff-sand2.jpg'],
     blurb: 'A soft, fully modular sectional you can set up as an L, a U or a straight sofa. Wide 39" seats and a matching ottoman.',
@@ -4211,18 +4211,18 @@ app.post('/public/coming-soon/reserve', express.text({ type: '*/*', limit: '4kb'
     if (h.length >= 10) return res.status(429).json({ error: 'Too many tries. Text Billy at (314) 899-7503.' }); h.push(now); csHits.set(ip, h);
     const p = CS_PRODUCTS.find(x => x.id === b.item); if (!p) return res.status(400).json({ error: 'Pick a couch.' });
     const name = String(b.name || '').trim().slice(0, 80), email = String(b.email || '').trim().toLowerCase().slice(0, 160), phone = String(b.phone || '').replace(/\D/g, '').replace(/^1(\d{10})$/, '$1');
-    const color = p.colors.includes(b.color) ? b.color : p.colors[0];
+    const color = p.colors.includes(b.color) ? b.color : p.colors[0], ott = !!(p.ott && b.ott), tot = p.price + (ott ? p.ott : 0);
     if (name.length < 2) return res.status(400).json({ error: 'Add your full name.' });
     if (phone.length !== 10) return res.status(400).json({ error: 'Add a 10-digit phone number.' });
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ error: 'Add a valid email.' });
     if (!b.agree) return res.status(400).json({ error: 'Tick the box to show you understand how the deposit works.' });
     const rid = crypto.randomBytes(9).toString('hex');
     const r = await fetch(SCHED_PROXY + '/create-stripe-link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ customerName: name,
-      orderType: `$${CS_DEPOSIT} deposit to reserve: ${p.name} (${color}), arriving ${p.eta}. $${(p.price - CS_DEPOSIT).toLocaleString()} due when it arrives. Refundable until it arrives.`, totalCents: CS_DEPOSIT * 100, totalDisplay: '$' + CS_DEPOSIT,
+      orderType: `$${CS_DEPOSIT} deposit to reserve: ${p.name} (${color})${ott ? ' + matching storage ottoman' : ''}, arriving ${p.eta}. $${(tot - CS_DEPOSIT).toLocaleString()} due when it arrives. Refundable until it arrives.`, totalCents: CS_DEPOSIT * 100, totalDisplay: '$' + CS_DEPOSIT,
       redirectUrl: `${PUBLIC_BASE}/coming-soon/done?csr=${rid}&sid={CHECKOUT_SESSION_ID}` }) });
     const j = await r.json().catch(() => ({}));
     if (!j.url) return res.status(502).json({ error: 'Payment link failed. Text Billy at (314) 899-7503.' });
-    const list = await csResGet(); list.push({ id: rid, item: p.id, color, name, phone, email, price: p.price, at: now, status: 'pending' }); await kset(CSR_KEY, list.slice(-600));
+    const list = await csResGet(); list.push({ id: rid, item: p.id, color, name, phone, email, price: tot, ott, at: now, status: 'pending' }); await kset(CSR_KEY, list.slice(-600));
     res.json({ ok: true, url: j.url });
   } catch (e) { console.log('[coming-soon] reserve failed', e.message); res.status(500).json({ error: 'Something went wrong. Text Billy at (314) 899-7503.' }); }
 });

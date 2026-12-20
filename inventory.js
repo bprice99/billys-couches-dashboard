@@ -352,7 +352,7 @@
         + '<h2 class="bci-ct">' + esc(p.name) + '</h2><div class="bci-cp">' + money(p.price) + '</div><div class="bci-csub">Brand new &middot; in our showroom</div></article>'; }).join('');
     var soon = cs.map(function (p) {
       return '<article class="bci-item bci-card" data-cs="' + esc(p.id) + '" data-c="' + esc(p.colors[0] || '') + '">' + bnGal(csPh(p, p.colors[0]), p.name, '<span class="bci-ntag cs">COMING SOON &middot; ' + esc(String(p.eta || '').replace(/^([A-Za-z]{3})[A-Za-z]*/, '$1').toUpperCase()) + '</span>')
-        + '<h2 class="bci-ct">' + esc(p.name) + '</h2><div class="bci-cp">' + money(p.price) + '</div>' + csSw(p, p.colors[0]) + (p.count >= 3 ? '<div class="bci-wait">' + p.count + ' people waiting' + (p.reserved ? ' &middot; ' + p.reserved + ' reserved' : '') + '</div>' : '')
+        + '<h2 class="bci-ct">' + esc(p.name) + '</h2><div class="bci-cp">' + money(p.price) + '</div>' + (p.ott ? '<div class="bci-csub">+ ' + money(p.ott) + ' matching storage ottoman (optional)</div>' : '') + csSw(p, p.colors[0]) + (p.count >= 3 ? '<div class="bci-wait">' + p.count + ' people waiting' + (p.reserved ? ' &middot; ' + p.reserved + ' reserved' : '') + '</div>' : '')
         + '<div class="bci-cbt"><button type="button" class="r" data-act="res">Reserve for $' + CSDEP + '</button><button type="button" class="d" data-act="dib">Get first dibs</button></div></article>'; }).join('');
     // Brand New tab: in-stock couches first, then the coming-soon models underneath.
     nwg.innerHTML = '<div class="bci-top"><span><b>' + bn.length + '</b> brand-new sectionals in stock</span><span>Sales tax applicable.</span></div>'
@@ -385,14 +385,14 @@
     mod.querySelector('.bci-modb').classList.remove('full');
     box.innerHTML = '<article class="bci-item" data-c="' + esc(c) + '">' + bnGal(csPh(p, c), p.name, '')
       + '<div class="bci-body"><div class="bci-left"><span class="bci-pill cs"><i></i>Coming soon &middot; arriving ' + esc(p.eta) + '</span>'
-      + '<h2 class="bci-title">' + esc(p.name) + '</h2><div class="bci-price">' + money(p.price) + '</div>' + csSw(p, c) + '<p class="bci-csb">Brand new. ' + esc(p.blurb) + '</p>'
+      + '<h2 class="bci-title">' + esc(p.name) + '</h2><div class="bci-price">' + money(p.price) + '</div>' + csSw(p, c) + (p.ott ? '<label class="ag" style="display:flex;gap:8px;align-items:center;margin:10px 0 4px;font-weight:700"><input type="checkbox" class="bci-ott"> Add the matching storage ottoman <span style="margin-left:auto">+' + money(p.ott) + '</span></label>' : '') + '<p class="bci-csb">Brand new. ' + esc(p.blurb) + '</p>'
       + '<div class="bci-accw"><div class="bci-cd"><div class="bci-cdh">Details</div>' + (p.stats && p.stats.length ? '<div class="bci-cdt">' + p.stats.map(function (t) { return '<div><b>' + esc(t[0]) + '</b><span>' + esc(t[1]) + '</span></div>'; }).join('') + '</div>' : '')
       + p.specs.filter(function (r) { return !/^(Seats|Overall width|Overall size|Depth|Height)$/.test(r[0]); }).map(function (r) { var col = /^Colou?rs?$/.test(r[0]); return '<div class="bci-cdr"><span>' + (col ? 'Color' : esc(r[0])) + '</span><span' + (col ? ' class="bci-ccol">' + csCol(p, c) : '>' + esc(r[1])) + '</span></div>'; }).join('') + '</div></div>'
       + '</div><div class="bci-right"><div class="bci-ctg"><button type="button" data-m="res">Reserve, $' + CSDEP + '</button><button type="button" data-m="dib">First dibs, free</button></div>'
       + '<form class="bci-csf" data-f="res" novalidate><h3>Reserve the ' + esc(first) + '</h3><p>$' + CSDEP + ' holds one for you off the ' + esc(p.eta) + ' truck. It comes off your total when you buy. Change your mind before it arrives? Full refund.</p>'
       + '<input name="name" placeholder="Full name" autocomplete="name"><input name="phone" placeholder="Phone" inputmode="tel" autocomplete="tel"><input name="email" placeholder="Email (for your receipt)" inputmode="email" autocomplete="email">'
       + (p.colors.length > 1 ? '<select name="color">' + p.colors.map(function (x) { return '<option' + (x === c ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' : '')
-      + '<label class="ag"><input type="checkbox" name="agree"><span>I understand I&rsquo;m paying a $' + CSDEP + ' deposit to hold one ' + esc(first) + '. The rest (' + money(p.price - CSDEP) + ' plus sales tax, and delivery if I want it) is due when it arrives. Refundable until it arrives.</span></label>'
+      + '<label class="ag"><input type="checkbox" name="agree"><span>I understand I&rsquo;m paying a $' + CSDEP + ' deposit to hold one ' + esc(first) + '. The rest (<span class="bci-rest">' + money(p.price - CSDEP) + '</span> plus sales tax, and delivery if I want it) is due when it arrives. Refundable until it arrives.</span></label>'
       + '<button type="submit">Pay $' + CSDEP + ' deposit</button><div class="fine">Secure checkout by Stripe</div><div class="msg"></div></form>'
       + '<form class="bci-csf" data-f="dib" novalidate><h3>Get first dibs</h3><p>We&rsquo;ll text you the day the ' + esc(first) + ' lands, before it hits the website. No payment, no obligation.</p>'
       + '<input name="name" placeholder="Name" autocomplete="name"><input name="phone" placeholder="Phone" inputmode="tel" autocomplete="tel">'
@@ -409,6 +409,7 @@
       f.phone.addEventListener('input', function () { f.phone.value = fmtPhone(f.phone.value); });
     });
     var fr = box.querySelector('form[data-f="res"]'), fd = box.querySelector('form[data-f="dib"]');
+    var oc = box.querySelector('.bci-ott'); if (oc) oc.addEventListener('change', function () { var t = p.price + (oc.checked ? p.ott : 0); box.querySelector('.bci-price').textContent = money(t); var rs = box.querySelector('.bci-rest'); if (rs) rs.textContent = money(t - CSDEP); });
     fr.addEventListener('submit', function (e) {
       e.preventDefault(); var m = fr.querySelector('.msg'), bt = fr.querySelector('button'); m.textContent = '';
       if (fr.name.value.trim().length < 2) { m.textContent = 'Add your full name.'; return; }
@@ -416,7 +417,7 @@
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(fr.email.value.trim())) { m.textContent = 'Add a valid email.'; return; }
       if (!fr.agree.checked) { m.textContent = 'Tick the box to show you understand how the deposit works.'; return; }
       bt.disabled = true; bt.textContent = 'Opening checkout...';
-      fetch(HQ + '/public/coming-soon/reserve', { method: 'POST', body: JSON.stringify({ item: p.id, name: fr.name.value, phone: fr.phone.value, email: fr.email.value, color: fr.color ? fr.color.value : (box.querySelector('.bci-item').getAttribute('data-c') || ''), agree: true }) })
+      fetch(HQ + '/public/coming-soon/reserve', { method: 'POST', body: JSON.stringify({ item: p.id, ott: !!(box.querySelector('.bci-ott') && box.querySelector('.bci-ott').checked), name: fr.name.value, phone: fr.phone.value, email: fr.email.value, color: fr.color ? fr.color.value : (box.querySelector('.bci-item').getAttribute('data-c') || ''), agree: true }) })
         .then(function (r) { return r.json(); }).then(function (r) {
           if (!r.ok || !r.url) { m.textContent = r.error || 'Something went wrong. Text Billy at (314) 899-7503.'; bt.disabled = false; bt.textContent = 'Pay $' + CSDEP + ' deposit'; return; }
           try { window.top.location.href = r.url; } catch (x) { location.href = r.url; }
