@@ -2138,9 +2138,13 @@ async function recentOrders(days) {
     const off = inSale(d.soldAt) ? saleSaved(0, d.price) : 0, near = (a, b) => Math.abs(a - b) < 1 || (off && Math.abs(a - (b - off)) < 1);
     // Marked Sold by hand (off-form sale): only pair with an order logged within a day at the same price that isn't
     // already a different couch. Otherwise it gets its own pop-up.
-    const manual = !d.soldVia, sameCouch = l => !l.couch || bestSiteMatch(l.couch.name, [{ title: d.title }]);
-    const pool = log.filter(l => !l.drop && !hidden.has(l.key) && dayDiff(sd, l.day) >= (manual ? -1 : -2) && dayDiff(sd, l.day) <= (manual ? 1 : 4) && (near(l.price, d.price) || near(l.net, d.price)) && (!manual || sameCouch(l)));
-    const hit = pool.sort((a, b) => Math.abs(dayDiff(sd, a.day)) - Math.abs(dayDiff(sd, b.day)))[0];
+    // Never pair a drop with an order whose logged couch is a different couch (Dec 20 bug: a $1,200 Coddle Luke got
+    // paired with Mohammad's $1,200 Tisdale). Same buyer name beats same price (a duplicate listing can sell under its price).
+    const manual = !d.soldVia, sameCouch = l => { const t = l.couch ? l.couch.name : l.couchTitle; return !t || !!bestSiteMatch(t, [{ title: d.title }]); };
+    const last = String(d.soldCustomer || '').toLowerCase().trim().split(/\s+/).pop(), byName = l => !!last && last.length > 2 && l.name.toLowerCase().includes(last);
+    const pool = log.filter(l => !l.drop && !hidden.has(l.key) && dayDiff(sd, l.day) >= (manual ? -1 : -2) && dayDiff(sd, l.day) <= (manual ? 1 : 4) && sameCouch(l) && (byName(l) || near(l.price, d.price) || near(l.net, d.price)));
+    pool.sort((a, b) => (byName(b) ? 1 : 0) - (byName(a) ? 1 : 0));
+    const hit = pool.sort((a, b) => ((byName(b) ? 1 : 0) - (byName(a) ? 1 : 0)) || Math.abs(dayDiff(sd, a.day)) - Math.abs(dayDiff(sd, b.day)))[0];
     if (hit) hit.drop = d;
     else if (d.soldAt > cutoff && d.soldAt <= Date.now() && !hidden.has('d' + d.id)) extra.push({ key: 'd' + d.id, at: new Date(d.soldAt).toISOString(), exact: true, customer: d.soldCustomer || '', price: d.price, title: d.title, photo: (d.photos || [])[0] ? dropPhotoUrl(d.photos[0]) : '', from: 'drops', saved: savedAt(d.soldAt, d.soldVia ? CYBER_AMT : 0) });
   });
