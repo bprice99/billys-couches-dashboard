@@ -115,13 +115,15 @@ window.bcLiveMore = liveMore;
   function img(u, w){ return /images\.squarespace-cdn\.com/.test(u) ? u + '?format=' + w + 'w' : u; }
   fetch('https://hq.billyscouches.com/public/inventory', { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(d){
     var list = (d && d.couches) || []; if (!list.length) return;
+    list = list.filter(function (c) { return !c.stored; }).concat(list.filter(function (c) { return c.stored; }));   // warehouse couches last, same as Current Inventory
+    var WT = '<span style="position:absolute;left:8px;bottom:8px;z-index:2;background:#e8b94a;color:#1b1410;font-weight:800;font-size:11px;border-radius:6px;padding:4px 8px">In warehouse</span>';
     grids.forEach(function(g){
       var el = g[0], fd = g[2] === 'fdGrid', items = fd ? list.slice(0, g[1]) : list;   // Visit page gets every couch; extras stay folded behind "See all"
       var html = items.map(function(c){
         var t = esc(c.title), ph = (c.photos || [])[0], pr = c.was ? '<span style="color:#8f2b23">' + money(c.price) + '</span><s style="color:#8a8078">' + money(c.was) + '</s> <span style="display:inline-block;background:#8f2b23;color:#fff;font-size:11px;font-weight:800;border-radius:99px;padding:2px 8px;vertical-align:middle">$' + c.saleOff + ' OFF</span>' : money(c.price) + (c.retail > c.price ? '<s>' + money(c.retail) + '</s>' : '');
         return fd
-          ? '<a class="fd-card" href="/currentinventory#couch-' + esc(c.id) + '"><div class="im">' + (ph ? '<img loading="lazy" src="' + esc(img(ph, 500)) + '" alt="' + t + '">' : '') + '</div><div class="bd"><p class="t">' + t + '</p><div class="pr">' + pr + '</div></div></a>'
-          : '<a class="bc-live-card" href="/currentinventory#couch-' + esc(c.id) + '"><div class="bc-live-img">' + (ph ? '<img loading="lazy" src="' + esc(img(ph, 750)) + '" alt="' + t + '">' : '') + '</div><div class="bc-live-body"><p class="bc-live-t">' + t + '</p><div class="bc-live-p">' + pr + '</div><span class="bc-live-cta">Book a time to sit on it &rarr;</span></div></a>';
+          ? '<a class="fd-card" href="/currentinventory#couch-' + esc(c.id) + '"><div class="im" style="position:relative">' + (c.stored ? WT : '') + (ph ? '<img loading="lazy" src="' + esc(img(ph, 500)) + '" alt="' + t + '">' : '') + '</div><div class="bd"><p class="t">' + t + '</p><div class="pr">' + pr + '</div></div></a>'
+          : '<a class="bc-live-card" href="/currentinventory#couch-' + esc(c.id) + '"><div class="bc-live-img" style="position:relative">' + (c.stored ? WT : '') + (ph ? '<img loading="lazy" src="' + esc(img(ph, 750)) + '" alt="' + t + '">' : '') + '</div><div class="bc-live-body"><p class="bc-live-t">' + t + '</p><div class="bc-live-p">' + pr + '</div>' + (c.stored ? '<span class="bc-live-cta" style="color:#8a6a1f">In our back warehouse &middot; online purchase only &rarr;</span>' : '<span class="bc-live-cta">Book a time to sit on it &rarr;</span>') + '</div></a>';
       }).join('');
       var card = fd ? '.fd-card' : '.bc-live-card';
       function fill(){ if (!el.querySelector(card)) el.innerHTML = html; el.style.display = ''; el.style.width = ''; if (!fd) liveMore(); }
