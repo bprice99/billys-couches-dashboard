@@ -4134,6 +4134,12 @@ const bnCount = (st, id) => (st.res || []).filter(r => r.item === id && (r.statu
 // Photos live in /cs. A model with no photos stays hidden until it gets some.
 // ===================================================================
 const CS_PRODUCTS = [
+  { id: 'bowmore', stats: [['96"', 'wide'], ['66"', 'chaise'], ['38"', 'tall']],  name: 'Sherwood Sofa Chaise', brand: 'Behold', price: 1086, eta: 'January', colors: ['Gray', 'Navy'], photos: ['bowmore-navy1.jpg', 'bowmore-gray2.jpg'],
+    blurb: 'A plush sofa with a chaise you can put on either side. Reversible cushions, high-density foam and accent pillows included.',
+    specs: [['Pieces', 'Sofa with reversible chaise (96" x 66")'], ['Depth', '40.5" (chaise 66")'], ['Height', '38"'], ['Chaise', 'Reversible, goes on the left or right'], ['Cushions', 'Reversible seat and back, high-density foam'], ['Throw pillows', 'Included'], ['Colors', 'Gray or Navy']] },
+  { id: 'bailey', stats: [['15 ft', 'wide'], ['39"', 'deep'], ['30"', 'tall']],  name: 'Hudson Sectional with Chaise and Storage Ottoman', brand: 'Behold', price: 1486, eta: 'January', colors: ['Cream', 'Charcoal'], photos: ['bailey-cream1.jpg', 'bailey-charcoal1.jpg'],
+    blurb: 'A roomy sectional with a chaise and a storage ottoman. Reversible seat and back cushions and high-density foam. Made in the USA.',
+    specs: [['Overall width', 'About 183" (15 ft)'], ['Depth', '39"'], ['Height', '30"'], ['Pieces', 'Sofa with chaise (84") and sofa (99.5"), plus storage ottoman'], ['Ottoman', '41" x 29.5" x 19", lifts open for storage'], ['Cushions', 'Reversible seat and back'], ['Colors', 'Cream or Charcoal'], ['Made in', 'USA']] },
   { id: 'cardiff', stats: [['110"', 'wide'], ['39"', 'deep'], ['39"', 'tall']],  name: 'Camden 6-Piece Modular Sectional with Ottoman', brand: 'Peak Living', price: 2186, eta: 'February', colors: ['Mocha', 'Sand'],
     photos: ['cardiff-mocha1.jpg', 'cardiff-sand1.jpg', 'cardiff-mocha2.jpg', 'cardiff-sand2.jpg'],
     blurb: 'A soft, fully modular sectional you can set up as an L, a U or a straight sofa. Wide 39" seats and a matching ottoman.',
@@ -4151,18 +4157,12 @@ const CS_PRODUCTS = [
   { id: 'luella', stats: [['39"', 'deep'], ['69.5"', 'chaise'], ['38.5"', 'tall']],  name: 'Harlow 3-Piece Sectional with Chaise, Mushroom', brand: 'Behold', price: 1686, eta: 'February', colors: ['Mushroom'], photos: ['luella-mushroom1.jpg'],
     blurb: 'A huge, deep-seated sectional with a chaise on the end. Reversible cushions, high-density foam and throw pillows included.',
     specs: [['Pieces', 'Loveseat (76"), connecting sofa (100") and chaise (41.5" x 69.5")'], ['Depth', '39" (chaise 69.5")'], ['Height', '38.5"'], ['Cushions', 'Reversible seat and back, high-density foam'], ['Throw pillows', 'Included'], ['Color', 'Mushroom']] },
-  { id: 'bailey', stats: [['15 ft', 'wide'], ['39"', 'deep'], ['30"', 'tall']],  name: 'Hudson Sectional with Chaise and Storage Ottoman', brand: 'Behold', price: 1486, eta: 'January', colors: ['Cream', 'Charcoal'], photos: ['bailey-cream1.jpg', 'bailey-charcoal1.jpg'],
-    blurb: 'A roomy sectional with a chaise and a storage ottoman. Reversible seat and back cushions and high-density foam. Made in the USA.',
-    specs: [['Overall width', 'About 183" (15 ft)'], ['Depth', '39"'], ['Height', '30"'], ['Pieces', 'Sofa with chaise (84") and sofa (99.5"), plus storage ottoman'], ['Ottoman', '41" x 29.5" x 19", lifts open for storage'], ['Cushions', 'Reversible seat and back'], ['Colors', 'Cream or Charcoal'], ['Made in', 'USA']] },
-  { id: 'bowmore', stats: [['96"', 'wide'], ['66"', 'chaise'], ['38"', 'tall']],  name: 'Sherwood Sofa Chaise with Ottoman', brand: 'Behold', price: 1086, eta: 'January', colors: ['Gray', 'Navy'], photos: ['bowmore-gray1.jpg', 'bowmore-navy1.jpg'],
-    blurb: 'A plush sofa with a chaise you can put on either side, plus a matching ottoman. Reversible cushions, high-density foam and accent pillows included.',
-    specs: [['Pieces', 'Sofa with reversible chaise (96" x 66") and ottoman (41" x 32")'], ['Depth', '40.5" (chaise 66")'], ['Height', '38"'], ['Chaise', 'Reversible, goes on the left or right'], ['Cushions', 'Reversible seat and back, high-density foam'], ['Throw pillows', 'Included'], ['Colors', 'Gray or Navy']] },
   { id: 'dahlia', stats: [['39.75"', 'deep'], ['70"', 'chaise'], ['38.5"', 'tall']],  name: 'Sutton 3-Piece Sectional with Chaise, Pebble', brand: 'Behold', price: 1686, eta: 'February', colors: ['Pebble'], photos: ['dahlia-pebble1.jpg'],
     blurb: 'A big, deep-seated 3-piece sectional with a chaise on the end. Plush cushions, accent pillows included and a light pebble color that goes with everything.',
     specs: [['Pieces', 'Loveseat (76"), connecting sofa (100.5") and chaise (40" x 70")'], ['Depth', '39.75" (chaise 70")'], ['Height', '38.5"'], ['Cushions', 'Reversible seat and back, high-density foam'], ['Throw pillows', 'Included'], ['Color', 'Pebble']] },
   { id: 'willet', stats: [['120"', 'wide'], ['65"', 'chaise'], ['41"', 'tall']],  name: 'Lennox U-Shape Lounge Sectional with Storage Ottoman, Stone', brand: 'Behold', price: 1686, eta: 'January', colors: ['Stone'], photos: ['willet-stone1.jpg'],
     blurb: 'A big U-shaped sectional in a soft cream chenille. Push the storage ottoman in to make a giant lounge spot. Reversible cushions, machine-washable seat covers and throw pillows included.',
-    specs: [['Overall size', 'About 120" wide x 96" deep with the ottoman'], ['Pieces', 'Connecting sofa (96"), sofa with chaise (82" x 65") and storage ottoman (33" x 34.5")'], ['Depth', '40" (chaise 65")'], ['Height', '41"'], ['Cushions', 'Reversible top and bottom, machine-washable seat covers'], ['Throw pillows', 'Included'], ['Color', 'Stone (light cream)']] },
+    specs: [['Overall size', 'About 120" wide x 96" deep with the ottoman'], ['Pieces', 'Connecting sofa (96"), sofa with chaise (82" x 65") and storage ottoman (33" x 34.5")'], ['Depth', '40" (chaise 65")'], ['Height', '41"'], ['Cushions', 'Reversible top and bottom, machine-washable seat covers'], ['Throw pillows', 'Included'], ['Color', 'Stone (light cream)']] }
 ];
 const CS_SWATCH = { Mocha: '#7a5f4c', Sand: '#d8c8ad', Olive: '#7d7a55', Ivory: '#ece6da', Porcelain: '#e9e4da', Cream: '#efe6d2', Charcoal: '#47474a', Dove: '#e4e1da', Navy: '#2c3655', Mushroom: '#8a8580', Gray: '#9a9ca0', Pebble: '#d9d2c5', Stone: '#e3ded4' };
 const CS_KEY = 'bcd:comingSoon';
