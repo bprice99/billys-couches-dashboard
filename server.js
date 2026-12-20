@@ -4118,7 +4118,7 @@ const BN_PRODUCTS = [
       ['Fabric', 'Camel, a light warm beige'], ['Cushions', 'Deep, plush, reversible seat and back cushions'], ['Pieces', 'Left-arm, right-arm, 2 armless and a corner wedge'], ['Ottoman', 'Optional add-on, +$286. Same fabric, 43" x 43" x 19" tall'], ['Throw pillows', 'Included'],
       ['Modular', 'Yes, every piece moves separately'], ['Legs', 'Removable, 1" tall']] },
   { id: 'ryker', name: 'Ozark 5-Piece Sectional', brand: "Billy's Couches", color: 'Stone', tagline: 'Pillows included · performance fabric · washable covers', price: 2786, launch: 2586, ottoman: 336, arm: 399, units: 4,
-    photos: ['r9', 'r10', 'r11'], cut: 'ozark', cover: ['r9', 'r10', 'r11'], note: 'Throw pillows included. Add the matching ottoman for $336.',
+    photos: ['r9', 'r10', 'r11'], video: 'ozark-home', cut: 'ozark', cover: ['r9', 'r10', 'r11'], note: 'Throw pillows included. Add the matching ottoman for $336.',
     pieces: [{ name: 'Corner wedge', w: 44, d: 44 }, { name: 'Armless', w: 37, d: 44, qty: 2 }, { name: 'Left arm', w: 42, d: 44, side: 'L' }, { name: 'Right arm', w: 42, d: 44, side: 'R' }, { name: 'Ottoman', w: 43, d: 43 }],
     blurb: 'A deep, sink-in corner sectional with a gel-infused cushion topper and performance fabric you can actually live on. Fully modular, so it fits your room your way.',
     specs: [['Overall size', '123" x 123" corner'], ['Depth', '44"'], ['Back height', '36" (top of back cushion)'], ['Seat height', '20"'], ['Arm height', '26"'],
