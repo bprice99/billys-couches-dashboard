@@ -4364,6 +4364,61 @@ const isBnArm = t => BN_PRODUCTS.some(p => [1, 2].some(n => normT(bnArmTitle(p, 
 // Brand-new pick list for the delivery / pickup calendar event: which storage unit, what the box tags say, and a piece checklist.
 // The plastic on every piece is tagged with the factory name (Harmont = our Hazel, Ryker = our Ozark).
 const BN_PICK = { harmont: { tag: 'HARMONT', unit: 37 }, ryker: { tag: 'RYKER', unit: 42 } };
+// ---------- Reorder (Inventory > Reorder): when to reorder each brand-new model ----------
+// Reorder point = sets sold per day (last 28 days) x season factor x lead time + safety stock.
+// Compare it to for-sale + on-order (floor models don't count). Season factors are set once a year by month.
+// On-order lines are entered by hand from each Behold sales order; "arrived" hides a line, it never deletes it.
+const RO_CFG = 'bcd:reorderCfg', RO_PO = 'bcd:reorderPO';
+const RO_DEFAULT = { lead: 28, safety: 2, cover: 30, email: 'qtochs@gmail.com', supplier: 'Behold', season: { 1: 1, 2: 1.3, 3: 1.3, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1, 11: 1.2, 12: 1 } };
+const RO_SEED = [
+  { id: 'po1', model: 'ryker', label: 'Ozark (Ryker Stone)', qty: 4, po: 'SO205664', eta: '2026-01-22', status: 'open' },
+  { id: 'po2', model: 'harmont', label: 'Hazel (Harmont Camel)', qty: 4, po: 'SO205664', eta: '2026-01-22', status: 'open' },
+  { id: 'po3', model: 'jonas', label: 'Jonas (Harmont Slate), test', qty: 2, po: 'SO205664', eta: '2026-01-22', status: 'open' }
+];
+async function roCfg(){ const c = (await kget(RO_CFG, null)) || {}; return { ...RO_DEFAULT, ...c, season: { ...RO_DEFAULT.season, ...(c.season || {}) } }; }
+async function roPOs(){ let l = await kget(RO_PO, null); if (!Array.isArray(l)) { l = RO_SEED; await kset(RO_PO, l); } return l; }
+async function roBuild(){
+  await bnApply();
+  const cfg = await roCfg(), pos = await roPOs(), loads = await getLoads(), st = await bnGet();
+  const today = ctYmd(new Date()), since = ctYmd(new Date(Date.now() - 28 * 864e5)), sinceMs = Date.now() - 28 * 864e5;
+  const land = new Date(Date.now() + cfg.lead * 864e5), landMonth = Number(land.toLocaleDateString('en-US', { timeZone: 'America/Chicago', month: 'numeric' }));
+  const factor = Number(cfg.season[landMonth]) || 1;
+  const open = pos.filter(p => p.status === 'open');
+  const rows = BN_PRODUCTS.map(p => {
+    const sets = bnUnitsOf(loads, BN_PRE[p.id][0]);
+    const soldTracker = sets.filter(u => u.status === 'sold' && u.soldDate && u.soldDate >= since && u.soldDate <= today).length;
+    const soldRes = (st.res || []).filter(r => r.item === p.id && ['paid', 'landed', 'done'].includes(r.status) && (r.paidAt || 0) >= sinceMs).length;
+    const sold = Math.max(soldTracker, soldRes), left = Math.max(0, p.units - bnCount(st, p.id));
+    const onOrder = open.filter(o => o.model === p.id).reduce((a, o) => a + (Number(o.qty) || 0), 0), pos = left + onOrder;
+    const rate = sold / 28, leadNeed = rate * factor * cfg.lead, rop = Math.ceil(leadNeed + cfg.safety);
+    const qty = Math.max(0, Math.ceil(rop + rate * factor * cfg.cover - pos));
+    const status = !sold ? 'nodata' : pos <= rop ? 'reorder' : 'ok';
+    return { id: p.id, name: p.name.split(' ')[0], sub: (BN_PICK[p.id] ? BN_PICK[p.id].tag.charAt(0) + BN_PICK[p.id].tag.slice(1).toLowerCase() : '') + ' ' + p.color, left, onOrder, sold, rop, qty: status === 'reorder' ? Math.max(1, qty) : 0, cover: pos, status };
+  });
+  const known = new Set(BN_PRODUCTS.map(p => p.id));
+  open.filter(o => !known.has(o.model)).forEach(o => { const r = rows.find(x => x.id === o.model);
+    if (r) r.onOrder += Number(o.qty) || 0; else rows.push({ id: o.model, name: String(o.label || o.model).split(' (')[0], sub: (String(o.label || '').match(/\(([^)]*)\)/) || ['', ''])[1], left: 0, onOrder: Number(o.qty) || 0, sold: 0, rop: 0, qty: 0, cover: Number(o.qty) || 0, status: 'test' }); });
+  const etas = open.map(o => o.eta).filter(Boolean).sort();
+  return { ok: true, cfg, factor, landMonth, rows, pos, nextEta: etas[0] || '' };
+}
+app.get('/api/reorder', async (req, res) => { try { res.json(await roBuild()); } catch (e) { res.status(500).json({ error: e.message }); } });
+app.post('/api/reorder/cfg', async (req, res) => {
+  try { const b = req.body || {}, c = await roCfg(), n = (v, lo, hi) => { const x = Number(v); if (!(x >= lo && x <= hi)) throw new Error('Check the numbers'); return x; };
+    if (b.lead != null) c.lead = Math.round(n(b.lead, 1, 180)); if (b.safety != null) c.safety = Math.round(n(b.safety, 0, 50)); if (b.cover != null) c.cover = Math.round(n(b.cover, 7, 180));
+    if (b.email != null) c.email = clean(b.email, 120); if (b.season) for (let m = 1; m <= 12; m++) if (b.season[m] != null) c.season[m] = Math.round(n(b.season[m], 0.5, 3) * 100) / 100;
+    await kset(RO_CFG, c); res.json(await roBuild());
+  } catch (e) { res.status(400).json({ error: e.message }); }
+});
+app.post('/api/reorder/po', async (req, res) => {
+  try { const b = req.body || {}, l = await roPOs();
+    if (b.arrived) { const o = l.find(x => x.id === b.arrived); if (!o) throw new Error('Not found'); o.status = 'arrived'; o.arrivedAt = ctYmd(new Date()); }
+    else { const qty = Math.round(Number(b.qty)); if (!(qty > 0 && qty < 100)) throw new Error('Enter how many sets');
+      const model = BN_PRODUCTS.some(p => p.id === b.model) ? b.model : clean(b.model, 30).toLowerCase().replace(/[^a-z0-9]+/g, '-'); if (!model) throw new Error('Pick a model');
+      const p = BN_PRODUCTS.find(x => x.id === model);
+      l.push({ id: 'po' + Date.now().toString(36), model, label: p ? p.name.split(' ')[0] + ' (' + p.color + ')' : clean(b.label || b.model, 60), qty, po: clean(b.po, 30), eta: /^\d{4}-\d{2}-\d{2}$/.test(b.eta || '') ? b.eta : '', status: 'open' }); }
+    await kset(RO_PO, l); res.json(await roBuild());
+  } catch (e) { res.status(400).json({ error: e.message }); }
+});
 function bnPickList(titles){
   const L = [], T = (titles || []).map(t => normT(t));
   BN_PRODUCTS.forEach(p => { const k = BN_PICK[p.id]; if (!k) return;

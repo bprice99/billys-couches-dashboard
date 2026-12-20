@@ -346,6 +346,7 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
     <a class="nav" data-tab="drops">Drops<span class="obadge" id="nb-drops" hidden></span></a>
     <a class="nav" data-tab="bstock">B-Stock</a>
     <a class="nav" data-tab="cuts">Price Cuts<span class="obadge" id="pcBadge" hidden></span></a>
+    <a class="nav" data-tab="reorder">Reorder</a>
     <a class="nav" data-tab="offers">Couch Offers<span class="obadge" id="offerBadge" hidden></span></a>
     <div class="navh">Customers</div>
     <a class="nav" data-tab="showings">Showing Tracker<span class="obadge" id="nb-showings" hidden></span></a>
@@ -639,6 +640,7 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
     <section id="tab-drops" hidden><div class="card" id="csCard" style="margin-bottom:16px" hidden></div><div id="drBody"></div><details class="card" id="jsCard" style="margin-top:16px"><summary style="cursor:pointer;font-weight:700;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:10px"><span>Website "Just sold" pop-ups <small id="jsNeed" style="font-weight:500;color:var(--muted)"></small></span><button class="btn sm" id="jsAdd" type="button">+ Add a sale</button></summary><div id="jsBody" style="margin-top:12px"></div></details></section>
     <section id="tab-fit" hidden><div id="fitBody"></div></section>
     <section id="tab-cuts" hidden><div id="pcBody"></div></section>
+    <section id="tab-reorder" hidden><div id="roBody"></div></section>
   </main>
 </div>
 
@@ -2771,7 +2773,7 @@ document.getElementById('adPull').addEventListener('click', async () => {
 
 // ---------- shell ----------
 window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.jbH) { const f = document.getElementById('jbFrame'); if (f) f.style.height = Math.max(400, e.data.jbH + 10) + 'px'; } });
-const TITLES = { hiring: 'Hiring', sops: 'SOPs', weekly: 'Weekly Cash', sales: 'Sales Tracker', goals: 'Goals', ue: 'Unit Economics', sources: 'Sales & Sourcing', upsells: 'Upsells', showings: 'Showing Tracker', openhouse: 'Walk-in Hours', giveaways: 'Giveaways', meta: 'Ad Performance', ads: 'Ad Library', bstock: 'B-Stock', payroll: 'Team', cash: 'Buying Power', ppl: 'Personal P&L', offers: 'Couch Offers', content: 'Content', thanks: 'Thank You Cards', drops: 'Drops', sched: 'Scheduling', cuts: 'Price Cuts', fit: 'Will It Fit' };
+const TITLES = { hiring: 'Hiring', sops: 'SOPs', weekly: 'Weekly Cash', sales: 'Sales Tracker', goals: 'Goals', ue: 'Unit Economics', sources: 'Sales & Sourcing', upsells: 'Upsells', showings: 'Showing Tracker', openhouse: 'Walk-in Hours', giveaways: 'Giveaways', meta: 'Ad Performance', ads: 'Ad Library', bstock: 'B-Stock', payroll: 'Team', cash: 'Buying Power', ppl: 'Personal P&L', offers: 'Couch Offers', content: 'Content', thanks: 'Thank You Cards', drops: 'Drops', sched: 'Scheduling', cuts: 'Price Cuts', reorder: 'Reorder', fit: 'Will It Fit' };
 DEFAULT_KIND.content = 'week'; DEFAULT_KIND.sources = 'month'; DEFAULT_KIND.upsells = 'month'; DEFAULT_KIND.goals = 'month'; DEFAULT_KIND.openhouse = 'all'; DEFAULT_KIND.ads = 'all';
 function syncRangeBar(){
   const R = getR(tab);
@@ -2925,9 +2927,55 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-pply
 function render(){
   if (!RAW) return;
   syncRangeBar();
-  $('monNav').hidden = tab === 'ads' || tab === 'offers' || tab === 'thanks' || tab === 'drops' || tab === 'cuts' || tab === 'ppl' || tab === 'cash' || tab === 'sched' || tab === 'content' || tab === 'fit' || tab === 'sops' || tab === 'hiring' || tab === 'giveaways' || tab === 'ue';
-  ({ fit: renderFit, cuts: renderCuts, sales: renderSales, goals: renderGoals, upsells: renderUpsells, sources: renderSources, showings: renderShowings, openhouse: renderOpenHouse, giveaways: renderGiveaways, ue: renderUE, meta: renderMeta, ads: renderAds, bstock: renderBstock, payroll: renderPayroll, cash: renderCash, hiring: renderHiring, sops: renderSops, ppl: renderPpl, offers: renderOffers, content: renderContent, thanks: renderThanks, drops: renderDrops, sched: renderSched, weekly: renderWeekly })[tab]();
+  $('monNav').hidden = tab === 'ads' || tab === 'offers' || tab === 'thanks' || tab === 'drops' || tab === 'cuts' || tab === 'ppl' || tab === 'cash' || tab === 'sched' || tab === 'content' || tab === 'fit' || tab === 'sops' || tab === 'hiring' || tab === 'giveaways' || tab === 'ue' || tab === 'reorder';
+  ({ fit: renderFit, cuts: renderCuts, reorder: renderReorder, sales: renderSales, goals: renderGoals, upsells: renderUpsells, sources: renderSources, showings: renderShowings, openhouse: renderOpenHouse, giveaways: renderGiveaways, ue: renderUE, meta: renderMeta, ads: renderAds, bstock: renderBstock, payroll: renderPayroll, cash: renderCash, hiring: renderHiring, sops: renderSops, ppl: renderPpl, offers: renderOffers, content: renderContent, thanks: renderThanks, drops: renderDrops, sched: renderSched, weekly: renderWeekly })[tab]();
 }
+// ---------- Reorder: when to reorder each brand-new model (math in /api/reorder) ----------
+let RO = null;
+const RO_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+async function loadReorder(){ try { const r = await fetch('/api/reorder', { cache: 'no-store' }); RO = await r.json(); } catch (e) { RO = { error: e.message }; } if (tab === 'reorder') renderReorder(); }
+function roEta(d){ if (!d) return '–'; const x = new Date(d + 'T12:00:00'); return RO_MON[x.getMonth()] + ' ' + x.getDate(); }
+function roMail(){ const R = RO.rows.filter(r => r.status === 'reorder'); if (!R.length) return '';
+  const body = `Hi Taylor,\n\nI'd like to place a new order:\n\n${R.map(r => `${r.qty} x ${r.sub.split(' ')[0]} 5-piece sectional, ${r.sub.split(' ').slice(1).join(' ')}`).join('\n')}\n\nCan you send the sales order and ship date?\n\nThanks,\nBilly\nBilly's Couches`;
+  return 'mailto:' + encodeURIComponent(RO.cfg.email || '') + '?subject=' + encodeURIComponent("New order - Billy's Couches") + '&body=' + encodeURIComponent(body); }
+function renderReorder(){
+  const box = $('roBody'); if (!box) return;
+  if (!RO) { box.innerHTML = '<p class="empty">Loading…</p>'; loadReorder(); return; }
+  if (RO.error) { box.innerHTML = `<p class="empty">Couldn't load reorder data: ${esc(RO.error)}</p>`; return; }
+  const c = RO.cfg, R = RO.rows, need = R.filter(r => r.status === 'reorder').length, onOrd = R.reduce((a, r) => a + r.onOrder, 0);
+  const nextM = RO.landMonth % 12 + 1;
+  const pill = r => r.status === 'reorder' ? `<span class="ro-p bad">Reorder ${r.qty} set${r.qty === 1 ? '' : 's'}</span>` : r.status === 'ok' ? `<span class="ro-p good">OK · ${r.cover} covered</span>` : r.status === 'test' ? '<span class="ro-p">Testing, no data</span>' : '<span class="ro-p">No sales in 28 days</span>';
+  const open = RO.pos.filter(o => o.status === 'open');
+  box.innerHTML = `<style>#tab-reorder .ro-m{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}#tab-reorder .ro-m div{background:#f6f2ee;border-radius:12px;padding:14px}#tab-reorder .ro-m small{display:block;color:var(--muted);font-size:13px}#tab-reorder .ro-m b{font-size:26px}
+#tab-reorder table{width:100%;border-collapse:collapse;font-size:14px}#tab-reorder th{text-align:left;color:var(--muted);font-weight:500;padding:8px 6px}#tab-reorder td{padding:11px 6px;border-top:1px solid var(--line)}#tab-reorder td small{display:block;color:var(--muted)}
+#tab-reorder .ro-p{display:inline-block;padding:4px 10px;border-radius:8px;background:#efe9e3;color:#6b5f57;font-size:13px;font-weight:600}#tab-reorder .ro-p.bad{background:#fbe4e1;color:#a32d2d}#tab-reorder .ro-p.good{background:#e3f1e5;color:#2f6b3a}
+#tab-reorder .ro-s{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}#tab-reorder .ro-s label,#tab-reorder .ro-f label{font-size:12px;color:var(--muted)}#tab-reorder .ro-s input,#tab-reorder .ro-f input,#tab-reorder .ro-f select{width:100%;box-sizing:border-box}#tab-reorder .ro-f{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}@media(max-width:760px){#tab-reorder .ro-s{grid-template-columns:repeat(4,minmax(0,1fr))}#tab-reorder .ro-m{grid-template-columns:1fr}}</style>
+  <div class="card" style="margin-bottom:14px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px"><h2 style="margin:0">Reorder</h2><span style="font-size:14px;color:var(--muted)">Season factor when an order would land: <b>${RO_MON[RO.landMonth - 1]} ×${RO.factor}</b> · next: ${RO_MON[nextM - 1]} ×${c.season[nextM]}</span></div>
+    <div class="ro-m"><div><small>Models to reorder</small><b style="color:${need ? '#a32d2d' : 'inherit'}">${need}</b></div><div><small>Sets on order</small><b>${onOrd}</b></div><div><small>Next truck (est.)</small><b>${roEta(RO.nextEta)}</b></div></div>
+    <table><tr><th>Model</th><th>For sale</th><th>On order</th><th>Sold 28d</th><th>Reorder at</th><th>Status</th></tr>
+    ${R.map(r => `<tr><td><b>${esc(r.name)}</b><small>${esc(r.sub)}</small></td><td>${r.left}</td><td>${r.onOrder}</td><td>${r.status === 'test' ? '–' : r.sold}</td><td>${r.status === 'test' ? '–' : r.rop}</td><td>${pill(r)}</td></tr>`).join('')}</table>
+    <p style="font-size:12.5px;color:var(--muted);margin:12px 0 0">Reorder at = sets sold per day × season factor × ${c.lead}-day lead time + ${c.safety} safety. Floor models aren't counted. Order size covers ${c.cover} days of sales.</p>
+    ${need ? `<div style="margin-top:12px"><a class="btn p" href="${roMail()}">Draft ${esc(c.supplier || 'Behold')} order email</a> <span style="font-size:12.5px;color:var(--muted)">Opens in your mail app. Nothing sends until you hit send.</span></div>` : ''}
+  </div>
+  <div class="card" style="margin-bottom:14px"><h3 style="margin:0 0 10px">On order</h3>
+    ${open.length ? `<table><tr><th>Model</th><th>Sets</th><th>Order #</th><th>ETA</th><th></th></tr>${open.map(o => `<tr><td>${esc(o.label)}</td><td>${o.qty}</td><td>${esc(o.po || '')}</td><td>${roEta(o.eta)}</td><td style="text-align:right"><button class="btn sm" data-roarr="${esc(o.id)}">Arrived</button></td></tr>`).join('')}</table>` : '<p class="empty">Nothing on order.</p>'}
+    <div class="ro-f" style="margin-top:12px"><div><label>Model</label><select id="roM">${R.filter(r => r.status !== 'test').map(r => `<option value="${esc(r.id)}">${esc(r.name)} (${esc(r.sub)})</option>`).join('')}</select></div><div><label>Sets</label><input id="roQ" type="number" min="1" value="4"></div><div><label>Order #</label><input id="roPo" placeholder="SO…"></div><div><label>ETA</label><input id="roE" type="date"></div></div>
+    <button class="btn" id="roAdd" style="margin-top:10px">Add to on order</button>
+  </div>
+  <div class="card"><h3 style="margin:0 0 10px">Season calendar</h3><p style="font-size:13px;color:var(--muted);margin:0 0 10px">1 = normal. 1.3 = expect 30% more sales that month (tax season, big sales). Set it once a year.</p>
+    <div class="ro-s">${RO_MON.map((m, i) => `<div><label for="roS${i + 1}">${m}</label><input id="roS${i + 1}" type="number" step="0.05" min="0.5" max="3" value="${c.season[i + 1]}"></div>`).join('')}</div>
+    <div class="ro-s" style="margin-top:12px;grid-template-columns:repeat(4,minmax(0,1fr))"><div><label for="roL">Lead time (days)</label><input id="roL" type="number" value="${c.lead}"></div><div><label for="roSf">Safety sets</label><input id="roSf" type="number" value="${c.safety}"></div><div><label for="roC">Order covers (days)</label><input id="roC" type="number" value="${c.cover}"></div><div><label for="roEm">Supplier email</label><input id="roEm" value="${esc(c.email || '')}"></div></div>
+    <button class="btn" id="roSave" style="margin-top:10px">Save settings</button></div>`;
+}
+document.addEventListener('click', async e => { const t = e.target; if (!t.closest || !t.closest('#tab-reorder')) return;
+  try {
+    if (t.dataset.roarr) { RO = await post('/api/reorder/po', { arrived: t.dataset.roarr }); toast('Marked arrived'); renderReorder(); }
+    else if (t.id === 'roAdd') { RO = await post('/api/reorder/po', { model: $('roM').value, qty: $('roQ').value, po: $('roPo').value, eta: $('roE').value }); toast('Added to on order'); renderReorder(); }
+    else if (t.id === 'roSave') { const season = {}; for (let m = 1; m <= 12; m++) season[m] = $('roS' + m).value;
+      RO = await post('/api/reorder/cfg', { season, lead: $('roL').value, safety: $('roSf').value, cover: $('roC').value, email: $('roEm').value }); toast('Saved'); renderReorder(); }
+  } catch (err) { toast(err.message); }
+});
 // ---------- Unit Economics: profit per couch after variable costs, brand new vs B-Stock (Store Mode look) ----------
 let UE_RANGE = 'm', UE_PRIOR = null;
 function uePrior(){ fetch('/api/prior-customers', { cache: 'no-store' }).then(r => r.json()).then(d => { UE_PRIOR = (d && d.list) || []; if (tab === 'ue') renderUE(); }).catch(() => { UE_PRIOR = []; }); }
