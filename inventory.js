@@ -351,7 +351,7 @@
       return '<article class="bci-item bci-card" data-bn="' + esc(p.id) + '">' + bnGal((p.cut ? [p.cut] : []).concat(p.cover && p.cover.length ? p.cover : p.photos).map(abs), p.name, '<span class="bci-ntag ' + (out ? 'out">SOLD OUT' : 'in">IN STOCK') + '</span>')
         + '<h2 class="bci-ct">' + esc(p.name) + '</h2><div class="bci-cp">' + money(p.price) + '</div><div class="bci-csub">Brand new &middot; in our showroom</div></article>'; }).join('');
     var soon = cs.map(function (p) {
-      return '<article class="bci-item bci-card" data-cs="' + esc(p.id) + '" data-c="' + esc(p.colors[0] || '') + '">' + bnGal(csPh(p, p.colors[0]), p.name, '<span class="bci-ntag cs">COMING SOON &middot; ' + esc(String(p.eta || '').slice(0, 3).toUpperCase()) + '</span>')
+      return '<article class="bci-item bci-card" data-cs="' + esc(p.id) + '" data-c="' + esc(p.colors[0] || '') + '">' + bnGal(csPh(p, p.colors[0]), p.name, '<span class="bci-ntag cs">COMING SOON &middot; ' + esc(String(p.eta || '').replace(/^([A-Za-z]{3})[A-Za-z]*/, '$1').toUpperCase()) + '</span>')
         + '<h2 class="bci-ct">' + esc(p.name) + '</h2><div class="bci-cp">' + money(p.price) + '</div>' + csSw(p, p.colors[0]) + (p.count >= 3 ? '<div class="bci-wait">' + p.count + ' people waiting' + (p.reserved ? ' &middot; ' + p.reserved + ' reserved' : '') + '</div>' : '')
         + '<div class="bci-cbt"><button type="button" class="r" data-act="res">Reserve for $' + CSDEP + '</button><button type="button" class="d" data-act="dib">Get first dibs</button></div></article>'; }).join('');
     // Brand New tab: in-stock couches first, then the coming-soon models underneath.
