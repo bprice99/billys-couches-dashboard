@@ -4122,7 +4122,10 @@ const BN_PRODUCTS = [
 const BN_KEY = 'bcd:brandNew';
 const bnGet = () => kget(BN_KEY, { res: [] });
 const bnLive = () => Date.now() >= BN_LAUNCH;
-const bnCount = (st, id) => (st.res || []).filter(r => r.item === id && (r.status === 'paid' || r.status === 'landed' || r.status === 'done')).length;
+// Floor models aren't for sale: each counts as taken, so the website, scan page and order apps show only the boxed units in storage.
+// Set a model to 0 here when its replacement truck lands and you're ready to sell the floor model.
+const BN_FLOOR = { harmont: 1, ryker: 1 };
+const bnCount = (st, id) => (st.res || []).filter(r => r.item === id && (r.status === 'paid' || r.status === 'landed' || r.status === 'done')).length + (BN_FLOOR[id] || 0);
 // ===================================================================
 // COMING SOON: brand-new models Billy hasn't ordered yet. They show on the website's Brand New tab with a
 // "Text me when it arrives" form, so the sign-up count per model shows which ones to order first.
