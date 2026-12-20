@@ -2949,7 +2949,7 @@ function renderReorder(){
   const next = open.filter(o => o.eta || o.ships).sort((a, b) => (a.eta || a.ships).localeCompare(b.eta || b.ships))[0];
   const owed = open.reduce((a, o) => a + (o.total || 0), 0);
   const what = r => r.status === 'reorder' ? `<span class="ro-p bad">Order ${r.qty} set${r.qty === 1 ? '' : 's'} now</span>`
-    : r.status === 'ok' ? `<span class="ro-p good">Good. Order when down to ${r.rop}</span>`
+    : r.status === 'ok' ? `<span class="ro-p good">Good. Reorder when total hits ${r.rop}</span>`
     : r.status === 'slow' ? '<span class="ro-p">No sales in 4 weeks</span>'
     : r.status === 'test' ? '<span class="ro-p">New test, no sales yet</span>' : '<span class="ro-p">Not ordered yet</span>';
   const busy = RO_MON.map((m, i) => [m, c.season[i + 1]]).filter(x => x[1] !== 1);
@@ -2959,12 +2959,12 @@ function renderReorder(){
 #tab-reorder .ro-seg{display:flex;background:#e9e0d5;border-radius:16px;padding:5px}#tab-reorder .ro-seg button{border:0;background:none;border-radius:12px;padding:10px 16px;font:inherit;font-size:15px;font-weight:700;color:#7a6c64;cursor:pointer}#tab-reorder .ro-seg button.on{background:#2b1d16;color:#fff}
 #tab-reorder .ro-c{background:#fff;border-radius:22px;padding:20px;box-shadow:0 2px 10px rgba(60,40,20,.06);margin-bottom:16px}#tab-reorder .ro-big{background:#2b1d16;color:#fff;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 #tab-reorder h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8a7b70;margin:0 0 10px}#tab-reorder .ro-big h3,#tab-reorder .ro-big small{color:#cdbfb3}#tab-reorder .ro-big b{display:block;font-size:34px;line-height:1.1}#tab-reorder .ro-big small{font-size:13px}
-#tab-reorder .ro-row{display:grid;grid-template-columns:1.5fr .7fr .7fr .7fr 1.7fr;align-items:center;gap:8px;padding:12px 0;border-top:1px solid #f1e9e3;font-size:15px}#tab-reorder .ro-row.h{border:0;font-size:12.5px;color:#8a7b70;padding:4px 0}#tab-reorder .ro-row small{display:block;font-size:12.5px;color:#8a7b70}
+#tab-reorder .ro-row{display:grid;grid-template-columns:1.5fr .6fr .6fr .6fr .6fr 1.8fr;align-items:center;gap:8px;padding:12px 0;border-top:1px solid #f1e9e3;font-size:15px}#tab-reorder .ro-row.h{border:0;font-size:12.5px;color:#8a7b70;padding:4px 0}#tab-reorder .ro-row small{display:block;font-size:12.5px;color:#8a7b70}
 #tab-reorder .ro-p{display:inline-block;padding:5px 10px;border-radius:10px;background:#efe9e3;color:#6b5f57;font-size:13.5px;font-weight:700}#tab-reorder .ro-p.bad{background:#fbe4e1;color:#a32d2d}#tab-reorder .ro-p.good{background:#e3f1e5;color:#2f6b3a}
 #tab-reorder .ro-g{display:grid;grid-template-columns:1fr 1fr;gap:16px}#tab-reorder .ro-o{padding:10px 0;border-top:1px solid #f1e9e3;font-size:15px}#tab-reorder .ro-o:first-of-type{border:0}#tab-reorder .ro-o small{display:block;color:#8a7b70;font-size:13px;margin-top:2px}
 #tab-reorder .ro-note{font-size:13px;color:#8a7b70;margin-top:10px}#tab-reorder .ro-btn{display:inline-block;background:#a84d45;color:#fff;border:0;border-radius:12px;padding:11px 16px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none}#tab-reorder .ro-btn.o{background:#fff;color:#2b1d16;border:1px solid #e2d8cd}
 #tab-reorder .ro-m{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}#tab-reorder .ro-m label,#tab-reorder .ro-f label{font-size:12px;color:#8a7b70;display:block}#tab-reorder input{width:100%;box-sizing:border-box}#tab-reorder .ro-f{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-#tab-reorder details summary{cursor:pointer;font-weight:700;color:#7a6c64}@media(max-width:760px){#tab-reorder .ro-g,#tab-reorder .ro-big{grid-template-columns:1fr}#tab-reorder .ro-row{grid-template-columns:1.3fr .6fr .6fr 1.5fr}#tab-reorder .ro-row .sd{display:none}#tab-reorder .ro-m{grid-template-columns:repeat(4,minmax(0,1fr))}}</style>
+#tab-reorder details summary{cursor:pointer;font-weight:700;color:#7a6c64}@media(max-width:760px){#tab-reorder .ro-g,#tab-reorder .ro-big{grid-template-columns:1fr}#tab-reorder .ro-row{grid-template-columns:1.3fr .5fr .5fr .5fr 1.5fr}#tab-reorder .ro-row .sd{display:none}#tab-reorder .ro-m{grid-template-columns:repeat(4,minmax(0,1fr))}}</style>
 <div class="ro">
   <div class="ro-top"><h1>Reorder<small>brand new stock</small></h1><div class="ro-seg">${sups.map(k => `<button data-rosup="${k}" class="${k === RO_SUP ? 'on' : ''}">${esc(c.suppliers[k].name)}</button>`).join('')}</div></div>
   <div class="ro-c ro-big">
@@ -2973,9 +2973,9 @@ function renderReorder(){
     <div><h3>On order</h3><b>${roMoney(owed)}</b><small>${open.length ? open.map(o => esc(o.terms || '')).filter(Boolean).join(', ') || open.length + ' open' : 'No open orders'}</small></div>
   </div>
   <div class="ro-c"><h3>${esc(S.name)} models</h3>
-    ${rows.length ? `<div class="ro-row h"><span>Model</span><span>In stock</span><span>Coming</span><span class="sd">Sold 4 wks</span><span>What to do</span></div>
-    ${rows.map(r => `<div class="ro-row"><span><b>${esc(r.name)}</b><small>${esc(r.sub)}</small></span><span>${r.left}</span><span>${r.coming}</span><span class="sd">${r.sold == null ? '–' : r.sold}</span><span>${what(r)}</span></div>`).join('')}` : '<p class="ro-note">No models from this supplier yet.</p>'}
-    <div class="ro-note">"Order when down to" = what sells in ${Math.round(c.lead / 7)} weeks + ${c.safety} extra sets. Busy months raise it automatically. Floor models aren't counted.</div>
+    ${rows.length ? `<div class="ro-row h"><span>Model</span><span>In stock</span><span>Coming</span><span>Total</span><span class="sd">Sold 4 wks</span><span>What to do</span></div>
+    ${rows.map(r => `<div class="ro-row"><span><b>${esc(r.name)}</b><small>${esc(r.sub)}</small></span><span>${r.left}</span><span>${r.coming}</span><span><b>${r.left + r.coming}</b></span><span class="sd">${r.sold == null ? '–' : r.sold}</span><span>${what(r)}</span></div>`).join('')}` : '<p class="ro-note">No models from this supplier yet.</p>'}
+    <div class="ro-note">Total = in stock + coming. "Reorder when total hits" = what sells in ${Math.round(c.lead / 7)} weeks + ${c.safety} extra sets. Busy months raise it automatically. Floor models aren't counted.</div>
     ${need.length ? `<div style="margin-top:12px"><a class="ro-btn" href="${roMail(RO_SUP, need)}">Draft ${esc(S.name)} order email</a> <span class="ro-note">Opens in your mail app. Nothing sends until you hit send.</span></div>` : ''}
   </div>
   <div class="ro-g">

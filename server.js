@@ -4381,9 +4381,12 @@ const RO_MODELS = [
   { id: 'jonas', sup: 'behold', name: 'Jonas', sub: 'Harmont Slate' },
   { id: 'bailey', sup: 'behold', name: 'Brooks', sub: 'Bailey Cream / Charcoal' },
   { id: 'bowmore', sup: 'behold', name: 'Reese', sub: 'Bowmore Navy / Gray' },
-  { id: 'cardiff', sup: 'peak', name: 'Camden', sub: 'Peak Living' },
-  { id: 'dino', sup: 'peak', name: 'Sloane', sub: 'Peak Living' },
-  { id: 'dakota', sup: 'franklin', name: 'Willow', sub: 'Franklin' }
+  { id: 'dakota', sup: 'behold', name: 'Willow', sub: 'Dakota Dove / Navy' },
+  { id: 'luella', sup: 'behold', name: 'Harlow', sub: 'Luella Mushroom' },
+  { id: 'dahlia', sup: 'behold', name: 'Sutton', sub: 'Dahlia Pebble' },
+  { id: 'cardiff', sup: 'peak', name: 'Camden', sub: 'Cardiff Mocha / Sand' },
+  { id: 'dino', sup: 'peak', name: 'Sloane', sub: 'Dino Olive / Ivory' },
+  { id: 'shay', sup: 'franklin', name: 'Monroe', sub: 'Shay Porcelain' }
 ];
 const RO_SEED = [
   { id: 'inv194602', sup: 'behold', no: 'INV194602', placed: '2026-11-11', total: 11973.52, status: 'received', note: '4 Hazel + 4 Ozark sets, 8 ottomans',
