@@ -4134,10 +4134,10 @@ const bnCount = (st, id) => (st.res || []).filter(r => r.item === id && (r.statu
 // Photos live in /cs. A model with no photos stays hidden until it gets some.
 // ===================================================================
 const CS_PRODUCTS = [
-  { id: 'bowmore', stats: [['96"', 'wide'], ['66"', 'chaise'], ['38"', 'tall']],  name: 'Sherwood Sofa Chaise', brand: 'Behold', price: 1086, eta: 'January', colors: ['Gray', 'Navy'], photos: ['bowmore-navy1.jpg', 'bowmore-gray2.jpg'],
+  { id: 'bowmore', stats: [['96"', 'wide'], ['66"', 'chaise'], ['38"', 'tall']],  name: 'Sherwood Sofa Chaise', brand: 'Behold', price: 1086, eta: 'January 25', colors: ['Gray', 'Navy'], photos: ['bowmore-navy1.jpg', 'bowmore-gray2.jpg'],
     blurb: 'A plush sofa with a chaise you can put on either side. Reversible cushions, high-density foam and accent pillows included.',
     specs: [['Pieces', 'Sofa with reversible chaise (96" x 66")'], ['Depth', '40.5" (chaise 66")'], ['Height', '38"'], ['Chaise', 'Reversible, goes on the left or right'], ['Cushions', 'Reversible seat and back, high-density foam'], ['Throw pillows', 'Included'], ['Colors', 'Gray or Navy']] },
-  { id: 'bailey', stats: [['15 ft', 'wide'], ['39"', 'deep'], ['30"', 'tall']],  name: 'Hudson Sectional with Chaise and Storage Ottoman', brand: 'Behold', price: 1486, eta: 'January', colors: ['Cream', 'Charcoal'], photos: ['bailey-cream1.jpg', 'bailey-charcoal1.jpg'],
+  { id: 'bailey', stats: [['15 ft', 'wide'], ['39"', 'deep'], ['30"', 'tall']],  name: 'Hudson Sectional with Chaise and Storage Ottoman', brand: 'Behold', price: 1486, eta: 'January 25', colors: ['Cream', 'Charcoal'], photos: ['bailey-cream1.jpg', 'bailey-charcoal1.jpg'],
     blurb: 'A roomy sectional with a chaise and a storage ottoman. Reversible seat and back cushions and high-density foam. Made in the USA.',
     specs: [['Overall width', 'About 183" (15 ft)'], ['Depth', '39"'], ['Height', '30"'], ['Pieces', 'Sofa with chaise (84") and sofa (99.5"), plus storage ottoman'], ['Ottoman', '41" x 29.5" x 19", lifts open for storage'], ['Cushions', 'Reversible seat and back'], ['Colors', 'Cream or Charcoal'], ['Made in', 'USA']] },
   { id: 'cardiff', stats: [['110"', 'wide'], ['39"', 'deep'], ['39"', 'tall']],  name: 'Camden 6-Piece Modular Sectional with Ottoman', brand: 'Peak Living', price: 2186, eta: 'February', colors: ['Mocha', 'Sand'],
