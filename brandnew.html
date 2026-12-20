@@ -178,7 +178,7 @@ function detail(p){
   const L = D.live, pic = p.photos[Math.min(PIC, p.photos.length - 1)];
   const specs = `<div class="box"><h3>Specs</h3><table>${p.specs.map(s => `<tr><td>${esc(s[0])}</td><td>${esc(s[1])}</td></tr>`).join('')}</table></div>`;
   const right = L
-    ? `<div class="stack"><div><span>Brand new, never sat on</span><b>✓</b></div><div><span>Delivered and set up</span><b>$${D.deliveryFee}</b></div><div><span>Sit on it before you buy</span><b>✓</b></div></div>`
+    ? `<div class="stack"><div><span>Brand new, never sat on</span><b>✓</b></div><div><span>Delivered and set up</span><b>$${D.deliveryFee}</b></div><div><span>Boxes and trash hauled away</span><b>✓</b></div><div><span>Sit on it before you buy</span><b>✓</b></div></div>`
     : `<div class="cdbox"><div><small>LANDS IN PACIFIC IN</small><div class="t" data-cd="small"></div></div><div style="text-align:right"><small>EST. ARRIVAL</small><div style="font-weight:800">Dec 4</div></div></div>
        <div class="dep"><div><span>Launch price</span><b>${money(p.launch)}</b></div>${ottOn(p) ? `<div><span>Matching ottoman</span><b>+${money(p.ottoman)}</b></div>` : ''}<div><span>Reserve today</span><b>$${D.deposit}</b></div><div><span>Due when it lands</span><b>${money(tot(p) - D.deposit)}</b></div></div><div class="fine">Plus sales tax. Pickup is free, or $${D.deliveryFee} for white-glove delivery.</div>`;
   return `<div class="wrap"><button class="back" data-view="">← All brand-new sectionals</button>

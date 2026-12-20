@@ -2485,6 +2485,8 @@ app.get('/api/drops/img', async (req, res) => {
 });
 // Flat delivery fee shown on listings: $199 from Nov 1, 2026 (DELIVERY_FEE overrides).
 const deliveryFee = () => Number(process.env.DELIVERY_FEE) || (Date.now() >= Date.parse('2026-11-01T00:00:00-05:00') ? 199 : 150);
+// Brand-new sectionals: $249 white-glove delivery within 50 miles (from Dec 19, 2026), includes hauling away all boxes, plastic and trash. Like-new stays at deliveryFee().
+const bnDeliveryFee = () => Number(process.env.BN_DELIVERY_FEE) || 249;
 function dropCors(res) { res.setHeader('Access-Control-Allow-Origin', '*'); }
 app.get('/public/dphoto/:id', async (req, res) => {
   try {
@@ -4470,7 +4472,7 @@ app.get('/public/bn-cut/:f', (req, res) => { const f = String(req.params.f || ''
 app.get('/public/brand-new', async (req, res) => {
   dropCors(res);
   try { const st = await bnGet(), live = bnLive();
-    res.set('Cache-Control', 'no-store').json({ ok: true, now: Date.now(), launchAt: BN_LAUNCH, live, deposit: BN_DEPOSIT, deliveryFee: deliveryFee(), fitUrl: FIT_BASE ? FIT_BASE + '/' : PUBLIC_BASE + '/fit',
+    res.set('Cache-Control', 'no-store').json({ ok: true, now: Date.now(), launchAt: BN_LAUNCH, live, deposit: BN_DEPOSIT, deliveryFee: bnDeliveryFee(), fitUrl: FIT_BASE ? FIT_BASE + '/' : PUBLIC_BASE + '/fit',
       products: BN_PRODUCTS.map(p => { const taken = bnCount(st, p.id); return { ...p, photos: p.photos.map(bnPhoto), cover: (p.cover || []).map(bnPhoto), cut: p.cut ? '/public/bn-cut/' + p.cut : '', crop: Object.fromEntries(Object.entries(p.crop || {}).map(([k, v]) => ['/public/bn/' + k, v])), reserved: taken, left: Math.max(0, p.units - taken), now: live ? p.price : p.launch }; }) });
   } catch (e) { res.status(500).json({ error: 'unavailable' }); }
 });
