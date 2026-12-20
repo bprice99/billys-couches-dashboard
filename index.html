@@ -2930,50 +2930,76 @@ function render(){
   $('monNav').hidden = tab === 'ads' || tab === 'offers' || tab === 'thanks' || tab === 'drops' || tab === 'cuts' || tab === 'ppl' || tab === 'cash' || tab === 'sched' || tab === 'content' || tab === 'fit' || tab === 'sops' || tab === 'hiring' || tab === 'giveaways' || tab === 'ue' || tab === 'reorder';
   ({ fit: renderFit, cuts: renderCuts, reorder: renderReorder, sales: renderSales, goals: renderGoals, upsells: renderUpsells, sources: renderSources, showings: renderShowings, openhouse: renderOpenHouse, giveaways: renderGiveaways, ue: renderUE, meta: renderMeta, ads: renderAds, bstock: renderBstock, payroll: renderPayroll, cash: renderCash, hiring: renderHiring, sops: renderSops, ppl: renderPpl, offers: renderOffers, content: renderContent, thanks: renderThanks, drops: renderDrops, sched: renderSched, weekly: renderWeekly })[tab]();
 }
-// ---------- Reorder: when to reorder each brand-new model (math in /api/reorder) ----------
-let RO = null;
+// ---------- Reorder: brand-new stock by supplier (math in /api/reorder; Unit Economics look) ----------
+let RO = null, RO_SUP = 'behold';
 const RO_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 async function loadReorder(){ try { const r = await fetch('/api/reorder', { cache: 'no-store' }); RO = await r.json(); } catch (e) { RO = { error: e.message }; } if (tab === 'reorder') renderReorder(); }
-function roEta(d){ if (!d) return '–'; const x = new Date(d + 'T12:00:00'); return RO_MON[x.getMonth()] + ' ' + x.getDate(); }
-function roMail(){ const R = RO.rows.filter(r => r.status === 'reorder'); if (!R.length) return '';
-  const body = `Hi Taylor,\n\nI'd like to place a new order:\n\n${R.map(r => `${r.qty} x ${r.sub.split(' ')[0]} 5-piece sectional, ${r.sub.split(' ').slice(1).join(' ')}`).join('\n')}\n\nCan you send the sales order and ship date?\n\nThanks,\nBilly\nBilly's Couches`;
-  return 'mailto:' + encodeURIComponent(RO.cfg.email || '') + '?subject=' + encodeURIComponent("New order - Billy's Couches") + '&body=' + encodeURIComponent(body); }
+const roD = d => { if (!d) return ''; const x = new Date(d + 'T12:00:00'); return RO_MON[x.getMonth()] + ' ' + x.getDate(); };
+const roMoney = n => '$' + Math.round(n || 0).toLocaleString('en-US');
+function roMail(sup, rows){ const S = RO.cfg.suppliers[sup] || {}; if (!rows.length) return '';
+  const body = `Hi ${S.contact || 'there'},\n\nI'd like to place a new order:\n\n${rows.map(r => `${r.qty} x ${r.sub} full set`).join('\n')}\n\nCan you send the sales order and ship date?\n\nThanks,\nBilly\nBilly's Couches`;
+  return 'mailto:' + encodeURIComponent(S.email || '') + '?subject=' + encodeURIComponent("New order - Billy's Couches") + '&body=' + encodeURIComponent(body); }
 function renderReorder(){
   const box = $('roBody'); if (!box) return;
   if (!RO) { box.innerHTML = '<p class="empty">Loading…</p>'; loadReorder(); return; }
   if (RO.error) { box.innerHTML = `<p class="empty">Couldn't load reorder data: ${esc(RO.error)}</p>`; return; }
-  const c = RO.cfg, R = RO.rows, need = R.filter(r => r.status === 'reorder').length, onOrd = R.reduce((a, r) => a + r.onOrder, 0);
-  const nextM = RO.landMonth % 12 + 1;
-  const pill = r => r.status === 'reorder' ? `<span class="ro-p bad">Reorder ${r.qty} set${r.qty === 1 ? '' : 's'}</span>` : r.status === 'ok' ? `<span class="ro-p good">OK · ${r.cover} covered</span>` : r.status === 'test' ? '<span class="ro-p">Testing, no data</span>' : '<span class="ro-p">No sales in 28 days</span>';
-  const open = RO.pos.filter(o => o.status === 'open');
-  box.innerHTML = `<style>#tab-reorder .ro-m{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}#tab-reorder .ro-m div{background:#f6f2ee;border-radius:12px;padding:14px}#tab-reorder .ro-m small{display:block;color:var(--muted);font-size:13px}#tab-reorder .ro-m b{font-size:26px}
-#tab-reorder table{width:100%;border-collapse:collapse;font-size:14px}#tab-reorder th{text-align:left;color:var(--muted);font-weight:500;padding:8px 6px}#tab-reorder td{padding:11px 6px;border-top:1px solid var(--line)}#tab-reorder td small{display:block;color:var(--muted)}
-#tab-reorder .ro-p{display:inline-block;padding:4px 10px;border-radius:8px;background:#efe9e3;color:#6b5f57;font-size:13px;font-weight:600}#tab-reorder .ro-p.bad{background:#fbe4e1;color:#a32d2d}#tab-reorder .ro-p.good{background:#e3f1e5;color:#2f6b3a}
-#tab-reorder .ro-s{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}#tab-reorder .ro-s label,#tab-reorder .ro-f label{font-size:12px;color:var(--muted)}#tab-reorder .ro-s input,#tab-reorder .ro-f input,#tab-reorder .ro-f select{width:100%;box-sizing:border-box}#tab-reorder .ro-f{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}@media(max-width:760px){#tab-reorder .ro-s{grid-template-columns:repeat(4,minmax(0,1fr))}#tab-reorder .ro-m{grid-template-columns:1fr}}</style>
-  <div class="card" style="margin-bottom:14px">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px"><h2 style="margin:0">Reorder</h2><span style="font-size:14px;color:var(--muted)">Season factor when an order would land: <b>${RO_MON[RO.landMonth - 1]} ×${RO.factor}</b> · next: ${RO_MON[nextM - 1]} ×${c.season[nextM]}</span></div>
-    <div class="ro-m"><div><small>Models to reorder</small><b style="color:${need ? '#a32d2d' : 'inherit'}">${need}</b></div><div><small>Sets on order</small><b>${onOrd}</b></div><div><small>Next truck (est.)</small><b>${roEta(RO.nextEta)}</b></div></div>
-    <table><tr><th>Model</th><th>For sale</th><th>On order</th><th>Sold 28d</th><th>Reorder at</th><th>Status</th></tr>
-    ${R.map(r => `<tr><td><b>${esc(r.name)}</b><small>${esc(r.sub)}</small></td><td>${r.left}</td><td>${r.onOrder}</td><td>${r.status === 'test' ? '–' : r.sold}</td><td>${r.status === 'test' ? '–' : r.rop}</td><td>${pill(r)}</td></tr>`).join('')}</table>
-    <p style="font-size:12.5px;color:var(--muted);margin:12px 0 0">Reorder at = sets sold per day × season factor × ${c.lead}-day lead time + ${c.safety} safety. Floor models aren't counted. Order size covers ${c.cover} days of sales.</p>
-    ${need ? `<div style="margin-top:12px"><a class="btn p" href="${roMail()}">Draft ${esc(c.supplier || 'Behold')} order email</a> <span style="font-size:12.5px;color:var(--muted)">Opens in your mail app. Nothing sends until you hit send.</span></div>` : ''}
+  const c = RO.cfg, sups = Object.keys(c.suppliers), S = c.suppliers[RO_SUP];
+  const rows = RO.rows.filter(r => r.sup === RO_SUP), orders = RO.orders.filter(o => o.sup === RO_SUP).sort((a, b) => (b.placed || '').localeCompare(a.placed || ''));
+  const open = orders.filter(o => o.status === 'open'), need = rows.filter(r => r.status === 'reorder');
+  const next = open.filter(o => o.eta || o.ships).sort((a, b) => (a.eta || a.ships).localeCompare(b.eta || b.ships))[0];
+  const owed = open.reduce((a, o) => a + (o.total || 0), 0);
+  const what = r => r.status === 'reorder' ? `<span class="ro-p bad">Order ${r.qty} set${r.qty === 1 ? '' : 's'} now</span>`
+    : r.status === 'ok' ? `<span class="ro-p good">Good. Order when down to ${r.rop}</span>`
+    : r.status === 'slow' ? '<span class="ro-p">No sales in 4 weeks</span>'
+    : r.status === 'test' ? '<span class="ro-p">New test, no sales yet</span>' : '<span class="ro-p">Not ordered yet</span>';
+  const busy = RO_MON.map((m, i) => [m, c.season[i + 1]]).filter(x => x[1] !== 1);
+  const lineTxt = o => (o.lines || []).map(l => { const m = RO.rows.find(r => r.id === l.model); return `${l.sets} ${esc(m ? m.name : l.model)}${l.ott ? ` + ${l.ott} ott` : ''}${l.extra ? ` (${esc(l.extra)})` : ''}`; }).join(', ');
+  box.innerHTML = `<style>#tab-reorder .ro{background:#f5f0e9;border-radius:22px;padding:22px;color:#2b1d16;font-family:-apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif}
+#tab-reorder .ro-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}#tab-reorder .ro-top h1{font-size:26px;letter-spacing:-.5px;margin:0}#tab-reorder .ro-top h1 small{font-size:14px;color:#8a7b70;font-weight:500;margin-left:8px}
+#tab-reorder .ro-seg{display:flex;background:#e9e0d5;border-radius:16px;padding:5px}#tab-reorder .ro-seg button{border:0;background:none;border-radius:12px;padding:10px 16px;font:inherit;font-size:15px;font-weight:700;color:#7a6c64;cursor:pointer}#tab-reorder .ro-seg button.on{background:#2b1d16;color:#fff}
+#tab-reorder .ro-c{background:#fff;border-radius:22px;padding:20px;box-shadow:0 2px 10px rgba(60,40,20,.06);margin-bottom:16px}#tab-reorder .ro-big{background:#2b1d16;color:#fff;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#tab-reorder h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8a7b70;margin:0 0 10px}#tab-reorder .ro-big h3,#tab-reorder .ro-big small{color:#cdbfb3}#tab-reorder .ro-big b{display:block;font-size:34px;line-height:1.1}#tab-reorder .ro-big small{font-size:13px}
+#tab-reorder .ro-row{display:grid;grid-template-columns:1.5fr .7fr .7fr .7fr 1.7fr;align-items:center;gap:8px;padding:12px 0;border-top:1px solid #f1e9e3;font-size:15px}#tab-reorder .ro-row.h{border:0;font-size:12.5px;color:#8a7b70;padding:4px 0}#tab-reorder .ro-row small{display:block;font-size:12.5px;color:#8a7b70}
+#tab-reorder .ro-p{display:inline-block;padding:5px 10px;border-radius:10px;background:#efe9e3;color:#6b5f57;font-size:13.5px;font-weight:700}#tab-reorder .ro-p.bad{background:#fbe4e1;color:#a32d2d}#tab-reorder .ro-p.good{background:#e3f1e5;color:#2f6b3a}
+#tab-reorder .ro-g{display:grid;grid-template-columns:1fr 1fr;gap:16px}#tab-reorder .ro-o{padding:10px 0;border-top:1px solid #f1e9e3;font-size:15px}#tab-reorder .ro-o:first-of-type{border:0}#tab-reorder .ro-o small{display:block;color:#8a7b70;font-size:13px;margin-top:2px}
+#tab-reorder .ro-note{font-size:13px;color:#8a7b70;margin-top:10px}#tab-reorder .ro-btn{display:inline-block;background:#a84d45;color:#fff;border:0;border-radius:12px;padding:11px 16px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none}#tab-reorder .ro-btn.o{background:#fff;color:#2b1d16;border:1px solid #e2d8cd}
+#tab-reorder .ro-m{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}#tab-reorder .ro-m label,#tab-reorder .ro-f label{font-size:12px;color:#8a7b70;display:block}#tab-reorder input{width:100%;box-sizing:border-box}#tab-reorder .ro-f{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#tab-reorder details summary{cursor:pointer;font-weight:700;color:#7a6c64}@media(max-width:760px){#tab-reorder .ro-g,#tab-reorder .ro-big{grid-template-columns:1fr}#tab-reorder .ro-row{grid-template-columns:1.3fr .6fr .6fr 1.5fr}#tab-reorder .ro-row .sd{display:none}#tab-reorder .ro-m{grid-template-columns:repeat(4,minmax(0,1fr))}}</style>
+<div class="ro">
+  <div class="ro-top"><h1>Reorder<small>brand new stock</small></h1><div class="ro-seg">${sups.map(k => `<button data-rosup="${k}" class="${k === RO_SUP ? 'on' : ''}">${esc(c.suppliers[k].name)}</button>`).join('')}</div></div>
+  <div class="ro-c ro-big">
+    <div><h3>Order now</h3><b style="color:${need.length ? '#f09595' : '#fff'}">${need.length} model${need.length === 1 ? '' : 's'}</b><small>${need.length ? need.map(r => esc(r.name)).join(', ') : 'Nothing is running low'}</small></div>
+    <div><h3>Next truck</h3><b>${next ? '~' + roD(next.eta || next.ships) : '–'}</b><small>${next ? (next.ships ? 'ships ' + roD(next.ships) + ' · ' : '') + esc(next.no) : 'Nothing on the way'}</small></div>
+    <div><h3>On order</h3><b>${roMoney(owed)}</b><small>${open.length ? open.map(o => esc(o.terms || '')).filter(Boolean).join(', ') || open.length + ' open' : 'No open orders'}</small></div>
   </div>
-  <div class="card" style="margin-bottom:14px"><h3 style="margin:0 0 10px">On order</h3>
-    ${open.length ? `<table><tr><th>Model</th><th>Sets</th><th>Order #</th><th>ETA</th><th></th></tr>${open.map(o => `<tr><td>${esc(o.label)}</td><td>${o.qty}</td><td>${esc(o.po || '')}</td><td>${roEta(o.eta)}</td><td style="text-align:right"><button class="btn sm" data-roarr="${esc(o.id)}">Arrived</button></td></tr>`).join('')}</table>` : '<p class="empty">Nothing on order.</p>'}
-    <div class="ro-f" style="margin-top:12px"><div><label>Model</label><select id="roM">${R.filter(r => r.status !== 'test').map(r => `<option value="${esc(r.id)}">${esc(r.name)} (${esc(r.sub)})</option>`).join('')}</select></div><div><label>Sets</label><input id="roQ" type="number" min="1" value="4"></div><div><label>Order #</label><input id="roPo" placeholder="SO…"></div><div><label>ETA</label><input id="roE" type="date"></div></div>
-    <button class="btn" id="roAdd" style="margin-top:10px">Add to on order</button>
+  <div class="ro-c"><h3>${esc(S.name)} models</h3>
+    ${rows.length ? `<div class="ro-row h"><span>Model</span><span>In stock</span><span>Coming</span><span class="sd">Sold 4 wks</span><span>What to do</span></div>
+    ${rows.map(r => `<div class="ro-row"><span><b>${esc(r.name)}</b><small>${esc(r.sub)}</small></span><span>${r.left}</span><span>${r.coming}</span><span class="sd">${r.sold == null ? '–' : r.sold}</span><span>${what(r)}</span></div>`).join('')}` : '<p class="ro-note">No models from this supplier yet.</p>'}
+    <div class="ro-note">"Order when down to" = what sells in ${Math.round(c.lead / 7)} weeks + ${c.safety} extra sets. Busy months raise it automatically. Floor models aren't counted.</div>
+    ${need.length ? `<div style="margin-top:12px"><a class="ro-btn" href="${roMail(RO_SUP, need)}">Draft ${esc(S.name)} order email</a> <span class="ro-note">Opens in your mail app. Nothing sends until you hit send.</span></div>` : ''}
   </div>
-  <div class="card"><h3 style="margin:0 0 10px">Season calendar</h3><p style="font-size:13px;color:var(--muted);margin:0 0 10px">1 = normal. 1.3 = expect 30% more sales that month (tax season, big sales). Set it once a year.</p>
-    <div class="ro-s">${RO_MON.map((m, i) => `<div><label for="roS${i + 1}">${m}</label><input id="roS${i + 1}" type="number" step="0.05" min="0.5" max="3" value="${c.season[i + 1]}"></div>`).join('')}</div>
-    <div class="ro-s" style="margin-top:12px;grid-template-columns:repeat(4,minmax(0,1fr))"><div><label for="roL">Lead time (days)</label><input id="roL" type="number" value="${c.lead}"></div><div><label for="roSf">Safety sets</label><input id="roSf" type="number" value="${c.safety}"></div><div><label for="roC">Order covers (days)</label><input id="roC" type="number" value="${c.cover}"></div><div><label for="roEm">Supplier email</label><input id="roEm" value="${esc(c.email || '')}"></div></div>
-    <button class="btn" id="roSave" style="margin-top:10px">Save settings</button></div>`;
+  <div class="ro-g">
+    <div class="ro-c"><h3>${esc(S.name)} orders</h3>
+      ${orders.length ? orders.map(o => `<div class="ro-o"><b>${esc(o.no)}</b> · ${roMoney(o.total)}${o.status === 'open' ? ` <button class="ro-btn o" style="float:right;padding:6px 10px;font-size:13px" data-rorcv="${esc(o.id)}">Mark received</button>` : ''}
+        <small>${o.placed ? 'Placed ' + roD(o.placed) : ''}${o.ships ? ' · ships ' + roD(o.ships) : ''}${o.status === 'received' ? ' · <span style="color:#2f6b3a">Received</span>' : ''}</small><small>${lineTxt(o)}</small>${o.note ? `<small>${esc(o.note)}</small>` : ''}</div>`).join('') : '<p class="ro-note">No orders yet.</p>'}
+      <div class="ro-note">New ${esc(S.name)} confirmations from your Gmail are added each morning.</div></div>
+    <div class="ro-c"><h3>Busy months</h3>
+      <div style="font-size:15px;line-height:1.9">${busy.length ? busy.map(([m, f]) => `${m} <span style="color:#a84d45;font-weight:700">${f > 1 ? '+' : ''}${Math.round((f - 1) * 100)}%</span>`).join('<br>') : 'None set'}<br><span style="color:#8a7b70">Every other month: normal</span></div>
+      <div class="ro-note">Right now an order would land in ${RO_MON[RO.landMonth - 1]}${RO.factor !== 1 ? `, so it plans for ${Math.round((RO.factor - 1) * 100)}% more sales` : ', a normal month'}.</div>
+      <details style="margin-top:12px"><summary>Change busy months and settings</summary>
+        <p class="ro-note">1 = normal. 1.3 = 30% more sales that month.</p>
+        <div class="ro-m">${RO_MON.map((m, i) => `<div><label for="roS${i + 1}">${m}</label><input id="roS${i + 1}" type="number" step="0.05" min="0.5" max="3" value="${c.season[i + 1]}"></div>`).join('')}</div>
+        <div class="ro-f" style="margin-top:10px"><div><label for="roL">Lead time (days)</label><input id="roL" type="number" value="${c.lead}"></div><div><label for="roSf">Extra sets</label><input id="roSf" type="number" value="${c.safety}"></div><div><label for="roC">Order covers (days)</label><input id="roC" type="number" value="${c.cover}"></div><div><label for="roEm">${esc(S.name)} email</label><input id="roEm" value="${esc(S.email || '')}"></div></div>
+        <button class="ro-btn o" id="roSave" style="margin-top:10px">Save</button></details></div>
+  </div>
+</div>`;
 }
 document.addEventListener('click', async e => { const t = e.target; if (!t.closest || !t.closest('#tab-reorder')) return;
   try {
-    if (t.dataset.roarr) { RO = await post('/api/reorder/po', { arrived: t.dataset.roarr }); toast('Marked arrived'); renderReorder(); }
-    else if (t.id === 'roAdd') { RO = await post('/api/reorder/po', { model: $('roM').value, qty: $('roQ').value, po: $('roPo').value, eta: $('roE').value }); toast('Added to on order'); renderReorder(); }
+    if (t.dataset.rosup) { RO_SUP = t.dataset.rosup; renderReorder(); }
+    else if (t.dataset.rorcv) { RO = await post('/api/reorder/order', { received: t.dataset.rorcv }); toast('Marked received'); renderReorder(); }
     else if (t.id === 'roSave') { const season = {}; for (let m = 1; m <= 12; m++) season[m] = $('roS' + m).value;
-      RO = await post('/api/reorder/cfg', { season, lead: $('roL').value, safety: $('roSf').value, cover: $('roC').value, email: $('roEm').value }); toast('Saved'); renderReorder(); }
+      RO = await post('/api/reorder/cfg', { season, lead: $('roL').value, safety: $('roSf').value, cover: $('roC').value, sup: RO_SUP, email: $('roEm').value }); toast('Saved'); renderReorder(); }
   } catch (err) { toast(err.message); }
 });
 // ---------- Unit Economics: profit per couch after variable costs, brand new vs B-Stock (Store Mode look) ----------
