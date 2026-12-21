@@ -144,12 +144,13 @@ setInterval(async () => {
     const ct = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Chicago' }));
     if ((ct.getDay() !== 1 && ct.getDay() !== 4) || ct.getHours() < 8) return;
     const wk = ct.toLocaleDateString('en-CA'); if ((await kget('bcd:weeklySent', '')) === wk) return;
-    if (ct.getDay() === 4) { await kset('bcd:weeklySent', wk); await pushAll('📊 Mid-week cash check', 'Cash, sales and taxes set aside. Tap to read.', '/weekly', 'weekly-' + wk); return; }
+    if (ct.getDay() === 4) { await kset('bcd:weeklySent', wk); await pushAll('📊 Mid-week cash check', 'Cash, sales and taxes set aside. Tap to read.', '/weekly', 'weekly-' + wk); await textAlert('Your mid-week cash check is ready: https://hq.billyscouches.com/weekly').catch(() => {}); return; }
     const mon = new Date(ct); mon.setDate(mon.getDate() - 7); const repWk = mon.toLocaleDateString('en-CA');
     const spot = await kget('bcd:weeklySpot', null), has = spot && spot.week === repWk && spot.title;
     if (!has && ct.getHours() < 12) return;
     await kset('bcd:weeklySent', wk);
     await pushAll(has ? '🔦 ' + spot.title : '📊 Your weekly cash report is ready', has ? "This week's spotlight + your numbers. Tap to read." : 'Cash, sales, and this week\'s spotlight. Tap to read.', '/weekly', 'weekly-' + wk);
+    await textAlert((has ? 'Your weekly cash report is ready. Spotlight: ' + spot.title : 'Your weekly cash report is ready') + ': https://hq.billyscouches.com/weekly').catch(() => {});
   } catch (e) { console.log('weekly push failed', e.message); }
 }, 10 * 60 * 1000);
 // Monthly Cash: text Billy a link to last month's statement on the 1st at 8am Central.
@@ -179,6 +180,8 @@ app.get('/public/billy.jpg', (req, res) => res.set('Cache-Control', 'public, max
 app.get('/public/logo.png', (req, res) => res.set('Cache-Control', 'public, max-age=86400').set('Access-Control-Allow-Origin', '*').sendFile(path.join(__dirname, 'logo.png')));
 app.get('/favicon.ico', (req, res) => res.sendFile(path.join(__dirname, 'favicon.png'), longCache));
 app.use('/api', (req, res, next) => authed(req) ? next() : res.status(401).json({ error: 'login' }));
+// Text the weekly cash report link now (HQ button / one-off resend).
+app.post('/api/weekly/text-now', async (req, res) => { try { const ok = await textAlert('Your weekly cash report is ready: https://hq.billyscouches.com/weekly'); res.json({ ok }); } catch (er) { res.status(500).json({ error: er.message }); } });
 // ---------- /security page: sessions + two-step login ----------
 app.get('/weekly', (req, res) => res.sendFile(path.join(__dirname, authed(req) ? 'index.html' : 'login.html')));
 app.get('/security', (req, res) => res.sendFile(path.join(__dirname, authed(req) ? 'security.html' : 'login.html')));
