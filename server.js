@@ -3895,7 +3895,8 @@ async function openSlots(kind, skipToken) {
     const ymd = ctYmd(new Date(now + i * 864e5)); if (blocked.has(ymd)) continue;
     // A day that's normally off can still open for ONE customer when HQ allows windows on it (o.allow).
     const ownAllow = own ? (own.allow || []).filter(a => a.startsWith(ymd + '|')).map(a => a.split('|')[1]) : [];
-    const dow = new Date(ymd + 'T12:00:00Z').getUTCDay(), d0 = conf[dow], d = d0 && d0.on ? d0 : ownAllow.length ? { on: true, win: ownAllow, cap: 1 } : null; if (!d) continue;
+    const dow = new Date(ymd + 'T12:00:00Z').getUTCDay(), d0 = (((cfg[kind] || {}).extra || {})[ymd]) || conf[dow],   // extra: one-off open days, e.g. { '2026-12-23': { on: true, win: [...], cap: 1 } }
+      d = d0 && d0.on ? d0 : ownAllow.length ? { on: true, win: ownAllow, cap: 1 } : null; if (!d) continue;
     // Pick ups: the windows are open hours, split into 30-minute times (slotMins in the settings).
     const step = kind === 'pickup' ? Number((cfg.pickup || {}).slotMins) || 30 : 0;
     const wins = step ? (d.win || []).flatMap(w => { const p = parseWin(w); if (!p) return []; const out = []; for (let t = p[0]; t + step <= p[1]; t += step) { const a = t, b = t + step, f = m => Math.floor(m / 60) + (m % 60 ? ':' + String(m % 60).padStart(2, '0') : ''); out.push(f(a) + '-' + f(b)); } return out; }) : (d.win || []);
