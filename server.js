@@ -180,6 +180,8 @@ app.get('/public/billy.jpg', (req, res) => res.set('Cache-Control', 'public, max
 app.get('/public/logo.png', (req, res) => res.set('Cache-Control', 'public, max-age=86400').set('Access-Control-Allow-Origin', '*').sendFile(path.join(__dirname, 'logo.png')));
 app.get('/favicon.ico', (req, res) => res.sendFile(path.join(__dirname, 'favicon.png'), longCache));
 app.use('/api', (req, res, next) => authed(req) ? next() : res.status(401).json({ error: 'login' }));
+// Check a phone number the way the showing forms do (HQ test).
+app.get('/api/phonecheck', async (req, res) => { const ph = String(req.query.p || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, ''); let raw = null; try { raw = (await tmApi('GET', `/api/v2/lookups/1${ph}?country=US`)).j; } catch (e) { raw = { error: e.message }; } res.json({ phone: ph, problem: await phoneProblem(ph), valid: raw && raw.valid, type: raw && raw.type }); });
 // Run the TextMagic Customers list sync now (it also runs hourly).
 app.post('/api/custsync/run', (req, res) => { custSweep().catch(() => {}); res.json({ ok: true }); });
 // Text the weekly cash report link now (HQ button / one-off resend).
@@ -5670,6 +5672,21 @@ app.get('/public/showing', async (req, res) => {
   } catch (e) { console.log('Showing slots failed', e.message); res.status(500).json({ error: 'Could not load times. Text Billy at (314) 899-7503.' }); }
 });
 const shfHits = new Map();
+// Catch bad phone numbers at booking (a showing with a dead number can't get its confirm text or door code).
+// 1) US number rules, 2) TextMagic number lookup (cached). If the lookup itself fails, the booking goes through.
+const PH_CHECK = new Map();
+async function phoneProblem(phone) {
+  if (!/^[2-9]\d{2}[2-9]\d{6}$/.test(phone) || /^\d11/.test(phone) || /^\d{3}\d11/.test(phone) || /^\d{3}55501\d{2}$/.test(phone)) return "That number doesn't look right. Check it and try again.";
+  if (/^(\d)\1{9}$/.test(phone) || phone === '1234567890') return "That number doesn't look right. Check it and try again.";
+  if (PH_CHECK.has(phone)) return PH_CHECK.get(phone);
+  let msg = '';
+  try { const r = await tmApi('GET', `/api/v2/lookups/1${phone}?country=US`), j = r.j || {};
+    if (r.ok && j.valid === false) msg = "That number doesn't look right. Check it and try again.";
+    else if (r.ok && /landline/i.test(String(j.type || ''))) msg = "That looks like a landline. Use a cell number so we can text you your confirmation.";
+    if (r.ok) PH_CHECK.set(phone, msg);
+  } catch (e) { console.log('phone lookup skipped', e.message); }
+  return msg;
+}
 app.post('/public/showing', async (req, res) => {
   try {
     const ip = clientIp(req), n = (shfHits.get(ip) || 0) + 1; shfHits.set(ip, n); setTimeout(() => shfHits.delete(ip), 3600e3);
@@ -5677,6 +5694,7 @@ app.post('/public/showing', async (req, res) => {
     const b = req.body || {}, first = shfCap(clean(b.first, 40)), last = shfCap(clean(b.last, 40)), phone = String(b.phone || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
     if (!first || !last) return res.status(400).json({ error: 'Add your first and last name.' });
     if (phone.length !== 10) return res.status(400).json({ error: 'Enter a 10-digit cell number.' });
+    { const bad = await phoneProblem(phone); if (bad) return res.status(400).json({ error: bad }); }
     const soon = SHF_SOON.includes(b.soon) ? b.soon : '', src = SHF_SRC.includes(b.source) ? b.source : '';
     if (!soon || !src) return res.status(400).json({ error: 'Answer both questions.' });
     const date = clean(b.date, 10), min = Number(b.min);
@@ -5713,6 +5731,7 @@ app.post('/public/virtual', async (req, res) => {
     const b = req.body || {}, name = shfCap(clean(b.name, 60)), phone = String(b.phone || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, ''), when = ['Today', 'Tomorrow', 'This weekend', 'Evenings'].includes(b.when) ? b.when : '';
     if (name.length < 2) return res.status(400).json({ error: 'Add your name.' });
     if (phone.length !== 10) return res.status(400).json({ error: 'Enter a 10-digit cell number.' });
+    { const bad = await phoneProblem(phone); if (bad) return res.status(400).json({ error: bad }); }
     if (!when) return res.status(400).json({ error: "Pick when's best." });
     const bnP = /^bn-/.test(b.couch || '') && BN_PRODUCTS.find(p => 'bn-' + p.id === b.couch);
     const couch = b.couch === 'bn-both' ? 'Hazel + Ozark (Brand New)' : bnP ? bnP.name.replace(' 5-Piece Sectional', '') + ' (Brand New)' : '';
