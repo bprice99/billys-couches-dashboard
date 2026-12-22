@@ -3520,23 +3520,24 @@ async function syncWarmLeads() {
   finally { warmSyncing = false; }
 }
 setTimeout(syncWarmLeads, 2 * 60 * 1000); setInterval(syncWarmLeads, 60 * 60 * 1000);
-// Walk-in hours invite: every Friday at noon CT, text each Warm Lead ONCE EVER (new people since last Friday).
+// Walk-in hours invite: every Saturday at 10 AM CT, text the Warm Leads who joined the list in the last 7 days (each person once, ever).
 // Skips anyone who bought (they're off Warm Leads), anyone with a showing booked, and anyone already sent it.
 const WALKIN_TEXTED = 'bcd:walkinTexted';
 let walkinBusy = false;
 async function walkinFriday(force) {
   if (walkinBusy) return; const p = ctParts(new Date()), wk = ctYmd(new Date());
-  if (!force && !(p.weekday === 'Fri' && Number(p.hour) >= 12 && Number(p.hour) < 18)) return;
+  if (!force && !(p.weekday === 'Sat' && Number(p.hour) >= 10 && Number(p.hour) < 15)) return;
   const last = await kget('bcd:walkinLastRun', ''); if (!force && last === wk) return;
   walkinBusy = true;
   try {
     await kset('bcd:walkinLastRun', wk); warmSyncing = false; await syncWarmLeads();
     const st = await kget('bcd:tmWarm', { people: {} }), texted = (await kget(WALKIN_TEXTED, {})) || {}, up = new Set(st.upcoming || []);
     let sent = 0, fail = 0;
-    const todo = Object.entries(st.people || {}).filter(([ph]) => !texted[ph] && !up.has(ph)).length;
+    const since = Date.now() - 7 * 864e5, fresh = ([ph, x]) => !texted[ph] && !up.has(ph) && (x.at || 0) >= since;   // only people new to Warm Leads this week
+    const todo = Object.entries(st.people || {}).filter(fresh).length;
     if (todo) await textAlert(`Walk-in hours text going out now to ${Math.min(todo, 150)} warm lead${todo === 1 ? '' : 's'}. Here's what they get:\n\nHey Sarah, it's Billy from Billy's Couches. We're now open for walk-ins every Saturday and Sunday, 11 to 3. No appointment needed, just stop by 126 E Orleans St in Pacific. See what's on the floor: billyscouches.com/currentinventory`).catch(() => {});
     for (const [phone, x] of Object.entries(st.people || {})) {
-      if (texted[phone] || up.has(phone)) continue; if (sent >= 150) break;
+      if (!fresh([phone, x])) continue; if (sent >= 150) break;
       const first = String(x.name || '').split(/\s+/)[0];
       const msg = `${first ? 'Hey ' + first + ', it' : 'Hey, it'}'s Billy from Billy's Couches. We're now open for walk-ins every Saturday and Sunday, 11 to 3. No appointment needed, just stop by 126 E Orleans St in Pacific. See what's on the floor: billyscouches.com/currentinventory`;
       const ok = await sendText(phone, msg).catch(() => false); texted[phone] = { at: Date.now(), ok: !!ok }; if (ok) sent++; else fail++;
@@ -3546,7 +3547,8 @@ async function walkinFriday(force) {
   } catch (e) { console.log('[walkin friday]', e.message); } finally { walkinBusy = false; }
 }
 setInterval(() => walkinFriday().catch(() => {}), 10 * 60 * 1000);
-app.get('/api/walkin-text', async (req, res) => { const t = (await kget(WALKIN_TEXTED, {})) || {}; res.json({ sent: Object.keys(t).length, lastRun: await kget('bcd:walkinLastRun', '') }); });
+app.get('/api/walkin-text', async (req, res) => { const t = (await kget(WALKIN_TEXTED, {})) || {}, st = await kget('bcd:tmWarm', { people: {} }), up = new Set(st.upcoming || []), since = Date.now() - 7 * 864e5;
+  res.json({ sent: Object.keys(t).length, lastRun: await kget('bcd:walkinLastRun', ''), nextBatch: Object.entries(st.people || {}).filter(([ph, x]) => !t[ph] && !up.has(ph) && (x.at || 0) >= since).length }); });
 app.get('/api/warm-leads', async (req, res) => { const st = await kget('bcd:tmWarm', {}); res.json({ ok: true, list: WARM_LIST, count: st.count || 0, syncedAt: st.syncedAt || null }); });
 
 // ===================== STORE MODE (iPad / phone at the store) =====================
