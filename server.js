@@ -275,7 +275,7 @@ app.get('/public/gbb-check', async (req, res) => {
   const phone = gwPhone(req.query.phone), hit = phone && gbbFindClaim((await kget(GBB_KEY, [])) || [], phone);
   res.set('Cache-Control', 'no-store').json(hit ? { ok: true, amount: 100, label: 'Golden Billy Buck', from: String(hit.g.name).split(/\s+/)[0] } : { ok: false });
 });
-function gbbFindClaim(L, phone) { for (const g of L) { const c = (g.claims || []).find(c => c.phone === phone && !c.used); if (c) return { g, c }; } return null; }
+function gbbFindClaim(L, phone) { for (const g of L) { if (g.test) continue; /* test links never give a real discount */ const c = (g.claims || []).find(c => c.phone === phone && !c.used); if (c) return { g, c }; } return null; }
 // A claimed friend bought: mark their Golden Billy Buck used (once) and text Billy who to Venmo.
 async function gbbRedeem(phone, ref, customer, total) {
   phone = gwPhone(phone); if (!phone) return false;
@@ -3555,7 +3555,10 @@ async function walkinFriday(force) {
     await kset('bcd:walkinLastRun', wk); warmSyncing = false; await syncWarmLeads();
     const st = await kget('bcd:tmWarm', { people: {} }), texted = (await kget(WALKIN_TEXTED, {})) || {}, up = new Set(st.upcoming || []);
     let sent = 0, fail = 0;
-    const since = Date.now() - 7 * 864e5, fresh = ([ph, x]) => !texted[ph] && !up.has(ph) && (x.at || 0) >= since;   // only people new to Warm Leads this week
+    // Never double up with Golden Billy Bucks: skip anyone who got one or is in a scheduled batch.
+    const ten = v => String(v || '').replace(/\D/g, '').slice(-10), gold = new Set();
+    ((await kget(GBB_KEY, [])) || []).forEach(g => gold.add(ten(g.phone))); ((await kget(GBBQ_KEY, [])) || []).filter(j => !j.canceled).forEach(j => j.people.forEach(p => gold.add(ten(p.phone))));
+    const since = Date.now() - 7 * 864e5, fresh = ([ph, x]) => !texted[ph] && !up.has(ph) && !gold.has(ten(ph)) && (x.at || 0) >= since;   // only people new to Warm Leads this week
     const todo = Object.entries(st.people || {}).filter(fresh).length;
     if (todo) await textAlert(`Walk-in hours text going out now to ${Math.min(todo, 150)} warm lead${todo === 1 ? '' : 's'}. Here's what they get:\n\nHey Sarah, it's Billy from Billy's Couches. We're now open for walk-ins every Saturday and Sunday, 11 to 3. No appointment needed, just stop by 126 E Orleans St in Pacific. See what's on the floor: billyscouches.com/currentinventory`).catch(() => {});
     for (const [phone, x] of Object.entries(st.people || {})) {
