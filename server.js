@@ -2589,6 +2589,28 @@ app.post('/api/drops/cut', async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 // Price Cuts: fix the date a couch went on the website (imported couches get the import date).
+// Backup listings for identical couches (e.g. 2-3 Coddle Camerons): only one shows on the website; the rest sit hidden
+// with backup:true, each tied to its own unit. When the live one sells, the next backup goes live by itself (no re-upload).
+app.post('/api/drops/backup', async (req, res) => {
+  try { const list = await getDrops(), d = list.find(x => x.id === String(req.body.id || '')); if (!d) return res.status(404).json({ error: 'not found' });
+    if (req.body.on) { d.backup = true; if (d.status === 'live') d.status = 'hidden'; } else delete d.backup;
+    d.updatedAt = Date.now(); await setDrops(list); dropsAt = Date.now(); res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+async function backupSweep() {
+  const list = await getDrops(), norm = t => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim(); let changed = [];
+  for (const b of list.filter(x => x.backup && x.status === 'hidden')) {
+    const same = list.filter(x => x !== b && norm(x.title) === norm(b.title));
+    if (same.some(x => ['live', 'held', 'emailed'].includes(x.status))) continue;   // another one is still for sale
+    if (changed.some(c => norm(c.title) === norm(b.title))) continue;            // one backup at a time
+    if (!same.some(x => x.status === 'sold')) continue;
+    b.status = 'live'; b.liveAt = Date.now(); b.updatedAt = Date.now(); delete b.backup; changed.push(b);
+  }
+  if (changed.length) { await setDrops(list); dropsAt = Date.now(); recentCache.at = 0;
+    const left = t => list.filter(x => x.backup && x.status === 'hidden' && norm(x.title) === norm(t)).length;
+    for (const b of changed) textAlert(`Back on the website: ${b.title} ($${b.price}). The last one sold, so the next unit went live. ${left(b.title)} more backup${left(b.title) === 1 ? '' : 's'} left.`).catch(() => {}); }
+}
+setInterval(() => backupSweep().catch(e => console.log('[backup sweep]', e.message)), 60 * 1000);
 // Couch is stored in the warehouse (not on the showroom floor): the website says so instead of "In our showroom".
 app.post('/api/drops/stored', async (req, res) => {
   try {
