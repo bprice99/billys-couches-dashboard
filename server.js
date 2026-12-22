@@ -179,7 +179,106 @@ app.get('/public/one-of-one.jpg', (req, res) => {
 app.get('/public/billy.jpg', (req, res) => res.set('Cache-Control', 'public, max-age=86400').set('Access-Control-Allow-Origin', '*').sendFile(path.join(__dirname, 'image.jpg')));
 app.get('/public/logo.png', (req, res) => res.set('Cache-Control', 'public, max-age=86400').set('Access-Control-Allow-Origin', '*').sendFile(path.join(__dirname, 'logo.png')));
 app.get('/favicon.ico', (req, res) => res.sendFile(path.join(__dirname, 'favicon.png'), longCache));
+// ===================== GOLDEN BILLY BUCK =====================
+// Billy texts a few happy customers a personal Golden Billy Buck link each month. Their friend opens it,
+// claims $100 off with name + phone, and Billy gets a text so he can Venmo the referrer $100 after the friend buys.
+const GBB_KEY = 'bcd:gbb', GBB_CAP = 20, GBB_HOST = 'https://hq.billyscouches.com';
+const gbbEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const gbbShort = n => { const p = String(n || '').trim().split(/\s+/); return p.length > 1 ? `${p[0]} ${p[p.length - 1][0].toUpperCase()}.` : (p[0] || ''); };
+let gbbFont = null;
+function gbbScript() {
+  if (gbbFont) return gbbFont;
+  const ot = require('opentype.js'), f = path.dirname(require.resolve('@fontsource/pinyon-script/package.json')) + '/files/pinyon-script-latin-400-normal.woff';
+  const b = fs.readFileSync(f); return (gbbFont = ot.parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)));
+}
+async function gbbImage(name) {
+  const base = path.join(__dirname, 'gbb-base.jpg');
+  if (!sharp || !name) return fs.readFileSync(base);
+  const f = gbbScript(); let size = 46; while (size > 26 && f.getAdvanceWidth(name, size) > 340) size -= 2;
+  const w = f.getAdvanceWidth(name, size), d = f.getPath(name, 900 - w / 2, 752, size).toPathData(1);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="942"><path d="${d}" fill="#2a1a03"/></svg>`;
+  return sharp(base).composite([{ input: Buffer.from(svg) }]).jpeg({ quality: 86 }).toBuffer();
+}
+const gbbImgCache = new Map();
+app.get('/public/gbb/:code.jpg', async (req, res) => {
+  try {
+    const code = String(req.params.code).toLowerCase(), g = ((await kget(GBB_KEY, [])) || []).find(x => x.code === code);
+    let buf = gbbImgCache.get(code); if (!buf) { buf = await gbbImage(g ? gbbShort(g.name) : ''); gbbImgCache.set(code, buf); }
+    res.set('Cache-Control', 'public, max-age=86400').type('image/jpeg').send(buf);
+  } catch (e) { res.sendFile(path.join(__dirname, 'gbb-base.jpg')); }
+});
+app.get('/g/:code', async (req, res) => {
+  const code = String(req.params.code).toLowerCase().replace(/[^a-z0-9]/g, ''), L = (await kget(GBB_KEY, [])) || [], g = L.find(x => x.code === code);
+  if (!g) return res.redirect('https://billyscouches.com');
+  if (!/bot|facebookexternalhit|preview|crawler|spider/i.test(req.get('user-agent') || '')) { g.opens = (g.opens || 0) + 1; g.lastOpen = Date.now(); await kset(GBB_KEY, L); }
+  const first = gbbEsc(String(g.name).split(/\s+/)[0]), img = `${GBB_HOST}/public/gbb/${code}.jpg`;
+  res.set('Cache-Control', 'no-store').type('html').send(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${first} sent you a Golden Billy Buck</title>
+<meta property="og:title" content="${first} sent you a Golden Billy Buck"><meta property="og:description" content="$100 off any couch at Billy's Couches in Pacific, MO.">
+<meta property="og:image" content="${img}"><meta property="og:image:width" content="1800"><meta property="og:image:height" content="942"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico"><style>
+body{margin:0;background:#241a15;color:#fbefd5;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.w{max-width:560px;margin:0 auto;padding:22px 18px 40px}img.b{width:100%;border-radius:10px;display:block}
+h1{font-size:26px;margin:22px 0 6px;color:#f3d785}p{margin:0 0 16px;line-height:1.5;color:#e9dcc2}
+label{display:block;font-size:14px;margin:12px 0 6px;color:#e9dcc2}input{width:100%;box-sizing:border-box;padding:14px;border-radius:10px;border:1px solid #6b4508;background:#fffaf0;font-size:17px}
+button{width:100%;margin-top:18px;padding:16px;border:0;border-radius:10px;background:#e2b955;color:#241a15;font-size:18px;font-weight:700}
+.err{color:#ff9b8f;font-size:14px;min-height:18px;margin-top:8px}.ok{display:none}.ok a{display:block;text-align:center;margin-top:12px;padding:15px;border-radius:10px;background:#e2b955;color:#241a15;font-weight:700;text-decoration:none}
+.ok a.s{background:transparent;border:1px solid #e2b955;color:#f3d785}.f{font-size:12px;color:#a8977a;margin-top:26px}
+</style></head><body><div class="w">
+<img class="b" src="${img}" alt="Golden Billy Buck, $100 off any couch">
+<div id="form"><h1>${first} sent you a Golden Billy Buck</h1><p>$100 off any couch at Billy's Couches. Claim it below and it's saved to your phone number.</p>
+<label for="n">Your name</label><input id="n" autocomplete="name">
+<label for="p">Phone</label><input id="p" type="tel" autocomplete="tel" inputmode="tel">
+<button id="go">Claim my $100</button><div class="err" id="e" aria-live="polite"></div></div>
+<div class="ok" id="ok"><h1>You're set</h1><p>Your $100 off is saved to your phone number. Just give us your number when you buy.</p>
+<a href="https://billyscouches.com">Shop couches</a><a class="s" href="https://www.billyscouches.com/visitshowroom">Book a showing</a></div>
+<p class="f">One per customer. Good on any couch at Billy's Couches, Pacific, MO.</p></div>
+<script>
+document.getElementById('go').onclick=async()=>{const e=document.getElementById('e'),n=document.getElementById('n').value.trim(),p=document.getElementById('p').value.replace(/\\D/g,'');
+if(!n){e.textContent='Add your name.';return}if(p.replace(/^1/,'').length!==10){e.textContent='Add a 10-digit phone number.';return}e.textContent='';
+const r=await fetch('/public/gbb/${code}/claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,phone:p})}).then(r=>r.json()).catch(()=>({error:'Something went wrong. Try again.'}));
+if(r.error){e.textContent=r.error;return}document.getElementById('form').style.display='none';document.getElementById('ok').style.display='block';};
+</script></body></html>`);
+});
+const gbbHits = new Map();
+app.post('/public/gbb/:code/claim', async (req, res) => {
+  try {
+    const ip = req.ip, now = Date.now(), h = (gbbHits.get(ip) || []).filter(t => now - t < 3600e3);
+    if (h.length >= 10) return res.status(429).json({ error: 'Too many tries. Try again later.' }); h.push(now); gbbHits.set(ip, h);
+    const code = String(req.params.code).toLowerCase(), L = (await kget(GBB_KEY, [])) || [], g = L.find(x => x.code === code);
+    if (!g) return res.status(404).json({ error: 'This Billy Buck is no longer active.' });
+    const name = clean((req.body || {}).name, 60), phone = gwPhone((req.body || {}).phone);
+    if (!name || !phone) return res.status(400).json({ error: 'Add your name and a 10-digit phone number.' });
+    if (phone === g.phone) return res.status(400).json({ error: 'This one is for a friend. Send them the link.' });
+    const prob = await phoneProblem(phone).catch(() => null); if (prob) return res.status(400).json({ error: prob });
+    g.claims = g.claims || []; const ex = g.claims.find(c => c.phone === phone);
+    if (!ex) { g.claims.push({ name, phone, at: now }); await kset(GBB_KEY, L);
+      textAlert(`Golden Billy Buck claimed: ${name} ${phone}. Referred by ${g.name} ${g.phone}. When they buy, take $100 off and Venmo ${g.name.split(/\s+/)[0]} $100.`).catch(() => {}); }
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
 app.use('/api', (req, res, next) => authed(req) ? next() : res.status(401).json({ error: 'login' }));
+// Golden Billy Buck (authed): list, send one to a customer, mark a referral paid.
+app.get('/api/gbb', async (req, res) => { const L = (await kget(GBB_KEY, [])) || [], mo = ctYmd(new Date()).slice(0, 7); res.json({ list: L, thisMonth: L.filter(g => g.sentMonth === mo).length, cap: GBB_CAP }); });
+app.post('/api/gbb/send', async (req, res) => {
+  try {
+    const b = req.body || {}, name = clean(b.name, 60), phone = gwPhone(b.phone), L = (await kget(GBB_KEY, [])) || [], mo = ctYmd(new Date()).slice(0, 7);
+    if (!name || !phone) return res.status(400).json({ error: 'Name and 10-digit phone are required.' });
+    if (!b.test && L.filter(g => g.sentMonth === mo).length >= GBB_CAP) return res.status(400).json({ error: `Already sent ${GBB_CAP} this month.` });
+    let g = L.find(x => x.phone === phone && x.sentMonth === mo);
+    if (!g) { const slug = name.split(/\s+/)[0].toLowerCase().replace(/[^a-z]/g, '').slice(0, 10) || 'gb';
+      let code; do { code = slug + Math.random().toString(36).slice(2, 5); } while (L.some(x => x.code === code));
+      g = { code, name, phone, sentMonth: mo, sentAt: Date.now(), opens: 0, claims: [], paid: [], test: !!b.test }; L.push(g); }
+    const first = name.split(/\s+/)[0];
+    const text = `Hey ${first}, you're one of only a handful of Billy's Couches customers getting a Golden Billy Buck this month.\n\nForward this to a friend who needs a couch. They get $100 off, and we Venmo you $100 when they buy.\n\n${GBB_HOST}/g/${g.code}`;
+    const ok = await sendText(phone, text); if (!ok) return res.status(400).json({ error: "Couldn't text that number." });
+    gbbImgCache.delete(g.code); await kset(GBB_KEY, L); res.json({ ok: true, code: g.code, link: `${GBB_HOST}/g/${g.code}` });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.post('/api/gbb/paid', async (req, res) => {
+  const { code, phone } = req.body || {}, L = (await kget(GBB_KEY, [])) || [], g = L.find(x => x.code === code);
+  if (!g) return res.status(404).json({ error: 'not found' }); g.paid = g.paid || []; if (!g.paid.includes(phone)) g.paid.push(phone); await kset(GBB_KEY, L); res.json({ ok: true });
+});
 // Check a phone number the way the showing forms do (HQ test).
 app.get('/api/phonecheck', async (req, res) => { const ph = String(req.query.p || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, ''); let raw = null; try { raw = (await tmApi('GET', `/api/v2/lookups/1${ph}?country=US`)).j; } catch (e) { raw = { error: e.message }; } res.json({ phone: ph, problem: await phoneProblem(ph), valid: raw && raw.valid, type: raw && raw.type }); });
 // Run the TextMagic Customers list sync now (it also runs hourly).
