@@ -223,9 +223,10 @@ h1{font-size:26px;margin:22px 0 6px;color:#f3d785}p{margin:0 0 16px;line-height:
 label{display:block;font-size:14px;margin:12px 0 6px;color:#e9dcc2}input{width:100%;box-sizing:border-box;padding:14px;border-radius:10px;border:1px solid #6b4508;background:#fffaf0;font-size:17px}
 button{width:100%;margin-top:18px;padding:16px;border:0;border-radius:10px;background:#e2b955;color:#241a15;font-size:18px;font-weight:700}
 .err{color:#ff9b8f;font-size:14px;min-height:18px;margin-top:8px}.ok{display:none}.ok a{display:block;text-align:center;margin-top:12px;padding:15px;border-radius:10px;background:#e2b955;color:#241a15;font-weight:700;text-decoration:none}
-.ok a.s{background:transparent;border:1px solid #e2b955;color:#f3d785}.f{font-size:12px;color:#a8977a;margin-top:26px}
+.ok a.s{background:transparent;border:1px solid #e2b955;color:#f3d785}.sh{margin-top:14px;padding:12px 14px;border:1px solid #6b4508;border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;color:#e9dcc2}.sh button{width:auto;margin:0;padding:10px 14px;font-size:15px}.f{font-size:12px;color:#a8977a;margin-top:26px}
 </style></head><body><div class="w">
 <img class="b" src="${img}" alt="Golden Billy Buck, $100 off any couch">
+<div class="sh"><span>Is this your Golden Billy Buck?</span><button id="share" type="button">Share with a friend</button></div>
 <div id="form"><h1>${first} sent you a Golden Billy Buck</h1><p>$100 off any couch at Billy's Couches. Claim it below and it's saved to your phone number.</p>
 <label for="n">Your name</label><input id="n" autocomplete="name">
 <label for="p">Phone</label><input id="p" type="tel" autocomplete="tel" inputmode="tel">
@@ -234,6 +235,9 @@ button{width:100%;margin-top:18px;padding:16px;border:0;border-radius:10px;backg
 <a href="https://billyscouches.com">Shop couches</a><a class="s" href="https://www.billyscouches.com/visitshowroom">Book a showing</a></div>
 <p class="f">One per customer. Good on any couch at Billy's Couches, Pacific, MO.</p></div>
 <script>
+document.getElementById('share').onclick=async()=>{const u=location.origin+location.pathname,b=document.getElementById('share');
+try{if(navigator.share){await navigator.share({text:"${first} sent you a Golden Billy Buck: $100 off any couch at Billy's Couches.",url:u});return}}catch(x){return}
+try{await navigator.clipboard.writeText(u);b.textContent='Link copied'}catch(x){prompt('Copy this link',u)}};
 document.getElementById('go').onclick=async()=>{const e=document.getElementById('e'),n=document.getElementById('n').value.trim(),p=document.getElementById('p').value.replace(/\\D/g,'');
 if(!n){e.textContent='Add your name.';return}if(p.replace(/^1/,'').length!==10){e.textContent='Add a 10-digit phone number.';return}e.textContent='';
 const r=await fetch('/public/gbb/${code}/claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,phone:p})}).then(r=>r.json()).catch(()=>({error:'Something went wrong. Try again.'}));
@@ -249,7 +253,7 @@ app.post('/public/gbb/:code/claim', async (req, res) => {
     if (!g) return res.status(404).json({ error: 'This Billy Buck is no longer active.' });
     const name = clean((req.body || {}).name, 60), phone = gwPhone((req.body || {}).phone);
     if (!name || !phone) return res.status(400).json({ error: 'Add your name and a 10-digit phone number.' });
-    if (phone === g.phone) return res.status(400).json({ error: 'This one is for a friend. Send them the link.' });
+    if (phone === g.phone && !g.test) return res.status(400).json({ error: 'This one is for a friend. Send them the link.' });
     const prob = await phoneProblem(phone).catch(() => null); if (prob) return res.status(400).json({ error: prob });
     g.claims = g.claims || []; const ex = g.claims.find(c => c.phone === phone);
     if (!ex) { g.claims.push({ name, phone, at: now }); await kset(GBB_KEY, L);
@@ -270,7 +274,7 @@ app.post('/api/gbb/send', async (req, res) => {
       let code; do { code = slug + Math.random().toString(36).slice(2, 5); } while (L.some(x => x.code === code));
       g = { code, name, phone, sentMonth: mo, sentAt: Date.now(), opens: 0, claims: [], paid: [], test: !!b.test }; L.push(g); }
     const first = name.split(/\s+/)[0];
-    const text = `Hey ${first}, you're one of only a handful of Billy's Couches customers getting a Golden Billy Buck this month.\n\nForward this to a friend who needs a couch. They get $100 off, and we Venmo you $100 when they buy.\n\n${GBB_HOST}/g/${g.code}`;
+    const text = `Hey ${first}, you're one of only a handful of Billy's Couches customers getting a Golden Billy Buck this month.\n\nText this link to a friend who needs a couch. They get $100 off, and we Venmo you $100 when they buy.\n\n${GBB_HOST}/g/${g.code}`;
     const ok = await sendText(phone, text); if (!ok) return res.status(400).json({ error: "Couldn't text that number." });
     gbbImgCache.delete(g.code); await kset(GBB_KEY, L); res.json({ ok: true, code: g.code, link: `${GBB_HOST}/g/${g.code}` });
   } catch (e) { res.status(500).json({ error: e.message }); }
