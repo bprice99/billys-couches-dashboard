@@ -182,7 +182,7 @@ app.get('/favicon.ico', (req, res) => res.sendFile(path.join(__dirname, 'favicon
 // ===================== GOLDEN BILLY BUCK =====================
 // Billy texts a few happy customers a personal Golden Billy Buck link each month. Their friend opens it,
 // claims $100 off with name + phone, and Billy gets a text so he can Venmo the referrer $100 after the friend buys.
-const GBB_KEY = 'bcd:gbb', GBB_CAP = 20, GBB_HOST = 'https://hq.billyscouches.com';
+const GBB_KEY = 'bcd:gbb', GBB_CAP = 50, GBB_HOST = 'https://hq.billyscouches.com';
 const gbbEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const gbbShort = n => { const p = String(n || '').trim().split(/\s+/); return p.length > 1 ? `${p[0]} ${p[p.length - 1][0].toUpperCase()}.` : (p[0] || ''); };
 let gbbFont = null;
@@ -303,19 +303,48 @@ app.post('/public/gbb/:code/claim', async (req, res) => {
 app.use('/api', (req, res, next) => authed(req) ? next() : res.status(401).json({ error: 'login' }));
 // Golden Billy Buck (authed): list, send one to a customer, mark a referral paid.
 app.get('/api/gbb', async (req, res) => { const L = (await kget(GBB_KEY, [])) || [], mo = ctYmd(new Date()).slice(0, 7); res.json({ list: L, thisMonth: L.filter(g => g.sentMonth === mo).length, cap: GBB_CAP }); });
+// Send one Golden Billy Buck text (used by the send button and the scheduled batch).
+async function gbbSendOne(nameIn, phoneIn, test) {
+  const name = clean(nameIn, 60), phone = gwPhone(phoneIn), L = (await kget(GBB_KEY, [])) || [], mo = ctYmd(new Date()).slice(0, 7);
+  if (!name || !phone) return { error: 'Name and 10-digit phone are required.' };
+  if (!test && L.filter(g => g.sentMonth === mo && !g.test).length >= GBB_CAP) return { error: `Already sent ${GBB_CAP} this month.` };
+  let g = L.find(x => x.phone === phone && x.sentMonth === mo);
+  if (!g) { const slug = name.split(/\s+/)[0].toLowerCase().replace(/[^a-z]/g, '').slice(0, 10) || 'gb';
+    let code; do { code = slug + Math.random().toString(36).slice(2, 5); } while (L.some(x => x.code === code));
+    g = { code, name, phone, sentMonth: mo, sentAt: Date.now(), opens: 0, claims: [], paid: [], test: !!test }; L.push(g); }
+  else if (!test && g.smsAt) return { ok: true, code: g.code, already: true };
+  const first = name.split(/\s+/)[0];
+  const text = `Hey ${first}, you're one of only a handful of Billy's Couches customers getting a Golden Billy Buck this month.\n\nTap the link to send it to a friend who needs a couch. They get $100 off, and we Venmo you $100 when they buy.\n\n${GBB_HOST}/gs/${g.code}`;
+  const ok = await sendText(phone, text); if (!ok) return { error: "Couldn't text that number." };
+  g.smsAt = Date.now(); gbbImgCache.delete(g.code); await kset(GBB_KEY, L); return { ok: true, code: g.code };
+}
+// Scheduled batch: HQ sends these itself at the set time (checked every minute), one text per second.
+const GBBQ_KEY = 'bcd:gbbQueue';
+let gbbQBusy = false;
+async function gbbQueueRun() {
+  if (gbbQBusy) return; gbbQBusy = true;
+  try { const Q = (await kget(GBBQ_KEY, [])) || [], now = Date.now(); let changed = false, sent = 0, fail = [];
+    for (const j of Q) { if (j.done || j.at > now) continue;
+      for (const p of j.people) { if (p.status) continue; const r = await gbbSendOne(p.name, p.phone, false).catch(e => ({ error: e.message }));
+        p.status = r.ok ? 'sent' : 'failed: ' + r.error; if (r.ok) sent++; else fail.push(p.name); changed = true; await kset(GBBQ_KEY, Q); await new Promise(z => setTimeout(z, 1000)); }
+      j.done = Date.now(); changed = true; }
+    if (changed) { await kset(GBBQ_KEY, Q); textAlert(`Golden Billy Bucks sent: ${sent}.` + (fail.length ? ` Didn't go through: ${fail.join(', ')}.` : '')).catch(() => {}); }
+  } finally { gbbQBusy = false; }
+}
+setInterval(() => gbbQueueRun().catch(e => console.log('gbb queue', e.message)), 60 * 1000);
+app.post('/api/gbb/schedule', async (req, res) => {
+  try { const b = req.body || {}, at = Date.parse(b.at); if (!(at > Date.now())) return res.status(400).json({ error: 'Pick a future time.' });
+    const people = (Array.isArray(b.people) ? b.people : []).map(p => ({ name: clean(p.name, 60), phone: gwPhone(p.phone) })).filter(p => p.name && p.phone).slice(0, 100);
+    const Q = (await kget(GBBQ_KEY, [])) || [], id = crypto.randomBytes(4).toString('hex'); Q.push({ id, at, people, created: Date.now() }); await kset(GBBQ_KEY, Q);
+    res.json({ ok: true, id, at: new Date(at).toISOString(), count: people.length });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.get('/api/gbb/schedule', async (req, res) => res.json({ queue: (await kget(GBBQ_KEY, [])) || [] }));
+app.post('/api/gbb/schedule/cancel', async (req, res) => { const Q = (await kget(GBBQ_KEY, [])) || [], j = Q.find(x => x.id === String((req.body || {}).id)); if (!j) return res.status(404).json({ error: 'not found' }); j.done = j.done || Date.now(); j.canceled = true; await kset(GBBQ_KEY, Q); res.json({ ok: true }); });
 app.post('/api/gbb/send', async (req, res) => {
   try {
-    const b = req.body || {}, name = clean(b.name, 60), phone = gwPhone(b.phone), L = (await kget(GBB_KEY, [])) || [], mo = ctYmd(new Date()).slice(0, 7);
-    if (!name || !phone) return res.status(400).json({ error: 'Name and 10-digit phone are required.' });
-    if (!b.test && L.filter(g => g.sentMonth === mo).length >= GBB_CAP) return res.status(400).json({ error: `Already sent ${GBB_CAP} this month.` });
-    let g = L.find(x => x.phone === phone && x.sentMonth === mo);
-    if (!g) { const slug = name.split(/\s+/)[0].toLowerCase().replace(/[^a-z]/g, '').slice(0, 10) || 'gb';
-      let code; do { code = slug + Math.random().toString(36).slice(2, 5); } while (L.some(x => x.code === code));
-      g = { code, name, phone, sentMonth: mo, sentAt: Date.now(), opens: 0, claims: [], paid: [], test: !!b.test }; L.push(g); }
-    const first = name.split(/\s+/)[0];
-    const text = `Hey ${first}, you're one of only a handful of Billy's Couches customers getting a Golden Billy Buck this month.\n\nTap the link to send it to a friend who needs a couch. They get $100 off, and we Venmo you $100 when they buy.\n\n${GBB_HOST}/gs/${g.code}`;
-    const ok = await sendText(phone, text); if (!ok) return res.status(400).json({ error: "Couldn't text that number." });
-    gbbImgCache.delete(g.code); await kset(GBB_KEY, L); res.json({ ok: true, code: g.code, link: `${GBB_HOST}/gs/${g.code}`, friendLink: `${GBB_HOST}/g/${g.code}` });
+    const b = req.body || {}, r = await gbbSendOne(b.name, b.phone, !!b.test);
+    if (r.error) return res.status(400).json(r); return res.json({ ok: true, code: r.code, link: `${GBB_HOST}/gs/${r.code}`, friendLink: `${GBB_HOST}/g/${r.code}` });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 app.post('/api/gbb/paid', async (req, res) => {
