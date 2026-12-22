@@ -333,6 +333,7 @@ async function gbbQueueRun() {
   if (gbbQBusy) return; gbbQBusy = true;
   try { const Q = (await kget(GBBQ_KEY, [])) || [], now = Date.now(); let changed = false, sent = 0, fail = [];
     for (const j of Q) { if (j.done || j.at > now) continue;
+      await textAlert(`Golden Billy Bucks going out now to ${j.people.filter(p => !p.status).length} customers. Here's what they get:\n\nHey Sarah, you're one of only a handful of Billy's Couches customers getting a Golden Billy Buck this month.\n\nTap the link to send it to a friend who needs a couch. They get $100 off, and we Venmo you $100 when they buy.`).catch(() => {});
       for (const p of j.people) { if (p.status) continue; const r = await gbbSendOne(p.name, p.phone, false).catch(e => ({ error: e.message }));
         p.status = r.ok ? 'sent' : 'failed: ' + r.error; if (r.ok) sent++; else fail.push(p.name); changed = true; await kset(GBBQ_KEY, Q); await new Promise(z => setTimeout(z, 1000)); }
       j.done = Date.now(); changed = true; }
@@ -3532,6 +3533,8 @@ async function walkinFriday(force) {
     await kset('bcd:walkinLastRun', wk); warmSyncing = false; await syncWarmLeads();
     const st = await kget('bcd:tmWarm', { people: {} }), texted = (await kget(WALKIN_TEXTED, {})) || {}, up = new Set(st.upcoming || []);
     let sent = 0, fail = 0;
+    const todo = Object.entries(st.people || {}).filter(([ph]) => !texted[ph] && !up.has(ph)).length;
+    if (todo) await textAlert(`Walk-in hours text going out now to ${Math.min(todo, 150)} warm lead${todo === 1 ? '' : 's'}. Here's what they get:\n\nHey Sarah, it's Billy from Billy's Couches. We're now open for walk-ins every Saturday and Sunday, 11 to 3. No appointment needed, just stop by 126 E Orleans St in Pacific. See what's on the floor: billyscouches.com/currentinventory`).catch(() => {});
     for (const [phone, x] of Object.entries(st.people || {})) {
       if (texted[phone] || up.has(phone)) continue; if (sent >= 150) break;
       const first = String(x.name || '').split(/\s+/)[0];
