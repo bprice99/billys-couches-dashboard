@@ -361,6 +361,7 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
     <a class="nav" data-tab="fit">Will It Fit<span class="obadge" id="nb-fit" hidden></span></a>
     <a class="nav" data-tab="openhouse">Walk-in Hours</a>
     <a class="nav" data-tab="giveaways">Giveaways</a>
+    <a class="nav" data-tab="bb">🪙 Billy Bucks<span class="obadge" id="nb-bb" hidden></span></a>
     <a class="nav" href="/coach" style="margin-top:10px;border-top:1px solid rgba(255,255,255,.12);border-radius:0;padding-top:14px">Coaching &rarr;</a>
     <div class="foot"><span id="synced">Loading...</span><br><a href="#" id="pushBtn">🔔 Notifications</a> &middot; <a href="/security">Security</a> &middot; <a href="/logout">Log out</a></div>
   </nav>
@@ -558,6 +559,7 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
     </section>
 
     <section id="tab-giveaways" hidden><div id="gwBody"><p class="empty">Loading…</p></div></section>
+    <section id="tab-bb" hidden><div id="bbBody"><p class="empty">Loading…</p></div></section>
 
     <!-- COMPETITOR ADS -->
     <section id="tab-ads" hidden>
@@ -2927,8 +2929,8 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-pply
 function render(){
   if (!RAW) return;
   syncRangeBar();
-  $('monNav').hidden = tab === 'ads' || tab === 'offers' || tab === 'thanks' || tab === 'drops' || tab === 'cuts' || tab === 'ppl' || tab === 'cash' || tab === 'sched' || tab === 'content' || tab === 'fit' || tab === 'sops' || tab === 'hiring' || tab === 'giveaways' || tab === 'ue' || tab === 'reorder';
-  ({ fit: renderFit, cuts: renderCuts, reorder: renderReorder, sales: renderSales, goals: renderGoals, upsells: renderUpsells, sources: renderSources, showings: renderShowings, openhouse: renderOpenHouse, giveaways: renderGiveaways, ue: renderUE, meta: renderMeta, ads: renderAds, bstock: renderBstock, payroll: renderPayroll, cash: renderCash, hiring: renderHiring, sops: renderSops, ppl: renderPpl, offers: renderOffers, content: renderContent, thanks: renderThanks, drops: renderDrops, sched: renderSched, weekly: renderWeekly })[tab]();
+  $('monNav').hidden = tab === 'ads' || tab === 'offers' || tab === 'thanks' || tab === 'drops' || tab === 'cuts' || tab === 'ppl' || tab === 'cash' || tab === 'sched' || tab === 'content' || tab === 'fit' || tab === 'sops' || tab === 'hiring' || tab === 'giveaways' || tab === 'bb' || tab === 'ue' || tab === 'reorder';
+  ({ fit: renderFit, cuts: renderCuts, reorder: renderReorder, sales: renderSales, goals: renderGoals, upsells: renderUpsells, sources: renderSources, showings: renderShowings, openhouse: renderOpenHouse, giveaways: renderGiveaways, bb: renderBB, ue: renderUE, meta: renderMeta, ads: renderAds, bstock: renderBstock, payroll: renderPayroll, cash: renderCash, hiring: renderHiring, sops: renderSops, ppl: renderPpl, offers: renderOffers, content: renderContent, thanks: renderThanks, drops: renderDrops, sched: renderSched, weekly: renderWeekly })[tab]();
 }
 // ---------- Reorder: brand-new stock by supplier (math in /api/reorder; Unit Economics look) ----------
 let RO = null, RO_SUP = 'behold';
@@ -3089,6 +3091,68 @@ document.addEventListener('change', e => { if (e.target.id === 'ueBud') { ueSet(
   + '#tab-ue .ue-row em{font-style:normal;color:#8a7b70;font-size:12.5px;margin-left:6px}#tab-ue .neg{color:#a64b3f}#tab-ue .ue-big .neg{color:#f0a493}#tab-ue .ue-tot{font-weight:800;font-size:17px}'
   + '#tab-ue .ue-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}#tab-ue .ue-mini div{background:#f5f0e9;border-radius:16px;padding:14px;text-align:center}#tab-ue .ue-mini b{display:block;font-size:28px}#tab-ue .ue-dk div{background:#3a2a21}#tab-ue .ue-dk span{color:#cdbfb3}#tab-ue .ue-mini span{font-size:12.5px;color:#6d5f55}'
   + '#tab-ue .ue-note{font-size:12.5px;color:#8a7b70;margin-top:12px;line-height:1.7}#tab-ue .ue-note input{border:1px solid #ddd2c6;border-radius:8px;padding:3px 6px;font:inherit;font-size:12.5px;width:auto;max-width:130px}#tab-ue #ueBud{width:60px}';
+  document.head.appendChild(st); })();
+
+// ---------- Billy Bucks: Golden Billy Buck referral funnel (sent > opened > shared > friend opened > claimed > bought), cost, Venmo owed ----------
+let BB = null, BB_MO = 'all';
+async function loadBB(){ try { const [a, q] = await Promise.all([fetch('/api/gbb', { cache: 'no-store' }).then(r => r.json()), fetch('/api/gbb/schedule', { cache: 'no-store' }).then(r => r.json())]); BB = { list: a.list || [], queue: q.queue || [] }; } catch (e) { BB = { error: e.message }; } if (tab === 'bb') renderBB(); bbBadge(); }
+function bbBadge(){ const n = BB && BB.list ? bbOwed(BB.list.filter(g => !g.test)).length : 0, el = $('nb-bb'); if (el) { el.hidden = !n; el.textContent = n; } }
+function bbOwed(L){ const o = []; L.forEach(g => (g.claims || []).forEach(c => { if (c.used && !(g.paid || []).includes(c.phone)) o.push({ g, c }); })); return o; }
+const bbMon = k => { const [y, m] = k.split('-'); return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m - 1] + ' ' + y; };
+const bbPct = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
+function renderBB(){
+  const box = $('bbBody'); if (!box) return;
+  if (!BB) { box.innerHTML = '<p class="empty">Loading…</p>'; loadBB(); return; }
+  if (BB.error) { box.innerHTML = `<p class="empty">Couldn't load Billy Bucks: ${esc(BB.error)}</p>`; return; }
+  const all = BB.list.filter(g => !g.test), months = [...new Set(all.map(g => g.sentMonth))].sort().reverse();
+  const L = BB_MO === 'all' ? all : all.filter(g => g.sentMonth === BB_MO);
+  const sent = L.filter(g => g.smsAt || g.sentAt).length, opened = L.filter(g => (g.ownerOpens || 0) > 0).length, shared = L.filter(g => (g.shares || 0) > 0).length;
+  const fOpen = L.filter(g => (g.opens || 0) > 0).length, claims = L.reduce((a, g) => a + (g.claims || []).length, 0);
+  const used = []; L.forEach(g => (g.claims || []).forEach(c => { if (c.used) used.push({ g, c }); }));
+  const sales = used.reduce((a, x) => a + (Number(x.c.used.total) || 0), 0), cost = used.length * 200, owed = bbOwed(L);
+  const pend = (BB.queue || []).filter(j => !j.done && !j.canceled);
+  const seg = `<div class="bb-seg"><button data-bbmo="all" class="${BB_MO === 'all' ? 'on' : ''}">All time</button>${months.map(m => `<button data-bbmo="${m}" class="${BB_MO === m ? 'on' : ''}">${bbMon(m)}</button>`).join('')}</div>`;
+  const tile = (n, l, sub) => `<div class="bb-t"><b>${n}</b><span>${l}</span>${sub ? `<i>${sub}</i>` : ''}</div>`;
+  const rows = L.slice().sort((a, b) => (b.claims || []).length - (a.claims || []).length || (b.shares || 0) - (a.shares || 0) || (b.ownerOpens || 0) - (a.ownerOpens || 0)).map(g => {
+    const cl = g.claims || [], bought = cl.filter(c => c.used);
+    const friends = cl.length ? cl.map(c => esc(c.name) + (c.used ? ' ✓' : '')).join(', ') : (g.opens ? `Opened ${g.opens}x` : '—');
+    const pay = bought.filter(c => !(g.paid || []).includes(c.phone)).map(c => `<button class="bb-pay" data-bbpay="${esc(g.code)}|${esc(c.phone)}">Venmo ${esc(g.name.split(' ')[0])} $100 · Mark paid</button>`).join('');
+    return `<tr><td><b>${esc(g.name)}</b><small>${esc(bbMon(g.sentMonth))}</small></td><td>${g.ownerOpens ? 'Yes' : '<span class="dim">No</span>'}</td><td>${g.shares ? g.shares + 'x' : '<span class="dim">—</span>'}</td><td>${friends}</td><td>${bought.length ? bought.map(c => esc(c.name)).join(', ') : '<span class="dim">—</span>'}</td><td>${pay || (bought.length ? '<span class="bb-paid">Paid ✓</span>' : '')}</td></tr>`; }).join('');
+  box.innerHTML = `<div class="bb">
+<div class="bb-top"><h1>🪙 Billy Bucks <small>Golden Billy Buck · $100 off + $100 Venmo</small></h1>${seg}</div>
+<div class="bb-hero"><img src="/public/gbb/_base.jpg" alt="Golden Billy Buck"><div><div class="bb-k">Referral sales</div><div class="bb-big">${roMoney(sales)}</div>
+<div class="bb-r"><span>Bought</span><b>${used.length}</b></div><div class="bb-r"><span>Cost (discounts + Venmo)</span><b>${roMoney(cost)}</b></div><div class="bb-r"><span>Return per $1</span><b>${cost ? '$' + (sales / cost).toFixed(1) : '—'}</b></div>
+<div class="bb-r"><span>Venmo owed</span><b class="${owed.length ? 'owe' : ''}">${roMoney(owed.length * 100)}</b></div></div></div>
+<div class="bb-f">${tile(sent, 'Sent')}${tile(opened, 'Opened', bbPct(opened, sent))}${tile(shared, 'Shared', bbPct(shared, sent))}${tile(fOpen, 'Friend opened', bbPct(fOpen, sent))}${tile(claims, 'Claimed')}${tile(used.length, 'Bought', bbPct(used.length, claims) + ' of claims')}</div>
+${pend.length ? `<div class="bb-c bb-q">${pend.map(j => `📅 <b>${j.people.length} Golden Billy Bucks</b> sending ${new Date(j.at).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Chicago' })} <button class="bb-x" data-bbcancel="${esc(j.id)}">Cancel</button>`).join('<br>')}</div>` : ''}
+<div class="bb-c"><div class="bb-h"><h2>Customers</h2><button class="bb-send" data-bbsend="1">🪙 Send a Golden Billy Buck</button></div>
+${L.length ? `<div style="overflow-x:auto"><table class="bb-tb"><tr><th>Customer</th><th>Opened</th><th>Shared</th><th>Friends</th><th>Bought</th><th></th></tr>${rows}</table></div>` : '<p class="empty">None sent yet. The first batch shows up here once it goes out.</p>'}
+<p class="bb-n">Opened = they tapped their link. Shared = they tapped Send to a friend or Copy link. Bought = a claimed friend's order was marked paid (counted once). Cost assumes $100 off + $100 Venmo per sale.</p></div></div>`;
+}
+document.addEventListener('click', async e => {
+  const t = e.target.closest && e.target.closest('[data-bbmo],[data-bbpay],[data-bbcancel],[data-bbsend]'); if (!t) return;
+  if (t.dataset.bbmo) { BB_MO = t.dataset.bbmo; renderBB(); return; }
+  if (t.dataset.bbpay) { const [code, phone] = t.dataset.bbpay.split('|'); if (!confirm('Mark this $100 Venmo as paid?')) return; await fetch('/api/gbb/paid', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, phone }) }); loadBB(); return; }
+  if (t.dataset.bbcancel) { if (!confirm('Cancel this scheduled batch?')) return; await fetch('/api/gbb/schedule/cancel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: t.dataset.bbcancel }) }); loadBB(); return; }
+  if (t.dataset.bbsend) { const name = prompt('Customer full name'); if (!name) return; const phone = prompt('Their phone number'); if (!phone) return;
+    const r = await fetch('/api/gbb/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, phone }) }).then(r => r.json()).catch(() => ({ error: 'Something went wrong' }));
+    alert(r.error ? r.error : 'Sent to ' + name + '.'); loadBB(); }
+});
+(function () { const st = document.createElement('style'); st.textContent = ''
+  + '#tab-bb .bb{background:#f5f0e9;border-radius:22px;padding:22px;color:#2b1d16;font-family:-apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif}'
+  + '#tab-bb .bb-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}#tab-bb .bb-top h1{font-size:26px;letter-spacing:-.5px;margin:0}#tab-bb .bb-top h1 small{font-size:14px;color:#8a7b70;font-weight:500;margin-left:8px}'
+  + '#tab-bb .bb-seg{display:flex;flex-wrap:wrap;background:#ecdcb4;border-radius:16px;padding:5px}#tab-bb .bb-seg button{border:0;background:none;border-radius:12px;padding:10px 16px;font:inherit;font-size:15px;font-weight:700;color:#7a5a1a;cursor:pointer}#tab-bb .bb-seg button.on{background:#2b1d16;color:#f3d785}'
+  + '#tab-bb .bb-hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:center;background:linear-gradient(135deg,#2b1d16,#3d2a12);border-radius:22px;padding:20px;color:#fbefd5;margin-bottom:16px;box-shadow:0 0 0 2px #c9962f inset}@media(max-width:760px){#tab-bb .bb-hero{grid-template-columns:1fr}}'
+  + '#tab-bb .bb-hero img{width:100%;border-radius:12px;display:block}#tab-bb .bb-k{color:#e2b955;font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}#tab-bb .bb-big{font-size:52px;font-weight:800;line-height:1.05;margin:4px 0 10px;background:linear-gradient(180deg,#fff1c1,#e2b955 55%,#c8922a);-webkit-background-clip:text;background-clip:text;color:transparent}'
+  + '#tab-bb .bb-r{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #4a3a22;font-size:15px}#tab-bb .bb-r:last-child{border:0}#tab-bb .bb-r span{color:#d8c7a4}#tab-bb .bb-r b.owe{color:#ffb4a2}'
+  + '#tab-bb .bb-f{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:16px}@media(max-width:860px){#tab-bb .bb-f{grid-template-columns:repeat(3,minmax(0,1fr))}}'
+  + '#tab-bb .bb-t{background:linear-gradient(160deg,#f7e3a1,#e2b955);border-radius:18px;padding:14px;text-align:center;color:#3d2a05;box-shadow:0 2px 8px rgba(140,100,20,.18)}#tab-bb .bb-t b{display:block;font-size:30px}#tab-bb .bb-t span{font-size:13px;font-weight:700}#tab-bb .bb-t i{display:block;font-style:normal;font-size:12px;color:#6b4a0c;margin-top:2px}'
+  + '#tab-bb .bb-c{background:#fff;border-radius:22px;padding:20px;box-shadow:0 2px 10px rgba(60,40,20,.06);margin-bottom:16px}#tab-bb .bb-q{background:#fff8e6;border:1px solid #e2b955;font-size:15px;line-height:2}'
+  + '#tab-bb .bb-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}#tab-bb .bb-h h2{margin:0;font-size:19px}'
+  + '#tab-bb .bb-send{border:0;border-radius:12px;padding:11px 16px;font:inherit;font-weight:700;background:linear-gradient(160deg,#f3d785,#c9962f);color:#2b1d16;cursor:pointer}'
+  + '#tab-bb .bb-tb{width:100%;border-collapse:collapse;font-size:14.5px}#tab-bb .bb-tb th{text-align:left;color:#8a7b70;font-weight:600;font-size:12.5px;padding:8px 6px;border-bottom:1px solid #eee6dc}#tab-bb .bb-tb td{padding:10px 6px;border-bottom:1px solid #f1ebe3;vertical-align:top}#tab-bb .bb-tb small{display:block;color:#8a7b70;font-size:12px}#tab-bb .dim{color:#c4b8ac}'
+  + '#tab-bb .bb-pay{border:0;border-radius:10px;padding:7px 10px;font:inherit;font-size:13px;font-weight:700;background:#2b1d16;color:#f3d785;cursor:pointer;white-space:nowrap}#tab-bb .bb-paid{color:#3b6d11;font-weight:700;font-size:13px}#tab-bb .bb-x{border:1px solid #c9962f;background:none;border-radius:8px;padding:3px 10px;font:inherit;font-size:13px;color:#7a5a1a;cursor:pointer;margin-left:8px}'
+  + '#tab-bb .bb-n{font-size:12.5px;color:#8a7b70;margin-top:12px;line-height:1.6}';
   document.head.appendChild(st); })();
 // ---------- Will It Fit (sizing tool leads + usage) ----------
 let FIT = null, FITF = 'all';

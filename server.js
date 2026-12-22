@@ -261,8 +261,9 @@ button.s{background:transparent;border:1px solid #e2b955;color:#f3d785;font-size
 <button id="send">Send to a friend</button><button class="s" id="copy">Copy link</button>
 <p class="f">Your friend claims it with their name and phone. When they buy, we text you and send your $100.</p></div>
 <script>const u=${JSON.stringify(friend)},t=${JSON.stringify(first + " sent you a Golden Billy Buck: $100 off any couch at Billy's Couches.")};
-async function cp(b){try{await navigator.clipboard.writeText(u);b.textContent='Link copied'}catch(x){prompt('Copy this link',u)}}
-document.getElementById('send').onclick=async e=>{if(navigator.share){try{await navigator.share({text:t,url:u})}catch(x){}}else cp(e.target)};
+const tr=()=>fetch('/public/gbb/'+${JSON.stringify(code)}+'/shared',{method:'POST'}).catch(()=>{});
+async function cp(b){tr();try{await navigator.clipboard.writeText(u);b.textContent='Link copied'}catch(x){prompt('Copy this link',u)}}
+document.getElementById('send').onclick=async e=>{if(navigator.share){tr();try{await navigator.share({text:t,url:u})}catch(x){}}else cp(e.target)};
 document.getElementById('copy').onclick=e=>cp(e.target);</script></body></html>`);
 });
 // Order apps: does this phone have an unused Golden Billy Buck? (first name of the referrer only)
@@ -276,13 +277,20 @@ app.get('/public/gbb-check', async (req, res) => {
 });
 function gbbFindClaim(L, phone) { for (const g of L) { const c = (g.claims || []).find(c => c.phone === phone && !c.used); if (c) return { g, c }; } return null; }
 // A claimed friend bought: mark their Golden Billy Buck used (once) and text Billy who to Venmo.
-async function gbbRedeem(phone, ref, customer) {
+async function gbbRedeem(phone, ref, customer, total) {
   phone = gwPhone(phone); if (!phone) return false;
   const L = (await kget(GBB_KEY, [])) || [], hit = gbbFindClaim(L, phone); if (!hit) return false;
-  hit.c.used = { at: Date.now(), ref: ref || '', customer: customer || '' }; await kset(GBB_KEY, L);
+  hit.c.used = { at: Date.now(), ref: ref || '', customer: customer || '', total: Number(total) || 0 }; await kset(GBB_KEY, L);
   await textAlert(`Golden Billy Buck used: ${hit.c.name} bought. Venmo ${hit.g.name} ${hit.g.phone} $100.`).catch(() => {});
   return true;
 }
+// Referrer tapped Send to a friend / Copy link on their share page.
+const gbbShareHits = new Map();
+app.post('/public/gbb/:code/shared', async (req, res) => {
+  const ip = req.ip, now = Date.now(), h = (gbbShareHits.get(ip) || []).filter(t => now - t < 3600e3); if (h.length >= 30) return res.json({ ok: true }); h.push(now); gbbShareHits.set(ip, h);
+  const code = String(req.params.code).toLowerCase(), L = (await kget(GBB_KEY, [])) || [], g = L.find(x => x.code === code);
+  if (g) { g.shares = (g.shares || 0) + 1; g.lastShare = now; await kset(GBB_KEY, L); } res.json({ ok: true });
+});
 const gbbHits = new Map();
 app.post('/public/gbb/:code/claim', async (req, res) => {
   try {
@@ -3684,7 +3692,7 @@ async function finalizeOrder(o, via) {
     if (!o.logged) textAlert(`⚠️ ${o.customer || 'An order'} paid for ${pendTitles(o)} but it didn't reach the Sales Log. Add it by hand.`).catch(() => {});
   }
   o.status = 'paid'; o.doneAt = now; o.paidVia = via; o.unlinked = unlinked; o.clash = clash;
-  if (!o.gbbDone) { o.gbbDone = true; gbbRedeem(o.phone, o.ref, o.customer).catch(() => {}); }
+  if (!o.gbbDone) { o.gbbDone = true; gbbRedeem(o.phone, o.ref, o.customer, o.total).catch(() => {}); }
   if (unlinked.length) textAlert(`⚠️ Sold online, not linked: ${unlinked.join(', ')} (${o.customer || 'customer'}). Mark its exact unit Sold in HQ > Sales Tracker.`).catch(() => {});
   if (clash.length) textAlert(`🚨 ${o.customer || 'A customer'} paid for ${clash.join(', ')} but it was already sold to someone else. Refund or swap them.`).catch(() => {});
   return o;
