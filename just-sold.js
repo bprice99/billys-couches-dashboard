@@ -367,8 +367,8 @@ window.bcLiveMore = liveMore;
       + '.bc-sb.bc-hasoh .loc{opacity:.7}'
       + '@media (max-width:359px){.bc-sb .ohm .s{display:none!important}}'
       + '@media (max-width:767px){.bc-sb.bc-hasoh .loc{display:none}.bc-sb .ohm .l{display:none}.bc-sb .ohm .s{display:inline}.bc-sb .ohm{gap:6px;font-size:12px}.bc-sb .ohm .tag{font-size:10px;padding:3px 6px}.bc-sb.bc-hasoh .bc-hc{font-size:12px;padding:5px 8px;gap:5px}.bc-sb.bc-hasoh .bc-sb-in{gap:6px;padding:7px 10px}}'
-      + '.bc-walk .nw{display:inline-block;background:#a3492e;color:#fff;border-radius:999px;padding:2px 8px;margin-right:8px;letter-spacing:.06em;font-size:11px}.bc-show.bc-walk{margin:8px auto 36px}.bc-walk .bc-show-in.has-ph{grid-template-columns:.85fr 1fr 1.1fr}.bc-walk .ph{align-self:stretch;min-height:190px;border-radius:12px;background:center/cover no-repeat;margin:-6px 0}'
-      + '@media (max-width:767px){.bc-walk .bc-show-in.has-ph{grid-template-columns:1fr}.bc-walk .ph{min-height:200px;margin:0}}'
+      + '.bc-walk .nw{display:inline-block;background:#a3492e;color:#fff;border-radius:999px;padding:2px 8px;margin-right:8px;letter-spacing:.06em;font-size:11px}.bc-show.bc-walk{margin:8px auto 36px}.bc-walk .bc-show-in{grid-template-columns:1fr}.bc-walk .bc-show-in.has-ph{grid-template-columns:1fr 1fr;padding:0;overflow:hidden;gap:0}.bc-walk .bc-show-in.has-ph>div:first-child{padding:28px}.bc-walk .rows{margin-top:16px}.bc-walk .ph{align-self:stretch;min-height:320px;background:center/cover no-repeat}'
+      + '@media (max-width:767px){.bc-walk .bc-show-in.has-ph{grid-template-columns:1fr}.bc-walk .bc-show-in.has-ph>div:first-child{padding:20px}.bc-walk .ph{min-height:220px;order:-1}}'
       + '@media (max-width:767px){.bc-sb-in{padding:7px 14px}.bc-show-in{grid-template-columns:1fr;padding:18px}.bc-show h2{font-size:25px}}';
     document.head.appendChild(s);
   }
@@ -432,9 +432,10 @@ window.bcLiveMore = liveMore;
     c.querySelector('.ey').innerHTML = '<span class="nw">NEW</span>WALK-IN HOURS';
     c.querySelector('h2').textContent = 'Now open every weekend.';
     var t = c.querySelector('.st .t'); t.className = 'tw'; t.textContent = 'Walk-ins Sat & Sun · No appointment needed';
-    c.querySelector('.bc-show-in > div:last-child').innerHTML = '<div class="r"><b>Saturday</b><span>11 AM – 3 PM</span></div><div class="r"><b>Sunday</b><span>11 AM – 3 PM</span></div>'
+    c.querySelector('.bc-show-in > div:last-child').remove();
+    c.querySelector('.bc-show-in > div').insertAdjacentHTML('beforeend', '<div class="rows"><div class="r"><b>Saturday</b><span>11 AM – 3 PM</span></div><div class="r"><b>Sunday</b><span>11 AM – 3 PM</span></div>'
       + '<div class="r"><b>Every day</b><span>By appointment</span></div><div class="r"><b>Address</b><span>126 E Orleans St</span></div>'
-      + '<div class="bch-btns"><a class="p" href="' + MAPS + '" target="_blank" rel="noopener">Directions</a><a href="/currentinventory">See the floor</a></div>';
+      + '<div class="bch-btns"><a class="p" href="' + MAPS + '" target="_blank" rel="noopener">Directions</a><a href="/currentinventory">See what’s on the floor</a></div></div>');
     return c;
   }
   // Warehouse Overflow Sale bar (12/10 - Sun 12/13 3 PM): sits right above the black status bar, with a live countdown.
@@ -506,7 +507,7 @@ window.bcLiveMore = liveMore;
       if (sit) { var si = sit.querySelector('img[alt*="storefront" i]') || sit.querySelector('img'), src = si && (si.currentSrc || si.src || si.getAttribute('data-src'));
         if (src) WALK_PHOTO = src; sit.style.setProperty('display', 'none', 'important'); }
       var wk = document.querySelector('.bc-walk');
-      if (wk && WALK_PHOTO && !wk.querySelector('.ph')) { var ph = document.createElement('div'); ph.className = 'ph'; ph.style.backgroundImage = 'url("' + WALK_PHOTO + '")'; var wi = wk.querySelector('.bc-show-in'); wi.classList.add('has-ph'); wi.insertBefore(ph, wi.firstChild); }
+      if (wk && WALK_PHOTO && !wk.querySelector('.ph')) { var ph = document.createElement('div'); ph.className = 'ph'; ph.style.backgroundImage = 'url("' + WALK_PHOTO + '")'; var wi = wk.querySelector('.bc-show-in'); wi.classList.add('has-ph'); wi.appendChild(ph); }
     }
     var foot = document.querySelector('footer');
     if (BOTTOM.test(location.pathname) && foot && !document.querySelector('.bc-show:not(.bc-walk)')) { foot.parentNode.insertBefore(card(true), foot); added = true; }
