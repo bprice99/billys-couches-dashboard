@@ -226,7 +226,6 @@ button{width:100%;margin-top:18px;padding:16px;border:0;border-radius:10px;backg
 .ok a.s{background:transparent;border:1px solid #e2b955;color:#f3d785}.sh{margin-top:14px;padding:12px 14px;border:1px solid #6b4508;border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;color:#e9dcc2}.sh button{width:auto;margin:0;padding:10px 14px;font-size:15px}.f{font-size:12px;color:#a8977a;margin-top:26px}
 </style></head><body><div class="w">
 <img class="b" src="${img}" alt="Golden Billy Buck, $100 off any couch">
-<div class="sh"><span>Is this your Golden Billy Buck?</span><button id="share" type="button">Share with a friend</button></div>
 <div id="form"><h1>${first} sent you a Golden Billy Buck</h1><p>$100 off any couch at Billy's Couches. Claim it below and it's saved to your phone number.</p>
 <label for="n">Your name</label><input id="n" autocomplete="name">
 <label for="p">Phone</label><input id="p" type="tel" autocomplete="tel" inputmode="tel">
@@ -235,15 +234,55 @@ button{width:100%;margin-top:18px;padding:16px;border:0;border-radius:10px;backg
 <a href="https://billyscouches.com">Shop couches</a><a class="s" href="https://www.billyscouches.com/visitshowroom">Book a showing</a></div>
 <p class="f">One per customer. Good on any couch at Billy's Couches, Pacific, MO.</p></div>
 <script>
-document.getElementById('share').onclick=async()=>{const u=location.origin+location.pathname,b=document.getElementById('share');
-try{if(navigator.share){await navigator.share({text:"${first} sent you a Golden Billy Buck: $100 off any couch at Billy's Couches.",url:u});return}}catch(x){return}
-try{await navigator.clipboard.writeText(u);b.textContent='Link copied'}catch(x){prompt('Copy this link',u)}};
 document.getElementById('go').onclick=async()=>{const e=document.getElementById('e'),n=document.getElementById('n').value.trim(),p=document.getElementById('p').value.replace(/\\D/g,'');
 if(!n){e.textContent='Add your name.';return}if(p.replace(/^1/,'').length!==10){e.textContent='Add a 10-digit phone number.';return}e.textContent='';
 const r=await fetch('/public/gbb/${code}/claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,phone:p})}).then(r=>r.json()).catch(()=>({error:'Something went wrong. Try again.'}));
 if(r.error){e.textContent=r.error;return}document.getElementById('form').style.display='none';document.getElementById('ok').style.display='block';};
 </script></body></html>`);
 });
+
+// Referrer's own page (the link in their text): the gold bill with their name and one big button that shares the friend link.
+app.get('/gs/:code', async (req, res) => {
+  const code = String(req.params.code).toLowerCase().replace(/[^a-z0-9]/g, ''), L = (await kget(GBB_KEY, [])) || [], g = L.find(x => x.code === code);
+  if (!g) return res.redirect('https://billyscouches.com');
+  if (!/bot|facebookexternalhit|preview|crawler|spider/i.test(req.get('user-agent') || '')) { g.ownerOpens = (g.ownerOpens || 0) + 1; await kset(GBB_KEY, L); }
+  const first = gbbEsc(String(g.name).split(/\s+/)[0]), img = `${GBB_HOST}/public/gbb/${code}.jpg`, friend = `${GBB_HOST}/g/${code}`;
+  res.set('Cache-Control', 'no-store').type('html').send(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your Golden Billy Buck</title><meta property="og:title" content="Your Golden Billy Buck"><meta property="og:description" content="Send it to a friend who needs a couch.">
+<meta property="og:image" content="${img}"><meta property="og:image:width" content="1800"><meta property="og:image:height" content="942"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico"><style>
+body{margin:0;background:#241a15;color:#fbefd5;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.w{max-width:560px;margin:0 auto;padding:22px 18px 40px}img{width:100%;border-radius:10px;display:block}
+h1{font-size:26px;margin:22px 0 6px;color:#f3d785}p{margin:0 0 16px;line-height:1.5;color:#e9dcc2}
+button{width:100%;margin-top:10px;padding:17px;border:0;border-radius:10px;background:#e2b955;color:#241a15;font-size:19px;font-weight:700}
+button.s{background:transparent;border:1px solid #e2b955;color:#f3d785;font-size:16px;padding:14px}.f{font-size:12px;color:#a8977a;margin-top:26px}
+</style></head><body><div class="w"><img src="${img}" alt="Your Golden Billy Buck">
+<h1>${first}, here's your Golden Billy Buck</h1><p>Send it to a friend who needs a couch. They get $100 off, and we Venmo you $100 when they buy.</p>
+<button id="send">Send to a friend</button><button class="s" id="copy">Copy link</button>
+<p class="f">Your friend claims it with their name and phone. When they buy, we text you and send your $100.</p></div>
+<script>const u=${JSON.stringify(friend)},t=${JSON.stringify(first + " sent you a Golden Billy Buck: $100 off any couch at Billy's Couches.")};
+async function cp(b){try{await navigator.clipboard.writeText(u);b.textContent='Link copied'}catch(x){prompt('Copy this link',u)}}
+document.getElementById('send').onclick=async e=>{if(navigator.share){try{await navigator.share({text:t,url:u})}catch(x){}}else cp(e.target)};
+document.getElementById('copy').onclick=e=>cp(e.target);</script></body></html>`);
+});
+// Order apps: does this phone have an unused Golden Billy Buck? (first name of the referrer only)
+const gbbChk = new Map();
+app.options('/public/gbb-check', (req, res) => { orderCors(req, res); res.sendStatus(204); });
+app.get('/public/gbb-check', async (req, res) => {
+  if (!orderCors(req, res)) return res.status(403).json({ error: 'forbidden' });
+  const ip = req.ip, now = Date.now(), h = (gbbChk.get(ip) || []).filter(t => now - t < 3600e3); if (h.length >= 60) return res.status(429).json({ error: 'slow down' }); h.push(now); gbbChk.set(ip, h);
+  const phone = gwPhone(req.query.phone), hit = phone && gbbFindClaim((await kget(GBB_KEY, [])) || [], phone);
+  res.set('Cache-Control', 'no-store').json(hit ? { ok: true, amount: 100, label: 'Golden Billy Buck', from: String(hit.g.name).split(/\s+/)[0] } : { ok: false });
+});
+function gbbFindClaim(L, phone) { for (const g of L) { const c = (g.claims || []).find(c => c.phone === phone && !c.used); if (c) return { g, c }; } return null; }
+// A claimed friend bought: mark their Golden Billy Buck used (once) and text Billy who to Venmo.
+async function gbbRedeem(phone, ref, customer) {
+  phone = gwPhone(phone); if (!phone) return false;
+  const L = (await kget(GBB_KEY, [])) || [], hit = gbbFindClaim(L, phone); if (!hit) return false;
+  hit.c.used = { at: Date.now(), ref: ref || '', customer: customer || '' }; await kset(GBB_KEY, L);
+  await textAlert(`Golden Billy Buck used: ${hit.c.name} bought. Venmo ${hit.g.name} ${hit.g.phone} $100.`).catch(() => {});
+  return true;
+}
 const gbbHits = new Map();
 app.post('/public/gbb/:code/claim', async (req, res) => {
   try {
@@ -274,9 +313,9 @@ app.post('/api/gbb/send', async (req, res) => {
       let code; do { code = slug + Math.random().toString(36).slice(2, 5); } while (L.some(x => x.code === code));
       g = { code, name, phone, sentMonth: mo, sentAt: Date.now(), opens: 0, claims: [], paid: [], test: !!b.test }; L.push(g); }
     const first = name.split(/\s+/)[0];
-    const text = `Hey ${first}, you're one of only a handful of Billy's Couches customers getting a Golden Billy Buck this month.\n\nText this link to a friend who needs a couch. They get $100 off, and we Venmo you $100 when they buy.\n\n${GBB_HOST}/g/${g.code}`;
+    const text = `Hey ${first}, you're one of only a handful of Billy's Couches customers getting a Golden Billy Buck this month.\n\nTap the link to send it to a friend who needs a couch. They get $100 off, and we Venmo you $100 when they buy.\n\n${GBB_HOST}/gs/${g.code}`;
     const ok = await sendText(phone, text); if (!ok) return res.status(400).json({ error: "Couldn't text that number." });
-    gbbImgCache.delete(g.code); await kset(GBB_KEY, L); res.json({ ok: true, code: g.code, link: `${GBB_HOST}/g/${g.code}` });
+    gbbImgCache.delete(g.code); await kset(GBB_KEY, L); res.json({ ok: true, code: g.code, link: `${GBB_HOST}/gs/${g.code}`, friendLink: `${GBB_HOST}/g/${g.code}` });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 app.post('/api/gbb/paid', async (req, res) => {
@@ -3616,6 +3655,7 @@ async function finalizeOrder(o, via) {
     if (!o.logged) textAlert(`⚠️ ${o.customer || 'An order'} paid for ${pendTitles(o)} but it didn't reach the Sales Log. Add it by hand.`).catch(() => {});
   }
   o.status = 'paid'; o.doneAt = now; o.paidVia = via; o.unlinked = unlinked; o.clash = clash;
+  if (!o.gbbDone) { o.gbbDone = true; gbbRedeem(o.phone, o.ref, o.customer).catch(() => {}); }
   if (unlinked.length) textAlert(`⚠️ Sold online, not linked: ${unlinked.join(', ')} (${o.customer || 'customer'}). Mark its exact unit Sold in HQ > Sales Tracker.`).catch(() => {});
   if (clash.length) textAlert(`🚨 ${o.customer || 'A customer'} paid for ${clash.join(', ')} but it was already sold to someone else. Refund or swap them.`).catch(() => {});
   return o;
