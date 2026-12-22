@@ -180,6 +180,8 @@ app.get('/public/billy.jpg', (req, res) => res.set('Cache-Control', 'public, max
 app.get('/public/logo.png', (req, res) => res.set('Cache-Control', 'public, max-age=86400').set('Access-Control-Allow-Origin', '*').sendFile(path.join(__dirname, 'logo.png')));
 app.get('/favicon.ico', (req, res) => res.sendFile(path.join(__dirname, 'favicon.png'), longCache));
 app.use('/api', (req, res, next) => authed(req) ? next() : res.status(401).json({ error: 'login' }));
+// Run the TextMagic Customers list sync now (it also runs hourly).
+app.post('/api/custsync/run', (req, res) => { custSweep().catch(() => {}); res.json({ ok: true }); });
 // Text the weekly cash report link now (HQ button / one-off resend).
 app.post('/api/weekly/text-now', async (req, res) => { try { const ok = await textAlert('Your weekly cash report is ready: https://hq.billyscouches.com/weekly'); res.json({ ok }); } catch (er) { res.status(500).json({ error: er.message }); } });
 // ---------- /security page: sessions + two-step login ----------
@@ -3192,8 +3194,8 @@ async function tmApi(method, apiPath, form) {
 }
 // TextMagic "Customers" list: every Sales Log customer (by phone) plus every delivery/pickup booked on the HQ
 // scheduling form (with their email), so newsletters reach every buyer. Runs hourly and right after each booking.
-const CUST_LIST = 'Customers', CUST_KEY = 'bcd:tmCust'; let custSyncing = false, CUST_LAST = null;
-app.get('/public/custsync-status', (req, res) => res.set('Cache-Control', 'no-store').json({ ok: true, running: custSyncing, last: CUST_LAST }));   // counts only, no customer info
+const CUST_LIST = 'Customers', CUST_KEY = 'bcd:tmCust'; let custSyncing = false, CUST_LAST = null; let CUST_DB = null;
+app.get('/public/custsync-status', (req, res) => res.set('Cache-Control', 'no-store').json({ ok: true, running: custSyncing, last: CUST_LAST, customerDb: CUST_DB }));   // counts only, no customer info
 async function custSweep() {
   if (custSyncing) return; custSyncing = true;
   try {
@@ -3203,6 +3205,13 @@ async function custSweep() {
     const want = new Map();
     try { const g = await google(false), H = ((g.sales && g.sales.headers) || []).map(x => String(x).toLowerCase().trim()), iN = H.indexOf('customer'), iP = H.indexOf('number');
       if (iP > -1) ((g.sales && g.sales.rows) || []).forEach(r => { const p = tmPhone(r[iP]); if (p) want.set(p, { name: String(iN > -1 ? r[iN] || '' : '').trim(), email: '' }); }); } catch (e) { console.log('Customers list: Sales Log unavailable', e.message); }
+    // Customer Database tab (older Jotform customers): adds their emails, and anyone not in the Sales Log.
+    // Needs the Apps Script to answer ?tab=customers; if it doesn't yet, this is skipped.
+    try { if (CFG.API) { const r = await fetch(`${CFG.API}?key=${encodeURIComponent(CFG.KEY)}&tab=customers`), j = await r.json().catch(() => ({})), t = j.customers || {};
+      const H = (t.headers || []).map(x => String(x).toLowerCase().trim()), iP = H.findIndex(h => /phone/.test(h)), iE = H.findIndex(h => /^e-?mail/.test(h)), iN = H.findIndex(h => /full name|^name/.test(h));
+      if (iP > -1) (t.rows || []).forEach(r => { const p = tmPhone(r[iP]); if (!p) return; const em = iE > -1 ? String(r[iE] || '').trim() : '', w = want.get(p) || { name: String(iN > -1 ? r[iN] || '' : '').trim(), email: '' };
+        if (!w.email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) w.email = em; want.set(p, w); });
+      CUST_DB = { rows: (t.rows || []).length, at: Date.now() }; } } catch (e) { console.log('Customers list: Customer Database unavailable', e.message); }
     Object.values((await getSched()) || {}).forEach(o => { const b = o.booking || {}, p = tmPhone(b.phone || o.phone); if (!p || !b.date) return;
       const w = want.get(p) || { name: String(o.name || ''), email: '' }; if (b.email) w.email = String(b.email).trim(); if (!w.name) w.name = String(o.name || ''); want.set(p, w); });
     let n = 0, fails = 0, lastErr = '';
