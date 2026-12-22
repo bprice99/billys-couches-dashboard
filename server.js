@@ -3510,6 +3510,8 @@ async function syncWarmLeads() {
       const r = await tmApi('DELETE', `/api/v2/lists/${st.listId}/contacts`, { contacts: ids });
       if (r.ok || r.status === 404) drop.slice(i, i + 50).forEach(p => { delete st.people[p]; removed++; });
     }
+    for (const p of Object.keys(st.people)) { const x = want.get(p); if (x && x.name) st.people[p].name = x.name; }
+    st.upcoming = [...new Set(rows.filter(x => x.status === 'upcoming').map(x => x.phone))];   // already booked a showing: skip promo texts
     st.syncedAt = Date.now(); st.count = Object.keys(st.people).length;
     await kset('bcd:tmWarm', st);
     console.log(`[warm leads] +${added} -${removed} = ${st.count}`);
@@ -3517,6 +3519,31 @@ async function syncWarmLeads() {
   finally { warmSyncing = false; }
 }
 setTimeout(syncWarmLeads, 2 * 60 * 1000); setInterval(syncWarmLeads, 60 * 60 * 1000);
+// Walk-in hours invite: every Friday at noon CT, text each Warm Lead ONCE EVER (new people since last Friday).
+// Skips anyone who bought (they're off Warm Leads), anyone with a showing booked, and anyone already sent it.
+const WALKIN_TEXTED = 'bcd:walkinTexted';
+let walkinBusy = false;
+async function walkinFriday(force) {
+  if (walkinBusy) return; const p = ctParts(new Date()), wk = ctYmd(new Date());
+  if (!force && !(p.weekday === 'Fri' && Number(p.hour) >= 12 && Number(p.hour) < 18)) return;
+  const last = await kget('bcd:walkinLastRun', ''); if (!force && last === wk) return;
+  walkinBusy = true;
+  try {
+    await kset('bcd:walkinLastRun', wk); warmSyncing = false; await syncWarmLeads();
+    const st = await kget('bcd:tmWarm', { people: {} }), texted = (await kget(WALKIN_TEXTED, {})) || {}, up = new Set(st.upcoming || []);
+    let sent = 0, fail = 0;
+    for (const [phone, x] of Object.entries(st.people || {})) {
+      if (texted[phone] || up.has(phone)) continue; if (sent >= 150) break;
+      const first = String(x.name || '').split(/\s+/)[0];
+      const msg = `${first ? 'Hey ' + first + ', it' : 'Hey, it'}'s Billy from Billy's Couches. We're now open for walk-ins every Saturday and Sunday, 11 to 3. No appointment needed, just stop by 126 E Orleans St in Pacific. See what's on the floor: billyscouches.com/currentinventory`;
+      const ok = await sendText(phone, msg).catch(() => false); texted[phone] = { at: Date.now(), ok: !!ok }; if (ok) sent++; else fail++;
+      await kset(WALKIN_TEXTED, texted); await new Promise(r => setTimeout(r, 1200));
+    }
+    textAlert(`Walk-in hours text sent to ${sent} new warm lead${sent === 1 ? '' : 's'}` + (fail ? ` (${fail} didn't go through)` : '') + '.').catch(() => {});
+  } catch (e) { console.log('[walkin friday]', e.message); } finally { walkinBusy = false; }
+}
+setInterval(() => walkinFriday().catch(() => {}), 10 * 60 * 1000);
+app.get('/api/walkin-text', async (req, res) => { const t = (await kget(WALKIN_TEXTED, {})) || {}; res.json({ sent: Object.keys(t).length, lastRun: await kget('bcd:walkinLastRun', '') }); });
 app.get('/api/warm-leads', async (req, res) => { const st = await kget('bcd:tmWarm', {}); res.json({ ok: true, list: WARM_LIST, count: st.count || 0, syncedAt: st.syncedAt || null }); });
 
 // ===================== STORE MODE (iPad / phone at the store) =====================
