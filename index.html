@@ -2775,7 +2775,7 @@ document.getElementById('adPull').addEventListener('click', async () => {
 
 // ---------- shell ----------
 window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.jbH) { const f = document.getElementById('jbFrame'); if (f) f.style.height = Math.max(400, e.data.jbH + 10) + 'px'; } });
-const TITLES = { hiring: 'Hiring', sops: 'SOPs', weekly: 'Weekly Cash', sales: 'Sales Tracker', goals: 'Goals', ue: 'Unit Economics', sources: 'Sales & Sourcing', upsells: 'Upsells', showings: 'Showing Tracker', openhouse: 'Walk-in Hours', giveaways: 'Giveaways', meta: 'Ad Performance', ads: 'Ad Library', bstock: 'B-Stock', payroll: 'Team', cash: 'Buying Power', ppl: 'Personal P&L', offers: 'Couch Offers', content: 'Content', thanks: 'Thank You Cards', drops: 'Drops', sched: 'Scheduling', cuts: 'Price Cuts', reorder: 'Reorder', fit: 'Will It Fit' };
+const TITLES = { hiring: 'Hiring', sops: 'SOPs', weekly: 'Weekly Cash', sales: 'Sales Tracker', goals: 'Goals', ue: 'Unit Economics', sources: 'Sales & Sourcing', upsells: 'Upsells', showings: 'Showing Tracker', openhouse: 'Walk-in Hours', giveaways: 'Giveaways', bb: 'Billy Bucks', meta: 'Ad Performance', ads: 'Ad Library', bstock: 'B-Stock', payroll: 'Team', cash: 'Buying Power', ppl: 'Personal P&L', offers: 'Couch Offers', content: 'Content', thanks: 'Thank You Cards', drops: 'Drops', sched: 'Scheduling', cuts: 'Price Cuts', reorder: 'Reorder', fit: 'Will It Fit' };
 DEFAULT_KIND.content = 'week'; DEFAULT_KIND.sources = 'month'; DEFAULT_KIND.upsells = 'month'; DEFAULT_KIND.goals = 'month'; DEFAULT_KIND.openhouse = 'all'; DEFAULT_KIND.ads = 'all';
 function syncRangeBar(){
   const R = getR(tab);
