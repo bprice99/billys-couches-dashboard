@@ -1808,10 +1808,10 @@ function payRange(R){
       else ['hours','deep','spot','sold','shows','tip','days','hourly','showBonus','cleanBonus','adj','total'].forEach(k => p[k] += l[k]); });
   }
   const lines = Object.values(merged).sort((x, y) => y.total - x.total);
-  const sales = RAW ? RAW.sales.filter(s => inR(s.date, R)).reduce((t, s) => t + s.rev, 0) : 0;
+  const sales = RAW ? RAW.sales.filter(s => inR(s.date, R)).reduce((t, s) => t + s.rev, 0) : 0, couches = RAW ? RAW.sales.filter(s => inR(s.date, R)).length : 0;
   const tot = k => lines.reduce((t, l) => t + l[k], 0);
   const single = R.kind === 'week' || (R.from.getDay() === 1 && spanDays(R) === 7);
-  return { ents, lines, weeks, single, wkey: ymd(R.from), total: tot('total'), hours: tot('hours'), bonus: tot('showBonus') + tot('cleanBonus') + tot('adj'), tips: tot('tip'), sales };
+  return { ents, lines, weeks, single, wkey: ymd(R.from), total: tot('total'), hours: tot('hours'), bonus: tot('showBonus') + tot('cleanBonus') + tot('adj'), cleanB: tot('cleanBonus'), showB: tot('showBonus'), tips: tot('tip'), sales, couches };
 }
 function venmoBtn(l, W){
   const user = VENMO[l.key];
@@ -1944,11 +1944,10 @@ function renderPayroll(){
   $('payKpis').innerHTML = kpiHtml([
     ['Payroll', money(W.total), chg(W.total, P.total, true, vs)],
     ['Hours', W.hours.toFixed(1), chg(W.hours, P.hours, false, vs)],
-    ['Bonuses + adjustments', money(W.bonus), `<div class="c flat">+ ${money(W.tips)} customer tips (not paid by you)</div>`],
+    ['Bonuses you paid', money(W.bonus), `<div class="c flat">Cleans ${money(W.cleanB)} · Sold showings ${money(W.showB)}${W.tips ? ` · Tips ${money(W.tips)} came from customers` : ''}</div>`],
     ['Sales', money(W.sales), chg(W.sales, P.sales, false, vs)],
     ['Labor % of sales', W.sales ? pct(W.total / W.sales) : '–', W.sales && P.sales ? chg(W.total / W.sales, P.total / P.sales, true, vs) : ''],
-    W.single ? ['Status', paidAt ? '<span class="pill g">Paid</span>' : '<span class="pill">Not paid</span>', paidAt ? `<div class="c flat">${paidAt === 'before dashboard' ? 'Paid before the dashboard' : 'Marked ' + esc(paidAt)}</div>` : `<div class="c flat">Payday ${fmtD(sun)}</div>`]
-      : ['Weeks', W.weeks.length, `<div class="c flat">${W.weeks.filter(w => weekPaid(ymd(w.mon))).length} paid</div>`],
+    ['Payroll per couch', W.couches ? money(W.total / W.couches) : '–', W.couches && P.couches ? chg(W.total / W.couches, P.total / P.couches, true, vs) : `<div class="c flat">${W.couches} couches sold</div>`],
   ]);
   $('payTitle').innerHTML = (W.single ? "This week's pay" : 'Pay in this range') + ' <small>Mon–Sun, paid Sunday &middot; $20 per showing sold &middot; $20 at 4+ deep cleans in a week</small>';
   $('payTbl').innerHTML = `<tr><th>Who</th><th class="n">Hours</th><th class="n">Rate</th><th class="n hide-m">Hourly pay</th><th class="n hide-m">Showings sold</th><th class="n hide-m">Deep / spot</th><th class="n">Bonuses</th><th class="n" title="Tips customers gave them. Not part of what you pay.">Tips received</th><th class="n">Adjust</th><th class="n">Total</th>${W.single && !paidAt ? '<th></th>' : ''}</tr>` +
