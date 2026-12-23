@@ -1842,9 +1842,9 @@ async function renderApplicants(force){
   if (!AP || force) { try { AP = await (await fetch('/api/applicants', { cache: 'no-store' })).json(); } catch (e) { AP = null; } }
   if (!AP || !AP.ok) { el.innerHTML = '<p class="empty">Could not load applicants.</p>'; return; }
   const L = AP.list, cnt = k => k === 'all' ? L.length : L.filter(a => a.stage === k).length;
-  $('apNew').textContent = cnt('new') ? '· ' + cnt('new') + ' new' : '';
-  $('apTabs').innerHTML = AP_ST.map(([k, l]) => `<button class="btn${k === apTab ? ' p' : ''}" style="padding:5px 10px;font-size:12px" data-aptab="${k}">${l} ${cnt(k)}</button>`).join('');
-  const rows = L.filter(a => apTab === 'all' || a.stage === apTab);
+  $('apNew').textContent = L.length ? '· ' + L.filter(a => a.stage !== 'passed').length : '';
+  $('apTabs').innerHTML = ''; $('apTabs').style.display = 'none';
+  const rows = L.filter(a => a.stage !== 'passed');
   if (!rows.length) { el.innerHTML = '<p class="empty">Nobody here yet.</p>'; return; }
   el.innerHTML = rows.map(a => { const an = a.answers || {}, [rl, bg, fg] = apRole(a.role), good = (k, t) => an[k] ? (an[k] === 'Yes' ? apPill(t + ' ✓', '#e3f1e8', '#1f6b3d') : apPill((an[k] === 'Expired' ? t + ' expired' : 'No ' + t.toLowerCase()), '#fbe9e7', '#a2443d')) : '';
     const tags = apPill(rl, bg, fg) + good('license', 'License') + good('transport', 'Own ride') + good('dolly', 'Dolly solo') + good('driving', 'Driving exp') + good('certified', 'Certified') + good('unload', 'Unloads by hand') + (a.vid ? '' : apPill('No video', '#fbe9e7', '#a2443d'));
