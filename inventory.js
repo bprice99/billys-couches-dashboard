@@ -102,7 +102,7 @@
     + '.bci-gmr{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid #eee5db}'
     + '.bci-gmr span{flex:0 0 auto;color:#fff;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;min-width:66px;text-align:center}'
     + '.bci-gmr p{margin:0;font-size:13px;line-height:1.45;color:#3d3833}.bci-gmf{font-size:12px;color:#8a7f75;margin:10px 0 0}'
-    + '.bci-pill{display:inline-flex;align-items:center;gap:8px;background:#2b211c;color:#fff;border-radius:99px;padding:7px 13px;font-size:13px;font-weight:600;margin:0 0 10px}.bci-pill i{width:8px;height:8px;border-radius:50%;background:#5bd17f}.bci-pill.st i{background:#e8b94a}.bci-whn{font-size:13px;line-height:1.45;color:#6b5a4c;background:#fbf3e2;border:1px solid #efd9a8;border-radius:10px;padding:9px 12px;margin:-2px 0 12px}.bci-wtag{position:absolute;left:6px;bottom:6px;z-index:2;background:#e8b94a;color:#1b1410;font-weight:800;font-size:10.5px;border-radius:6px;padding:4px 7px}'
+    + '.bci-pill{display:inline-flex;align-items:center;gap:8px;background:#2b211c;color:#fff;border-radius:99px;padding:7px 13px;font-size:13px;font-weight:600;margin:0 0 10px}.bci-pill i{width:8px;height:8px;border-radius:50%;background:#5bd17f}.bci-pill.st i{background:#e8b94a}.bci-whn{font-size:13px;line-height:1.45;color:#6b5a4c;background:#fbf3e2;border:1px solid #efd9a8;border-radius:10px;padding:9px 12px;margin:-2px 0 12px}.bci-wtag{position:absolute;left:6px;bottom:6px;z-index:2;background:#e8b94a;color:#1b1410;font-weight:800;font-size:10.5px;border-radius:6px;padding:4px 7px}.bci-atag{position:absolute;right:8px;top:8px;z-index:3;background:#c0392b;color:#fff;font-weight:800;font-size:12px;border-radius:999px;padding:5px 10px;box-shadow:0 2px 8px rgba(0,0,0,.25)}.bci-atag.l{right:auto;left:12px;top:12px}'
     + '.bci-pts{display:flex;flex-direction:column;gap:6px;margin:4px 0 12px}.bci-pts .bci-del{margin:0}.bci-pt{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#2e5c3e}.bci-pt .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}.bci-pt .bci-q{font-weight:500;color:var(--mut)}'
     + '.bci-bf{display:flex;align-items:center;gap:12px;background:#fff8e1;border:1px solid #f2c230;border-radius:12px;padding:9px 12px 9px 9px;max-width:440px;color:#1b1410}'
     + '.bci-bf .off{background:#1b1410;color:#f2c230;font-weight:900;font-size:15px;border-radius:8px;padding:8px 11px;white-space:nowrap;letter-spacing:.02em}'
@@ -204,6 +204,7 @@
     var base = item(c, fee), g0 = base.indexOf('<div class="bci-gal"'), g1 = base.indexOf('<div class="bci-body">'), r0 = base.indexOf('<div class="bci-right">');
     var gal = g0 > -1 && g1 > g0 ? base.slice(g0, g1) : '', n = (c.photos || []).length;
     if (gal && n > 1) gal = gal.replace('<div class="bci-track">', '<span class="bci-cnt">1 / ' + n + '</span><div class="bci-track">');
+    if (gal && c.avail > 1) gal = gal.replace('<div class="bci-track">', '<span class="bci-atag l">' + c.avail + ' available</span><div class="bci-track">');
     var right = base.slice(r0, base.lastIndexOf('</div></div></article>') + 6);
     var buy = ORDER_URL + '?couch=' + encodeURIComponent(c.title), g = GRADE[c.grade], was = c.was || (c.retail > c.price ? c.retail : 0);
     var flaws = (c.imperfections || []).filter(function (x) { return x && !/^none$/i.test(x); });
@@ -229,6 +230,7 @@
     var gal = g0 > -1 && g1 > g0 ? full.slice(g0, g1) : '';
     if (gal && c.was) gal = gal.replace('<div class="bci-track">', '<span class="bci-tag">$' + c.saleOff + ' OFF</span><div class="bci-track">');
     if (gal && c.stored) gal = gal.replace('<div class="bci-track">', '<span class="bci-wtag">In warehouse</span><div class="bci-track">');
+    if (gal && c.avail > 1) gal = gal.replace('<div class="bci-track">', '<span class="bci-atag">' + c.avail + ' available</span><div class="bci-track">');
     return '<article class="bci-item bci-card" data-type="' + kind(c) + '" id="couch-' + esc(c.id) + '" data-id="' + esc(c.id) + '">' + gal
       + '<h2 class="bci-ct">' + esc(c.title) + '</h2><div class="bci-cp">' + money(c.price) + (c.was ? '<s>' + money(c.was) + '</s>' : c.retail > c.price ? '<s>' + money(c.retail) + '</s>' : '') + '</div></article>';
   }

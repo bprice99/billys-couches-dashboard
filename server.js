@@ -3355,11 +3355,12 @@ function piecesOf(d) {
 app.get('/public/inventory', async (req, res) => {
   dropCors(res);
   try {
-    const list = (await getDrops()).filter(d => d.status === 'live');
+    const all = await getDrops(), list = all.filter(d => d.status === 'live'), nt = t => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const avail = d => 1 + all.filter(x => x.backup && x.status === 'hidden' && nt(x.title) === nt(d.title)).length;   // live one + hidden backups of the same couch
     // The sizing tool (?fit=1) also gets the brand-new sectionals so people can try them in their room.
     let bnFit = []; if (req.query.fit) { try { const st = await bnGet(); bnFit = BN_PRODUCTS.filter(p => bnCount(st, p.id) < p.units).map(p => ({ id: 'bn-' + p.id, title: p.name.replace(' 5-Piece', '') + ' (Brand New, ' + p.color + ')', price: bnLive() ? p.price : p.launch, live: bnLive(), ottoman: p.ottoman || 0, retail: 0, pieces: p.pieces.map(x => /ottoman/i.test(x.name) ? { ...x, name: 'Ottoman (add-on)' } : x), shape: null, photos: ['/public/bn/' + (p.fitPhoto || p.photos[0])] })); } catch {} }
     res.set('Cache-Control', 'public, max-age=30').json({ ok: true, deliveryFee: deliveryFee(), updated: list.reduce((m, d) => Math.max(m, d.updatedAt || 0), 0) || null, couches: bnFit.concat(list.map(d => ({ id: d.id, title: d.title, ...bfPrice(d), retail: d.retail || 0, grade: d.grade || '',
-      details: d.details || [], imperfections: d.imperfections || [], dimensions: d.dimensions || '', pieces: piecesOf(d), shape: null, stored: !!d.stored, photos: (d.photos || []).map(dropPhotoUrl) }))) });
+      details: d.details || [], imperfections: d.imperfections || [], dimensions: d.dimensions || '', pieces: piecesOf(d), shape: null, stored: !!d.stored, avail: avail(d), photos: (d.photos || []).map(dropPhotoUrl) }))) });
   } catch (e) { res.status(500).json({ error: 'unavailable' }); }
 });
 // Public order app (order.billyscouches.com) reads this: everything a customer can buy right now,
