@@ -1947,7 +1947,7 @@ function renderPayroll(){
     ['Bonuses you paid', money(W.bonus), `<div class="c flat">Cleans ${money(W.cleanB)} · Sold showings ${money(W.showB)}${W.tips ? ` · Tips ${money(W.tips)} came from customers` : ''}</div>`],
     ['Sales', money(W.sales), chg(W.sales, P.sales, false, vs)],
     ['Labor % of sales', W.sales ? pct(W.total / W.sales) : '–', W.sales && P.sales ? chg(W.total / W.sales, P.total / P.sales, true, vs) : ''],
-    ['Payroll per couch', W.couches ? money(W.total / W.couches) : '–', W.couches && P.couches ? chg(W.total / W.couches, P.total / P.couches, true, vs) : `<div class="c flat">${W.couches} couches sold</div>`],
+    ['Labor cost per sale', W.couches ? money(W.total / W.couches) : '–', W.couches && P.couches ? chg(W.total / W.couches, P.total / P.couches, true, vs) : `<div class="c flat">${W.couches} couches sold</div>`],
   ]);
   $('payTitle').innerHTML = (W.single ? "This week's pay" : 'Pay in this range') + ' <small>Mon–Sun, paid Sunday &middot; $20 per showing sold &middot; $20 at 4+ deep cleans in a week</small>';
   $('payTbl').innerHTML = `<tr><th>Who</th><th class="n">Hours</th><th class="n">Rate</th><th class="n hide-m">Hourly pay</th><th class="n hide-m">Showings sold</th><th class="n hide-m">Deep / spot</th><th class="n">Bonuses</th><th class="n" title="Tips customers gave them. Not part of what you pay.">Tips received</th><th class="n">Adjust</th><th class="n">Total</th>${W.single && !paidAt ? '<th></th>' : ''}</tr>` +
