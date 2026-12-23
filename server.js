@@ -2456,6 +2456,7 @@ function cleanDrop(b, old) {
   if (b.imperfections !== undefined) d.imperfections = arr(b.imperfections, 8);
   if (b.dimensions !== undefined) d.dimensions = clean(b.dimensions, 200);
   if (b.notes !== undefined) d.notes = clean(b.notes, 300);
+  if (b.hideAvail !== undefined) d.hideAvail = !!b.hideAvail;
   if (b.pieces !== undefined) { const n = v => { const x = parseFloat(v); return x > 0 && x < 400 ? Math.round(x * 10) / 10 : null; };
     d.pieces = (Array.isArray(b.pieces) ? b.pieces : []).slice(0, 12).map(p => ({ name: clean(p.name, 40) || 'Piece', w: n(p.w), d: n(p.d), ret: n(p.ret), ch: n(p.ch), cw: n(p.cw), side: ['L', 'R', 'rev'].includes(p.side) ? p.side : '', qty: Math.min(8, Math.max(1, parseInt(p.qty, 10) || 1)) })).filter(p => p.w && p.d); }
   if (b.photos !== undefined) d.photos = (Array.isArray(b.photos) ? b.photos : []).map(x => String(x)).filter(x => /^[a-f0-9]{16}$/.test(x) || /^https:\/\/images\.squarespace-cdn\.com\//.test(x)).slice(0, 12);
@@ -3356,7 +3357,7 @@ app.get('/public/inventory', async (req, res) => {
   dropCors(res);
   try {
     const all = await getDrops(), list = all.filter(d => d.status === 'live'), nt = t => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();
-    const avail = d => 1 + all.filter(x => x.backup && x.status === 'hidden' && nt(x.title) === nt(d.title)).length;   // live one + hidden backups of the same couch
+    const avail = d => d.hideAvail ? 1 : 1 + all.filter(x => x.backup && x.status === 'hidden' && nt(x.title) === nt(d.title)).length;   // live one + hidden backups of the same couch
     // The sizing tool (?fit=1) also gets the brand-new sectionals so people can try them in their room.
     let bnFit = []; if (req.query.fit) { try { const st = await bnGet(); bnFit = BN_PRODUCTS.filter(p => bnCount(st, p.id) < p.units).map(p => ({ id: 'bn-' + p.id, title: p.name.replace(' 5-Piece', '') + ' (Brand New, ' + p.color + ')', price: bnLive() ? p.price : p.launch, live: bnLive(), ottoman: p.ottoman || 0, retail: 0, pieces: p.pieces.map(x => /ottoman/i.test(x.name) ? { ...x, name: 'Ottoman (add-on)' } : x), shape: null, photos: ['/public/bn/' + (p.fitPhoto || p.photos[0])] })); } catch {} }
     res.set('Cache-Control', 'public, max-age=30').json({ ok: true, deliveryFee: deliveryFee(), updated: list.reduce((m, d) => Math.max(m, d.updatedAt || 0), 0) || null, couches: bnFit.concat(list.map(d => ({ id: d.id, title: d.title, ...bfPrice(d), retail: d.retail || 0, grade: d.grade || '',

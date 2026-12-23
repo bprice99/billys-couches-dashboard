@@ -192,7 +192,6 @@
       + '<div class="bci-ways"><div class="bci-wh">WAYS TO PAY</div>'
       + '<div class="bci-wr"><b>Pay in 4</b><span>4 payments of $' + per + ' with <b>Klarna</b>. <a href="' + esc(buy) + '">Pay with Klarna &rarr;</a><small>Incl. tax + 6% fee. Subject to approval.</small></span></div>'
       + '<div class="bci-wr"><b>No credit needed*</b><span>Lease-to-own. <a href="https://bk.snapfinance.com/origination?paramId=3w%2FEWVFzVGcQioSdKn1vuqdr2hNr3A1xiMt4CtG%2BqOUszvGSlDph262lEkK1hZ0tog9ZSjNG2GyQln5HQrzShOzYiaK%2FnFnEZXfXtyBXVEw%3D" target="_blank" rel="noopener noreferrer">Apply with Snap &rarr;</a><small>*Lease-to-own with Snap, not a loan. Not all applicants approved.</small></span></div></div>'
-      + '<button type="button" class="bci-sw">&#128260; <b>7-Day Swap</b> &middot; Doesn&rsquo;t fit? Swap it. <u>How it works</u></button>'
       + '</div></div></article>';
   }
 
@@ -219,7 +218,7 @@
       + '<h2 class="bci-title">' + esc(c.title) + '</h2>'
       + '<div class="bci-fp"><b>' + money(c.price) + '</b>' + (was > c.price ? '<s>' + money(was) + '</s><span class="bci-save">Save ' + money(was - c.price) + '</span>' : '') + '</div>'
       + (c.was ? '<div class="bci-bf"><span class="off">$' + c.saleOff + ' OFF</span><span class="nm">' + esc(c.saleName || 'SALE') + '<small>Ends in <span class="cd" data-end="' + esc(c.saleEnds || '') + '"></span></small></span></div>' : '')
-      + '<div class="bci-fch">' + (g ? '<span>Grade ' + esc(c.grade) + ' &middot; ' + esc(g[0]) + '</span>' : '') + '<span class="bci-del"></span><button type="button" class="bci-sw">&#128260; 7-day swap</button></div>'
+      + '<div class="bci-fch">' + (g ? '<span>Grade ' + esc(c.grade) + ' &middot; ' + esc(g[0]) + '</span>' : '') + '<span class="bci-del"></span></div>'
       + '<div class="bci-cd"><div class="bci-cdh">Details</div>' + dimTiles(c.dimensions) + rows.map(function (r) { return '<div class="bci-cdr"><span>' + r[0] + '</span><span>' + r[1] + '</span></div>'; }).join('') + '</div>'
       + '</div>' + right + '</div>'
       + '<div class="bci-bar">' + (c.stored ? '' : '<a class="b2" href="' + SHOWING_URL + '">See it in person</a>') + '<a class="b1" href="' + esc(buy) + '">Buy now</a></div></article>';
