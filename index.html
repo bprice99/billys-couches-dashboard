@@ -1387,8 +1387,12 @@ function renderDeliveries(){
   // Walk-in buyers who signed "I bought it today and I'm taking it now" get the same Check in + Review buttons.
   let sgl = []; try { if (!SG && !renderDeliveries._sg) { renderDeliveries._sg = 1; loadSigned().then(renderDeliveries); } sgl = (SG && SG.signed) || []; } catch {}
   const ph10 = p => String(p || '').replace(/\D/g, '').slice(-10), have = new Set(list.map(x => ph10(x.phone)).filter(Boolean));
-  sgl.filter(g => g.created === ymd(today) && /taking it/i.test(g.type || '') && ph10(g.phone).length === 10 && !have.has(ph10(g.phone)))
-    .forEach(g => { have.add(ph10(g.phone)); list.push({ id: g.id, name: g.name, phone: ph10(g.phone), walkin: true, pickup: true, addr: '', at: today, end: today }); });
+  // "I picked it up" signers with no booked pick up today: the form doesn't ask their phone, so take it from their Sales Log row (same name, last 30 days).
+  const nm = t => String(t || '').toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim(), haveN = new Set(list.map(x => nm(x.name)));
+  const salePh = n => { const r = (RAW.sales || []).filter(x => nm(x.name) === n && x.phone && Date.now() - new Date(x.date) < 30 * 864e5).pop(); return r ? ph10(r.phone) : ''; };
+  sgl.filter(g => g.created === ymd(today) && (/taking it/i.test(g.type || '') || /picked it up/i.test(g.type || '')))
+    .forEach(g => { const ph = ph10(g.phone).length === 10 ? ph10(g.phone) : salePh(nm(g.name)); if (ph.length !== 10 || have.has(ph) || haveN.has(nm(g.name))) return;
+      have.add(ph); haveN.add(nm(g.name)); list.push({ id: g.id, name: g.name, phone: ph, walkin: true, pickup: true, addr: '', at: today, end: today }); });
   let done = {}; try { done = JSON.parse(localStorage.getItem('bcdDelOk') || '{}'); } catch {}
   if (!list.length) { el.innerHTML = ''; return; }
   const hr = d => { const h = d.getHours(), m = d.getMinutes(); return (h % 12 || 12) + (m ? ':' + String(m).padStart(2, '0') : ''); };
