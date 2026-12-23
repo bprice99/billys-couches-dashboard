@@ -349,6 +349,7 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
     <a class="nav" data-tab="reorder">Reorder</a>
     <a class="nav" data-tab="offers">Couch Offers<span class="obadge" id="offerBadge" hidden></span></a>
     <div class="navh">Customers</div>
+    <a class="nav" data-tab="customers">👥 Customers</a>
     <a class="nav" data-tab="showings">Showing Tracker<span class="obadge" id="nb-showings" hidden></span></a>
     <a class="nav" data-tab="sched">Scheduling<span class="obadge" id="nb-sched" hidden></span></a>
     <a class="nav" data-tab="upsells">Upsells</a>
@@ -466,6 +467,7 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
 
     <!-- B-STOCK -->
     <section id="tab-bstock" hidden><div id="bsBody"></div></section>
+    <section id="tab-customers" hidden><div id="cuBody"></div></section>
 
     <!-- PAYROLL -->
     <section id="tab-hiring" hidden><div id="hireLinks"></div><div class="card" style="margin:14px 0"><h2>New-hire progress <small>matched by name</small></h2><div style="overflow-x:auto"><table id="hireProg"></table></div></div>
@@ -897,13 +899,14 @@ function parse(d){
     price: col(sh, ['couch price','price'], ['total','sale']), disc: col(sh, ['discount']), del: col(sh, ['delivery'], ['type']),
     sub: col(sh, ['subtotal','sub total']), total: col(sh, ['total'], ['sub']), tax: col(sh, ['sales tax','tax'], ['rate']),
     addons: col(sh, ['add-ons','addons','add ons','upsells'], ['$']), addonAmt: col(sh, ['add-ons $','addons $','add-ons$','upsells $']), phone: col(sh, ['number','phone']),
+    couch: sh.findIndex(x => /^couch( name| title)?s?$/i.test(String(x).trim())), receipt: col(sh, ['receipt']),
   };
   const sales = srows.map(r => {
     const price = num(r[S.price]), disc = Math.abs(num(r[S.disc])), del = num(r[S.del]);
     const rev = S.sub > -1 && num(r[S.sub]) ? num(r[S.sub]) : price - disc + del;
     let type = S.type > -1 ? String(r[S.type]) : (del > 0 ? 'Delivery' : 'Pickup');
     type = /deliver/i.test(type) ? 'Delivery' : 'Pickup';
-    return { date: toDate(r[S.date]), source: normSource(r[S.source]), name: r[S.name] || '', pay: r[S.pay] || '', type, rev, del, price, net: price - disc, addons: S.addons > -1 ? String(r[S.addons] || '').trim() : '', addonAmt: S.addonAmt > -1 ? num(r[S.addonAmt]) : 0, tax: S.tax > -1 ? num(r[S.tax]) : 0, phone: S.phone > -1 ? String(r[S.phone] || '').replace(/\D/g, '').slice(-10) : '' };
+    return { date: toDate(r[S.date]), source: normSource(r[S.source]), name: r[S.name] || '', pay: r[S.pay] || '', type, rev, del, price, net: price - disc, addons: S.addons > -1 ? String(r[S.addons] || '').trim() : '', addonAmt: S.addonAmt > -1 ? num(r[S.addonAmt]) : 0, tax: S.tax > -1 ? num(r[S.tax]) : 0, phone: S.phone > -1 ? String(r[S.phone] || '').replace(/\D/g, '').slice(-10) : '', couch: S.couch > -1 ? String(r[S.couch] || '').trim() : '', receipt: S.receipt > -1 ? (String(r[S.receipt] || '').match(/https?:\/\/\S+/) || [''])[0] : '' };
   }).filter(x => x.date && x.rev > 0);
 
   const purchases = (d.purchases || []).map(x => ({ ...x, date: toDate(x.date), sold: toDate(x.soldDate), soldPrice: num(x.soldPrice), soldDelivery: num(x.soldDelivery), soldUpsellTotal: num(x.soldUpsellTotal), units: Math.max(1, num(x.units) || 1), cost: num(x.cost), live: true })).filter(x => x.date);
@@ -1381,6 +1384,76 @@ document.addEventListener('click', async e => { const b = e.target.closest('[dat
     catch (err) { toast('Could not make a test link: ' + err.message); } }
 });
 const REVIEW_TXT = "I'm glad to hear.\n\nWould you be willing to leave us a good review on Google?\n\nHere's the link if so:\nhttps://g.page/r/CRwgUuAUQ8ouEAI/review\n\nReview prompt:\n- Mention what type of couch you bought\n- Mention your town or where we delivered to\n- Attaching a photo of the couch helps a lot as well!";
+// ---------- Customers: everyone who bought (Sales Log) or got a scheduling link, searchable, with one-tap Text / Resend link / Copy # / Review ----------
+let CU_SCHED = null, CU_F = 'recent', CU_Q = '', CU_OPEN = '';
+async function renderCustomers(force){
+  const el = $('cuBody'); if (!el) return;
+  if (!CU_SCHED || force) { el.innerHTML = CU_SCHED ? el.innerHTML : '<p class="empty">Loading customers…</p>'; try { CU_SCHED = (await (await fetch('/api/sched', { cache: 'no-store' })).json()).list || []; } catch (e) { CU_SCHED = []; } }
+  if (!SG && !renderCustomers._sg) { renderCustomers._sg = 1; loadSigned().then(() => { if (tab === 'customers') renderCustomers(); }); }
+  const ph10 = p => String(p || '').replace(/\D/g, '').slice(-10), nm = t => String(t || '').toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim();
+  let rv = {}; try { rv = JSON.parse(localStorage.getItem('bcdCuRv') || '{}'); } catch {}
+  const M = new Map(), byName = new Map();
+  const get = (phone, name) => { const p = ph10(phone), n = nm(name), k = p.length === 10 ? p : 'n:' + n; let c = M.get(k) || (n && byName.get(n));
+    if (!c) { c = { k, phone: p.length === 10 ? p : '', name: String(name || '').trim(), buys: [], links: [], signed: [] }; M.set(k, c); }
+    if (!c.phone && p.length === 10) c.phone = p; if (n && !byName.has(n)) byName.set(n, c); return c; };
+  (RAW.sales || []).forEach(x => { if (!x.name) return; get(x.phone, x.name).buys.push({ at: new Date(x.date).getTime(), couch: x.couch, price: x.price, rev: x.rev, type: x.type, pay: x.pay, source: x.source, receipt: x.receipt }); });
+  (CU_SCHED || []).forEach(o => { if (!o.name || /^test customer$/i.test(o.name)) return; get(o.phone, o.name).links.push(o); });
+  (((SG && SG.signed) || [])).forEach(g => { const c = byName.get(nm(g.name)); if (c) c.signed.push(g); });
+  const day = 864e5, now = Date.now(), t0 = day0(new Date()).getTime();
+  const L = [...M.values()].map(c => { c.buys.sort((a, b) => a.at - b.at); c.links.sort((a, b) => a.created - b.created);
+    const lb = c.buys[c.buys.length - 1], ll = c.links[c.links.length - 1];
+    c.last = Math.max(lb ? lb.at : 0, ll ? ll.created : 0); c.spent = c.buys.reduce((a, b) => a + (b.rev || b.price || 0), 0);
+    c.orders = new Set(c.buys.map(b => new Date(b.at).toDateString())).size;
+    c.open = ll && !ll.booking && now - ll.created < 30 * day ? ll : null; c.book = ll && ll.booking ? ll : null; return c; })
+    .filter(c => c.buys.length || c.links.length).sort((a, b) => b.last - a.last);
+  const q = CU_Q.trim().toLowerCase(), qd = q.replace(/\D/g, '');
+  const match = c => !q || c.name.toLowerCase().includes(q) || (qd.length >= 3 && c.phone.includes(qd)) || c.buys.some(b => (b.couch || '').toLowerCase().includes(q)) || c.links.some(o => (o.couch || '').toLowerCase().includes(q));
+  const F = { recent: c => now - c.last < 14 * day, open: c => !!c.open, repeat: c => c.orders > 1, all: () => true };
+  const rows = L.filter(c => match(c) && (q ? true : F[CU_F](c)));
+  const cnt = k => L.filter(F[k]).length;
+  const fmt = p => p.length === 10 ? `(${p.slice(0, 3)}) ${p.slice(3, 6)}-${p.slice(6)}` : '';
+  const sms = (p, body) => `sms:+1${p}${/iPhone|iPad|Mac/.test(navigator.userAgent) ? '&' : '?'}body=${encodeURIComponent(body)}`;
+  const tag = (t, c) => `<span class="cu-t ${c}">${t}</span>`;
+  const when = t => { const d = new Date(t); return t >= t0 ? 'Today ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
+  const card = c => { const first = (c.name.split(/\s+/)[0] || 'there'), First = first.charAt(0).toUpperCase() + first.slice(1).toLowerCase(), lb = c.buys[c.buys.length - 1], ll = c.links[c.links.length - 1];
+    const what = lb ? (lb.couch || (ll && ll.couch) || 'Couch') : (ll.couch || 'Couch'), items = c.buys.filter(b => lb && new Date(b.at).toDateString() === new Date(lb.at).toDateString());
+    const meta = lb ? [money(items.reduce((a, b) => a + (b.rev || b.price || 0), 0)), lb.pay, lb.type === 'Delivery' ? 'Delivery' : 'Pick up', lb.source, when(lb.at)].filter(Boolean).join(' · ') : 'Link sent ' + when(ll.created) + ' · not in the Sales Log yet';
+    const tags = (c.open ? tag('⏳ Not scheduled yet', 'y') + tag('Link sent ' + when(c.open.created), 'd') : '')
+      + (c.book && !c.open ? tag((c.book.booking.date >= ymd(new Date()) ? '📅 ' : '✓ ') + (c.book.type === 'pickup' ? 'Pick up ' : 'Delivery ') + new Date(c.book.booking.date + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), c.book.booking.date >= ymd(new Date()) ? 'd' : 'g') : '')
+      + (c.signed.length ? tag('✓ Signed', 'g') : '') + (c.orders > 1 ? tag('⭐ Repeat buyer · ' + c.orders + ' orders', 'gold') : '') + (rv[c.k] ? tag('✓ Review asked', 'g') : '');
+    const hist = CU_OPEN === c.k && c.buys.length ? `<div class="cu-h">${c.buys.slice().reverse().map(b => `<div><span>${esc(b.couch || 'Couch')} · ${new Date(b.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' })}</span><b>${money(b.price || 0)}</b></div>`).join('')}<div><span>Total spent</span><b>${money(c.spent)}</b></div></div>` : '';
+    const link = c.open || ll, p = c.phone;
+    const btns = p ? `<a class="btn sm p" href="${sms(p, `Hi ${First}, it's Billy from Billy's Couches. `)}">Text</a>`
+      + (link ? `<a class="btn sm" href="${sms(p, `Hi ${First}! Here's the link to schedule your ${link.type === 'pickup' ? 'pick up' : 'delivery'}: ${link.link}`)}">Resend link</a>` : '')
+      + `<button class="btn sm" data-cucopy="${p}">Copy #</button><a class="btn sm" data-curv="${esc(c.k)}" href="${sms(p, REVIEW_TXT)}">Review</a>`
+      + (lb && lb.receipt ? `<a class="btn sm" href="${esc(lb.receipt)}" target="_blank" rel="noopener">Receipt</a>` : '')
+      : '<span class="empty" style="font-size:12.5px">No phone number on file</span>';
+    return `<div class="cu-c${CU_OPEN === c.k ? ' on' : ''}"><div class="cu-r1" data-cuopen="${esc(c.k)}"><b>${esc(c.name)}</b><span>${fmt(p)}</span></div>
+      <div class="cu-m" data-cuopen="${esc(c.k)}"><b>${esc(items.length > 1 ? items.length + ' items' : what)}</b><br>${esc(meta)}</div>${tags ? `<div class="cu-tags">${tags}</div>` : ''}${hist}<div class="cu-b">${btns}${c.buys.length > 1 ? `<button class="btn sm" data-cuopen="${esc(c.k)}">${CU_OPEN === c.k ? 'Hide' : 'History'}</button>` : ''}</div></div>`; };
+  const sec = (h, list) => list.length ? `<div class="cu-sh">${h}</div>` + list.map(card).join('') : '';
+  const today = rows.filter(c => c.last >= t0), week = rows.filter(c => c.last < t0 && now - c.last < 7 * day), older = rows.filter(c => now - c.last >= 7 * day);
+  const keep = document.activeElement && document.activeElement.id === 'cuQ', pos = keep ? document.activeElement.selectionStart : 0;
+  el.innerHTML = `<style>.cu-q{width:100%;padding:13px 14px;border:1.5px solid var(--dark);border-radius:14px;font:inherit;font-size:16px;background:#fff}
+    .cu-f{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 4px}.cu-sh{font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--muted);margin:16px 2px 8px;text-transform:uppercase}
+    .cu-c{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;max-width:720px}.cu-c.on{border:1.5px solid var(--dark)}
+    .cu-r1{display:flex;align-items:baseline;gap:8px;cursor:pointer}.cu-r1 b{font-size:16px}.cu-r1 span{margin-left:auto;font-weight:600;font-size:14px;white-space:nowrap}
+    .cu-m{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.45;cursor:pointer}.cu-m b{color:var(--text);font-weight:600}
+    .cu-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}.cu-t{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px}
+    .cu-t.g{background:#e3f1e8;color:#1f6b3d}.cu-t.y{background:#fdf1dc;color:#8a5a00}.cu-t.gold{background:#f7e7b0;color:#7a5a00}.cu-t.d{background:var(--cream);color:var(--dark)}
+    .cu-b{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px}.cu-b .btn{flex:1;text-align:center;min-width:70px}
+    .cu-h{margin-top:10px;border-top:1px solid var(--line);padding-top:8px;font-size:12.5px}.cu-h div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;color:var(--muted)}.cu-h b{color:var(--text);font-weight:600}</style>
+    <input id="cuQ" class="cu-q" type="search" placeholder="🔍 Search name, phone or couch…" value="${esc(CU_Q)}" autocomplete="off">
+    <div class="cu-f">${[['recent', 'Recent'], ['open', 'Not scheduled'], ['repeat', 'Repeat buyers'], ['all', 'All']].map(([k, l]) => `<button class="btn sm${CU_F === k && !q ? ' p' : ''}" data-cuf="${k}">${l} ${cnt(k)}</button>`).join('')}</div>
+    ${rows.length ? sec('Today', today) + sec('This week', week) + sec(q || CU_F === 'all' || CU_F === 'repeat' ? 'Earlier' : 'Last 2 weeks', older) : '<p class="empty">No customers match.</p>'}
+    <p class="empty" style="font-size:12px;margin-top:10px">From the Sales Log, scheduling links and signed forms. Tap a name for everything they bought.</p>`;
+  if (keep) { const i = $('cuQ'); i.focus(); i.setSelectionRange(pos, pos); }
+}
+document.addEventListener('input', e => { if (e.target.id === 'cuQ') { CU_Q = e.target.value; renderCustomers(); } });
+document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-cuf],[data-cuopen],[data-cucopy],[data-curv]'); if (!t) return;
+  if (t.dataset.cuf) { CU_F = t.dataset.cuf; CU_Q = ''; renderCustomers(); return; }
+  if (t.dataset.cucopy) { e.preventDefault(); copyText(t.dataset.cucopy, 'Number copied'); return; }
+  if (t.dataset.curv) { try { const d = JSON.parse(localStorage.getItem('bcdCuRv') || '{}'); d[t.dataset.curv] = Date.now(); localStorage.setItem('bcdCuRv', JSON.stringify(d)); } catch {} setTimeout(renderCustomers, 400); return; }
+  if (t.dataset.cuopen) { CU_OPEN = CU_OPEN === t.dataset.cuopen ? '' : t.dataset.cuopen; renderCustomers(); } });
 function renderDeliveries(){
   const el = $('delToday'); if (!el) return;
   const today = day0(new Date()), list = (RAW.deliveries || []).filter(x => day0(x.at).getTime() === today.getTime());
@@ -2783,7 +2856,7 @@ document.getElementById('adPull').addEventListener('click', async () => {
 
 // ---------- shell ----------
 window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.jbH) { const f = document.getElementById('jbFrame'); if (f) f.style.height = Math.max(400, e.data.jbH + 10) + 'px'; } });
-const TITLES = { hiring: 'Hiring', sops: 'SOPs', weekly: 'Weekly Cash', sales: 'Sales Tracker', goals: 'Goals', ue: 'Unit Economics', sources: 'Sales & Sourcing', upsells: 'Upsells', showings: 'Showing Tracker', openhouse: 'Walk-in Hours', giveaways: 'Giveaways', bb: 'Billy Bucks', meta: 'Ad Performance', ads: 'Ad Library', bstock: 'B-Stock', payroll: 'Team', cash: 'Buying Power', ppl: 'Personal P&L', offers: 'Couch Offers', content: 'Content', thanks: 'Thank You Cards', drops: 'Drops', sched: 'Scheduling', cuts: 'Price Cuts', reorder: 'Reorder', fit: 'Will It Fit' };
+const TITLES = { hiring: 'Hiring', sops: 'SOPs', weekly: 'Weekly Cash', sales: 'Sales Tracker', goals: 'Goals', ue: 'Unit Economics', sources: 'Sales & Sourcing', upsells: 'Upsells', showings: 'Showing Tracker', openhouse: 'Walk-in Hours', giveaways: 'Giveaways', bb: 'Billy Bucks', meta: 'Ad Performance', ads: 'Ad Library', bstock: 'B-Stock', payroll: 'Team', cash: 'Buying Power', ppl: 'Personal P&L', offers: 'Couch Offers', content: 'Content', thanks: 'Thank You Cards', drops: 'Drops', sched: 'Scheduling', cuts: 'Price Cuts', reorder: 'Reorder', fit: 'Will It Fit', customers: 'Customers' };
 DEFAULT_KIND.content = 'week'; DEFAULT_KIND.sources = 'month'; DEFAULT_KIND.upsells = 'month'; DEFAULT_KIND.goals = 'month'; DEFAULT_KIND.openhouse = 'all'; DEFAULT_KIND.ads = 'all';
 function syncRangeBar(){
   const R = getR(tab);
@@ -2938,7 +3011,7 @@ function render(){
   if (!RAW) return;
   syncRangeBar();
   $('monNav').hidden = tab === 'ads' || tab === 'offers' || tab === 'thanks' || tab === 'drops' || tab === 'cuts' || tab === 'ppl' || tab === 'cash' || tab === 'sched' || tab === 'content' || tab === 'fit' || tab === 'sops' || tab === 'hiring' || tab === 'giveaways' || tab === 'bb' || tab === 'ue' || tab === 'reorder';
-  ({ fit: renderFit, cuts: renderCuts, reorder: renderReorder, sales: renderSales, goals: renderGoals, upsells: renderUpsells, sources: renderSources, showings: renderShowings, openhouse: renderOpenHouse, giveaways: renderGiveaways, bb: renderBB, ue: renderUE, meta: renderMeta, ads: renderAds, bstock: renderBstock, payroll: renderPayroll, cash: renderCash, hiring: renderHiring, sops: renderSops, ppl: renderPpl, offers: renderOffers, content: renderContent, thanks: renderThanks, drops: renderDrops, sched: renderSched, weekly: renderWeekly })[tab]();
+  ({ fit: renderFit, cuts: renderCuts, reorder: renderReorder, sales: renderSales, goals: renderGoals, upsells: renderUpsells, sources: renderSources, showings: renderShowings, openhouse: renderOpenHouse, giveaways: renderGiveaways, bb: renderBB, ue: renderUE, meta: renderMeta, ads: renderAds, bstock: renderBstock, payroll: renderPayroll, cash: renderCash, hiring: renderHiring, sops: renderSops, ppl: renderPpl, offers: renderOffers, content: renderContent, thanks: renderThanks, drops: renderDrops, sched: renderSched, weekly: renderWeekly, customers: renderCustomers })[tab]();
 }
 // ---------- Reorder: brand-new stock by supplier (math in /api/reorder; Unit Economics look) ----------
 let RO = null, RO_SUP = 'behold';
