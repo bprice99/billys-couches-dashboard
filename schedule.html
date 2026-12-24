@@ -98,6 +98,7 @@ function step1(){
     <div class="h">Hi ${esc(cap(D.first))}! Pick your ${isDel() ? 'delivery' : 'pick up'} time</div>
     <p class="p">${ST.reschedule ? 'Choose a new time. Your old one is released once you confirm.' : `Your couch is paid for and set aside. Choose when ${isDel() ? 'we bring it' : 'you grab it'}.`}</p>
     ${couchCard()}
+    ${etaOf() ? `<div class="hold">🚚 <b>Your couch arrives brand new, est. ${esc(etaOf())}.</b> You can pick any day after it lands.</div>` : ''}
     ${H().applies ? `<div class="hold">📦 <b>Free hold through ${esc(H().freeLabel)}.</b> Please ${isDel() ? 'schedule delivery' : 'pick up'} within 5 days of purchase. After that, there's a $${H().rate}/day holding fee.</div>` : ''}
     ${days.length ? `<div class="lbl">Day</div><div class="days">${days.map(d => { const full = !d.slots.some(s => s.left > 0);
         return `<button class="day ${d.date === ST.date ? 'on' : ''} ${full ? 'full' : ''} ${H().applies && !holdDays(d.date) ? 'free' : ''}" ${full ? 'disabled' : ''} onclick="ST.date='${d.date}';ST.win='';step1()"><small>${d.dow}</small><b>${d.day}</b>${H().applies ? `<em>${holdDays(d.date) ? '+$' + holdDays(d.date) * H().rate : 'Free'}</em>` : ''}</button>`; }).join('')}</div>
@@ -109,6 +110,7 @@ function step1(){
     <p class="foot">Questions? Text Billy at <a href="sms:+13148997503">(314) 899-7503</a></p></div>`;
   if (dl && document.querySelector('.days')) document.querySelector('.days').scrollLeft = dl;
 }
+const etaOf = () => { const t = (D.couches || []).map(c => c.title || '').join(' '); const m = t.match(/Est\. arrival ([A-Za-z]{3,9}\.? \d{1,2})/); return m ? m[1] : ''; };
 // Holding: free for 5 days after purchase, then $20 a day.
 const H = () => D.hold || {};
 const holdDays = date => { const h = H(); if (!h.applies || !date) return 0; return Math.max(0, Math.round((Date.parse(date + 'T12:00:00Z') - Date.parse(h.freeUntil + 'T12:00:00Z')) / 864e5)); };

@@ -4018,9 +4018,17 @@ const SCHED_TAX = Number(process.env.SCHED_TAX_RATE || 9.738), SCHED_FEE = 0.03;
 // Holding: free for 5 days after purchase, then $10 a day (was $20 until 12/2/26). Orders placed before this went live keep the old free hold.
 const HOLD_FREE_DAYS = 5, HOLD_RATE = 10, HOLD_START = Date.parse('2026-11-08T12:00:00-06:00');
 const dayDiff = (a, b) => Math.round((Date.parse(a + 'T12:00:00Z') - Date.parse(b + 'T12:00:00Z')) / 864e5);
+// A couch sold with "Est. arrival Jan 25" in its title can't be booked until the day after it lands, and its free hold starts then.
+function schedMinDate(o){ let min = ''; const made = ctYmd(new Date(o.created || Date.now()));
+  (o.couches || []).forEach(c => { const m = String(c.title || '').match(/Est\. arrival ([A-Za-z]{3,9})\.? (\d{1,2})/); if (!m) return;
+    const y = +made.slice(0, 4); let d = new Date(m[1] + ' ' + m[2] + ', ' + y + ' 12:00 UTC'); if (isNaN(d)) return;
+    if (d.toISOString().slice(0, 10) < made) d = new Date(m[1] + ' ' + m[2] + ', ' + (y + 1) + ' 12:00 UTC');
+    const next = new Date(d.getTime() + 864e5).toISOString().slice(0, 10); if (next > min) min = next; });
+  return min; }
 function holdInfo(o) {
   if (o.noHold || !o.created || o.created < HOLD_START) return { applies: false };
-  const freeUntil = ctYmd(new Date(o.created + HOLD_FREE_DAYS * 864e5));
+  const minD = schedMinDate(o), base = minD ? Math.max(o.created, Date.parse(minD + 'T12:00:00Z') - 864e5) : o.created;
+  const freeUntil = ctYmd(new Date(base + HOLD_FREE_DAYS * 864e5));
   return { applies: true, freeUntil, rate: HOLD_RATE, freeDays: HOLD_FREE_DAYS,
     freeLabel: new Date(freeUntil + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' }) };
 }
@@ -4141,9 +4149,11 @@ async function openSlots(kind, skipToken) {
   if (skipToken && sched[skipToken] && sched[skipToken].booking && sched[skipToken].booking.eventId) { const own = sched[skipToken].booking.eventId; for (let i = busy.length - 1; i >= 0; i--) if (busy[i].id === own) busy.splice(i, 1); }
   const now = Date.now(), days = [], blocked = new Set(cfg.blocked || []);
   // A customer link can be opened further out (o.until, set from HQ) than the normal booking window.
-  const own = skipToken && sched[skipToken], lastDay = own && own.until ? Math.max(cfg.maxDays || 14, dayDiff(own.until, ctYmd(new Date()))) : (cfg.maxDays || 14);
+  const own = skipToken && sched[skipToken], minD = own ? schedMinDate(own) : '';
+  let lastDay = own && own.until ? Math.max(cfg.maxDays || 14, dayDiff(own.until, ctYmd(new Date()))) : (cfg.maxDays || 14);
+  if (minD) lastDay = Math.max(lastDay, dayDiff(minD, ctYmd(new Date())) + (cfg.maxDays || 14));   // est.-arrival couch: open its window from the day after it lands
   for (let i = 0; i <= lastDay; i++) {
-    const ymd = ctYmd(new Date(now + i * 864e5)); if (blocked.has(ymd)) continue;
+    const ymd = ctYmd(new Date(now + i * 864e5)); if (blocked.has(ymd) || (minD && ymd < minD)) continue;
     // A day that's normally off can still open for ONE customer when HQ allows windows on it (o.allow).
     const ownAllow = own ? (own.allow || []).filter(a => a.startsWith(ymd + '|')).map(a => a.split('|')[1]) : [];
     const dow = new Date(ymd + 'T12:00:00Z').getUTCDay(), d0 = (((cfg[kind] || {}).extra || {})[ymd]) || conf[dow],   // extra: one-off open days, e.g. { '2026-12-23': { on: true, win: [...], cap: 1 } }
