@@ -985,7 +985,7 @@ function buckets(R){
 }
 
 // ---------- upsells ----------
-const UPSELLS = [{ id: 'scotchgard', label: 'Scotchgard', price: 49 }, { id: 'wrap', label: 'Plastic Wrap', price: 99 }, { id: 'removal', label: 'Couch Removal', price: 125 }];
+const UPSELLS = [{ id: 'scotchgard', label: 'Scotchgard', price: 49 }, { id: 'wrap', label: 'Plastic Wrap', price: 99 }, { id: 'removal', label: 'Couch Removal', price: 175 }];
 function soldSum(){
   const f = $('m-sold').querySelector('form'), el = f.elements;
   const up = UPSELLS.filter(u => (f.querySelector('[data-up="' + u.id + '"]') || {}).checked).reduce((a, u) => a + u.price, 0) + (Number(el.upOther.value) || 0);

@@ -4046,7 +4046,7 @@ function holdInfo(o) {
 const holdDaysFor = (o, date) => { const h = holdInfo(o); return h.applies ? Math.max(0, dayDiff(date, h.freeUntil)) : 0; };
 const SCHED_ADDONS = [
   { id: 'scotchgard', label: 'Scotchgard', price: 49, pitch: 'Stain and spill protection, applied before it leaves', match: /scotch/i },
-  { id: 'removal', label: 'Couch Removal', price: 125, pitch: 'We haul your old couch away on delivery day', match: /remov|haul/i, deliveryOnly: true },
+  { id: 'removal', label: 'Couch Removal', price: 175, pitch: 'We haul your old couch away on delivery day', match: /remov|haul/i, deliveryOnly: true },
 ];
 const SLOT_DEFAULT = {
   delivery: { days: { 2: { on: true, win: ['16-18', '18-20', '20-22'], cap: 1 }, 5: { on: true, win: ['16-18', '18-20', '20-22'], cap: 1 }, 6: { on: true, win: ['10-12', '12-14', '14-16', '16-18'], cap: 1 } } },
