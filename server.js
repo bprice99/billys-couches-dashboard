@@ -3360,7 +3360,7 @@ app.get('/public/inventory', async (req, res) => {
     const all = await getDrops(), list = all.filter(d => d.status === 'live'), nt = t => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();
     const avail = d => !d.showAvail || d.hideAvail ? 1 : 1 + all.filter(x => x.backup && x.status === 'hidden' && nt(x.title) === nt(d.title)).length;   // live one + hidden backups of the same couch
     // The sizing tool (?fit=1) also gets the brand-new sectionals so people can try them in their room.
-    let bnFit = []; if (req.query.fit) { try { const st = await bnGet(); bnFit = BN_PRODUCTS.filter(p => bnCount(st, p.id) < p.units).map(p => ({ id: 'bn-' + p.id, title: p.name.replace(' 5-Piece', '') + ' (Brand New, ' + p.color + ')', price: bnLive() ? p.price : p.launch, live: bnLive(), ottoman: p.ottoman || 0, retail: 0, pieces: p.pieces.map(x => /ottoman/i.test(x.name) ? { ...x, name: 'Ottoman (add-on)' } : x), shape: null, photos: ['/public/bn/' + (p.fitPhoto || p.photos[0])] })); } catch {} }
+    let bnFit = []; if (req.query.fit) { try { const st = await bnGet(), sup = await bnSupply(); bnFit = BN_PRODUCTS.filter(p => { const a = bnAvail(st, sup, p); return a.left || a.eta; }).map(p => ({ id: 'bn-' + p.id, title: p.name.replace(' 5-Piece', '') + ' (Brand New, ' + p.color + ')', price: bnLive() ? p.price : p.launch, live: bnLive(), ottoman: p.ottoman || 0, retail: 0, pieces: p.pieces.map(x => /ottoman/i.test(x.name) ? { ...x, name: 'Ottoman (add-on)' } : x), shape: null, photos: ['/public/bn/' + (p.fitPhoto || p.photos[0])] })); } catch {} }
     res.set('Cache-Control', 'public, max-age=30').json({ ok: true, deliveryFee: deliveryFee(), updated: list.reduce((m, d) => Math.max(m, d.updatedAt || 0), 0) || null, couches: bnFit.concat(list.map(d => ({ id: d.id, title: d.title, ...bfPrice(d), retail: d.retail || 0, grade: d.grade || '',
       details: d.details || [], imperfections: d.imperfections || [], dimensions: d.dimensions || '', pieces: piecesOf(d), shape: null, stored: !!d.stored, avail: avail(d), photos: (d.photos || []).map(dropPhotoUrl) }))) });
   } catch (e) { res.status(500).json({ error: 'unavailable' }); }
@@ -3373,8 +3373,8 @@ app.get('/public/orderable', async (req, res) => {
   try {
     const list = (await getDrops()).filter(d => d.status === 'live' || d.status === 'emailed');
     // Brand-new sectionals (once they've landed) + their matching ottomans, so the in-store scan page can send people here to buy.
-    let bn = []; if (bnLive()) { const st = await bnGet(); BN_PRODUCTS.filter(p => bnCount(st, p.id) < p.units).forEach(p => { const photo = 'https://hq.billyscouches.com' + bnPhoto(p.photos[0]);
-      bn.push({ id: 'bn-' + p.id, title: bnTitle(p), price: p.price, retail: 0, photo }); if (p.ottoman) bn.push({ id: 'bn-' + p.id + '-ott', title: bnOttTitle(p), price: p.ottoman, retail: 0, photo: BN_OTT[p.id] ? 'https://hq.billyscouches.com/public/bn/' + p.id + '-ott' : photo });
+    let bn = []; if (bnLive()) { const st = await bnGet(), sup = await bnSupply(); BN_PRODUCTS.forEach(p => { const a = bnAvail(st, sup, p); if (!a.left && !a.eta) return; const photo = 'https://hq.billyscouches.com' + bnPhoto(p.photos[0]), eta = a.eta;
+      bn.push({ id: 'bn-' + p.id, title: bnTitle(p) + (eta ? ETA_SUFFIX + eta : ''), price: p.price, retail: 0, photo, eta }); if (p.ottoman) bn.push({ id: 'bn-' + p.id + '-ott', title: bnOttTitle(p), price: p.ottoman, retail: 0, photo: BN_OTT[p.id] ? 'https://hq.billyscouches.com/public/bn/' + p.id + '-ott' : photo, eta });
       if (p.arm) [1, 2].forEach(n => bn.push({ id: 'bn-' + p.id + '-arm' + (n === 2 ? '2' : ''), title: bnArmTitle(p, n), price: p.arm * n, retail: 0, photo })); }); }
     res.set('Cache-Control', 'public, max-age=30').json({ ok: true, couches: bn.concat(list.map(d => ({ id: d.id, title: d.title, ...(req.query.sale === '1' ? bfPrice(d) : { price: d.price }), retail: d.retail || 0, photo: (d.photos || [])[0] ? dropPhotoUrl(d.photos[0]) : '' }))) });
   } catch (e) { res.status(500).json({ error: 'unavailable' }); }
@@ -3720,7 +3720,7 @@ async function finalizeOrder(o, via) {
   const list = await getDrops(), now = Date.now(), unlinked = [], clash = [];
   const sold = [], bnSold = [];
   (o.items || []).forEach(it => {
-    const bnP = BN_PRODUCTS.find(p => normT(bnTitle(p)) === normT(it.title));
+    const bnP = BN_PRODUCTS.find(p => normT(bnTitle(p)) === normT(stripEta(it.title)));
     if (bnP) { bnSold.push({ p: bnP, it }); return; }                                   // brand-new sectional: counts against its stock
     if (BN_PRODUCTS.some(p => normT(bnOttTitle(p)) === normT(it.title))) return;        // its ottoman add-on: nothing to link
     if (isBnArm(it.title)) return;                                                       // extra armless piece: special order, nothing in stock to link
@@ -4387,6 +4387,16 @@ const bnLive = () => Date.now() >= BN_LAUNCH;
 // Set a model to 0 here when its replacement truck lands and you're ready to sell the floor model.
 const BN_FLOOR = { harmont: 1, ryker: 1 };
 const bnCount = (st, id) => (st.res || []).filter(r => r.item === id && (r.status === 'paid' || r.status === 'landed' || r.status === 'done')).length + (BN_FLOOR[id] || 0);
+// Sold out of boxed units but more on an open Behold reorder: keep selling it with an estimated arrival (the reorder's ship date).
+// Stock = sets on received orders; the reorder's sets become the cap. Marking the order received in Reorder turns this off by itself.
+const ETA_SUFFIX = ' · Est. arrival ', stripEta = t => String(t || '').replace(/\s*·\s*Est\. arrival.*$/i, '');
+async function bnSupply(){ try { const ords = await roOrders(), rec = {}, inc = {}, eta = {};
+  ords.forEach(o => (o.lines || []).forEach(l => { const n = +l.sets || 0; if (o.status === 'received') rec[l.model] = (rec[l.model] || 0) + n;
+    else if (o.status === 'open') { inc[l.model] = (inc[l.model] || 0) + n; const d = o.ships || o.eta; if (d && (!eta[l.model] || d < eta[l.model])) eta[l.model] = d; } }));
+  return { rec, inc, eta }; } catch (e) { return { rec: {}, inc: {}, eta: {} }; } }
+const etaLabel = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+function bnAvail(st, sup, p){ const units = Math.max(p.units, sup.rec[p.id] || 0), taken = bnCount(st, p.id); if (taken < units) return { left: units - taken, eta: '' };
+  const inc = sup.inc[p.id] || 0; if (inc && taken < units + inc && sup.eta[p.id]) return { left: 0, eta: etaLabel(sup.eta[p.id]) }; return { left: 0, eta: '' }; }
 // ===================================================================
 // COMING SOON: brand-new models Billy hasn't ordered yet. They show on the website's Brand New tab with a
 // "Text me when it arrives" form, so the sign-up count per model shows which ones to order first.
@@ -4733,9 +4743,9 @@ app.get('/public/bn-cut/:f', (req, res) => { const f = String(req.params.f || ''
   res.set('Cache-Control', 'public, max-age=86400').set('Access-Control-Allow-Origin', '*').type('image/webp').sendFile(path.join(__dirname, 'bn', 'cut', f + '.webp')); });
 app.get('/public/brand-new', async (req, res) => {
   dropCors(res);
-  try { const st = await bnGet(), live = bnLive();
+  try { const st = await bnGet(), live = bnLive(), sup = await bnSupply();
     res.set('Cache-Control', 'no-store').json({ ok: true, now: Date.now(), launchAt: BN_LAUNCH, live, deposit: BN_DEPOSIT, deliveryFee: bnDeliveryFee(), fitUrl: FIT_BASE ? FIT_BASE + '/' : PUBLIC_BASE + '/fit',
-      products: BN_PRODUCTS.map(p => { const taken = bnCount(st, p.id); return { ...p, photos: p.photos.map(bnPhoto), cover: (p.cover || []).map(bnPhoto), cut: p.cut ? '/public/bn-cut/' + p.cut : '', crop: Object.fromEntries(Object.entries(p.crop || {}).map(([k, v]) => ['/public/bn/' + k, v])), reserved: taken, left: Math.max(0, p.units - taken), now: live ? p.price : p.launch }; }) });
+      products: BN_PRODUCTS.map(p => { const taken = bnCount(st, p.id); return { ...p, photos: p.photos.map(bnPhoto), cover: (p.cover || []).map(bnPhoto), cut: p.cut ? '/public/bn-cut/' + p.cut : '', crop: Object.fromEntries(Object.entries(p.crop || {}).map(([k, v]) => ['/public/bn/' + k, v])), reserved: taken, left: bnAvail(st, sup, p).left, eta: bnAvail(st, sup, p).eta, now: live ? p.price : p.launch }; }) });
   } catch (e) { res.status(500).json({ error: 'unavailable' }); }
 });
 const bnHits = new Map();
@@ -5904,7 +5914,7 @@ app.get('/public/showing', async (req, res) => {
     if (SHF_CACHE.body && Date.now() - SHF_CACHE.at < 15e3) return res.json(SHF_CACHE.body);
     const [s, drops, bnSt] = await Promise.all([shfState(), getDrops().catch(() => []), bnLive() ? bnGet().catch(() => ({ res: [] })) : null]), days = await shfDays(s);
     const thumb = u => u + (u.includes('?') ? '&' : '?') + 'w=300';
-    const bn = bnSt ? BN_PRODUCTS.filter(p => bnCount(bnSt, p.id) < p.units).map(p => ({ id: 'bn-' + p.id, title: p.name.replace(' 5-Piece Sectional', '') + ' (Brand New, ' + p.color + ')', price: p.price, photo: thumb(PUBLIC_BASE + bnPhoto(p.photos[0])) })) : [];
+    const bnSup = bnSt ? await bnSupply() : null, bn = bnSt ? BN_PRODUCTS.filter(p => { const a = bnAvail(bnSt, bnSup, p); return a.left || a.eta; }).map(p => ({ id: 'bn-' + p.id, title: p.name.replace(' 5-Piece Sectional', '') + ' (Brand New, ' + p.color + ')', price: p.price, photo: thumb(PUBLIC_BASE + bnPhoto(p.photos[0])) })) : [];
     const couches = bn.concat(drops.filter(d => (d.status === 'live' || d.status === 'emailed') && (d.photos || []).length).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 40)
       .map(d => ({ id: d.id, title: d.title, price: d.price, photo: thumb(dropPhotoUrl(d.photos[0])) })));
     const body = { ok: true, days: days.map(d => ({ date: d.date, label: d.label, closed: !!d.closed, slots: d.slots.map(x => ({ min: x.min, label: x.label })) })), couches, soon: SHF_SOON, sources: SHF_SRC };
