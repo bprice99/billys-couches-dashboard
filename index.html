@@ -1087,8 +1087,15 @@ function openGoals(){
 
 // ---------- couch photos ----------
 const photoKeyOf = x => x.kind === 'used' ? 'p:' + x.id : 'u:' + x.id + ':' + x.uid;
+// No tracker photo? Use the photo from the website drop linked to this unit.
+function dropPhotoFor(x){
+  if (!DR) { if (!photoCell._dr) { photoCell._dr = 1; fetch('/api/drops', { cache: 'no-store' }).then(r => r.json()).then(j => { if (j && j.drops) { DR = DR || j; if (tab === 'sales') renderSales(); } }).catch(() => {}); } return ''; }
+  const d = (DR.drops || []).find(d => d.unitRef && d.unitRef.id === x.id && (x.kind === 'used' ? d.unitRef.kind === 'purchase' : d.unitRef.uid === x.uid) && (d.photos || []).length);
+  return d ? d.photos[0] : '';
+}
 function photoCell(x){
-  const k = photoKeyOf(x), v = RAW.photos[k];
+  const k = photoKeyOf(x), v = RAW.photos[k], dp = v ? '' : dropPhotoFor(x);
+  if (dp) return `<img class="thumb" src="${esc(dLocalPhoto(dp))}" alt="" loading="lazy">`;
   return v ? `<img class="thumb" src="/api/photo/${encodeURIComponent(k)}?v=${v}" alt="" loading="lazy" data-pview="${esc(k)}" data-pname="${esc(x.name)}">`
     : `<button class="pbtn" data-padd="${esc(k)}" title="Add a photo">+ Photo</button>`;
 }
