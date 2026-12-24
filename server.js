@@ -4751,6 +4751,9 @@ const DROP_VIDEOS = {
   '4187b1629ac8': { f: 'keira-power', h: 'Watch the power recline', pts: ['Power recline', 'Power headrests', 'Buttons built into the side'] },
   'e4a29c9ffed0': { f: 'bryson-power', h: 'Watch the power recline', pts: ['Power recline', 'Power headrest'] },
   '85e25d9ef2f3': { f: 'rowan-power', h: 'Watch the power recline', pts: ['Power recline', 'Power headrest'] },
+  'b868e8c15cfe': { f: 'raylin-tour', h: 'Take a closer look', pts: ['Chaise and matching ottoman', 'Soft, plush back cushions'] },
+  'b4592ac96837': { f: 'cameron-sleeper', h: 'See the pull-out sleeper', pts: ['Pull-out sleeper', 'Storage under the chaise'] },
+  '40cb708ad3f0': { f: 'caley-tour', h: 'Take a closer look', pts: ['Reversible chaise', 'Matching ottoman'] },
 };
 app.get('/public/dvid/:f', (req, res) => { const f = String(req.params.f || ''); if (!/^[a-z-]+\.(mp4|jpg)$/.test(f) || !fs.existsSync(path.join(__dirname, 'vid', f))) return res.sendStatus(404);
   res.set('Cache-Control', 'public, max-age=86400').set('Access-Control-Allow-Origin', '*').sendFile(path.join(__dirname, 'vid', f)); });
