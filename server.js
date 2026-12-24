@@ -3331,7 +3331,8 @@ const NUM = '(\\d+(?:\\.\\d+)?)';
 function guessPiece(name, t, title) {
   const lab = re => { const m = t.match(new RegExp(re + '\\s*:\\s*' + NUM, 'i')); return m ? parseFloat(m[1]) : null; };
   let w = null, ret = null, dep = lab('\\bD(?:epth)?');
-  let pair = t.match(new RegExp(NUM + '\\s*(?:in\\.?)?\\s*[x×]\\s*' + NUM + '(?:\\s*(?:in\\.?)?\\s*[x×]\\s*' + NUM + ')?', 'i'));
+  const U = '\\s*(?:in\\.?|")?\\s*(?:[WLDH]\\b\\.?)?\\s*';   // "121.6 W x 87 D" or "65 in. x 88 in."
+  let pair = t.match(new RegExp(NUM + U + '[x×]\\s*' + NUM + '(?:' + U + '[x×]\\s*' + NUM + ')?', 'i'));
   const lw = t.match(new RegExp('\\b(?:L|W|Length|Width)\\s*:\\s*' + NUM, 'i')), sect = /sectional|chaise/i.test(title + ' ' + name);
   if (lw && pair && lw.index < pair.index && Number(lw[1]) !== Number(pair[1])) pair = null;
   if (pair) {
@@ -3342,6 +3343,7 @@ function guessPiece(name, t, title) {
   } else if (lw) w = parseFloat(lw[1]);
   const cd = lab('chaise (?:depth|length)'); let ch = null; if (cd && !ret) ret = cd; else if (cd && cd !== ret) ch = cd;
   if (!w) return null;
+  if (/ottoman/i.test(name)) { const n2 = pair ? [pair[1], pair[2]].filter(Boolean).map(Number) : []; return { name, w: n2[0] || w, d: n2[1] || dep || w, ret: null, ch: null, cw: null, side: '', qty: 1, guess: true }; }
   return { name, w, d: dep && dep < 70 ? dep : 38, ret: ret || null, ch: ch || null, cw: ch ? 34 : null, side: /reversible/i.test(title + ' ' + t) ? 'rev' : '', qty: /\beach\b/i.test(name) ? 2 : 1, guess: true };
 }
 function piecesOf(d) {
@@ -3350,9 +3352,18 @@ function piecesOf(d) {
   // "Sofa: L: 80 | D: 40 Loveseat: L: 58 ..." -> one piece per label
   const parts = t.split(/(?:^|\s)((?!(?:Length|Width|Height|Depth|Chaise|Seat|Arm)\b)(?:[A-Z][a-z]+)(?:\s\(each\))?|Each \w+):\s*(?=(?:L|W|Length|Width)\s*:|\d)/).filter(x => x != null);
   const out = [];
+  // A chair / recliner: one piece, width first (Costco lists W x D), never a long sofa.
+  if (/\b(chairs?|recliners?|rocker|glider)\b/i.test(title) && !/sofa|sectional|loveseat|sleeper/i.test(title)) {
+    const m = t.match(new RegExp(NUM + '\\s*(?:in\\.?|")?\\s*(?:W\\b)?\\s*[x×]\\s*' + NUM, 'i')), lw = t.match(new RegExp('\\b(?:L|W|Length|Width)\\s*:\\s*' + NUM, 'i'));
+    const w = m ? parseFloat(m[1]) : lw ? parseFloat(lw[1]) : null, dd = m ? parseFloat(m[2]) : null;
+    if (w) return [{ name: 'Chair', w, d: dd && dd < 60 ? dd : 38, ret: null, ch: null, cw: null, side: '', qty: /2-pack|pair|set of 2/i.test(title) ? 2 : 1, guess: true }];
+  }
+  // The main piece is often written before the first label ("121 W x 87 D. Ottoman: 41 x 38") - don't drop it.
+  if (parts.length > 2 && (/\d\s*(?:in\.?|")?\s*(?:[A-Z]\s*)?[x×]/i.test(parts[0]) || /\b(?:L|W|Length|Width)\s*:\s*\d/i.test(parts[0]))) { const p = guessPiece(/sectional/i.test(title) ? 'Sectional' : /sofa/i.test(title) ? 'Sofa' : 'Couch', parts[0], title); if (p) out.push(p); }
   if (parts.length > 2) for (let i = 1; i < parts.length; i += 2) { const p = guessPiece(parts[i].replace(/\s*\(each\)/i, ' (each)'), parts[i + 1] || '', title); if (p) out.push(p); }
   if (!out.length) { const p = guessPiece(/sectional/i.test(title) ? 'Sectional' : /sofa/i.test(title) ? 'Sofa' : 'Couch', t, title); if (p) out.push(p); }
-  return out.map(p => ({ ...p, name: p.name.replace(/\s*\(each\)|^Each\s+/i, '').replace(/s$/, '').replace(/^./, c => c.toUpperCase()) }));
+  // Reclining sectionals go together either way (long side left or right).
+  return out.map(p => ({ ...p, side: p.ret && !p.side && /reclin/i.test(title) ? 'rev' : p.side, name: p.name.replace(/\s*\(each\)|^Each\s+/i, '').replace(/s$/, '').replace(/^./, c => c.toUpperCase()) }));
 }
 app.get('/public/inventory', async (req, res) => {
   dropCors(res);
