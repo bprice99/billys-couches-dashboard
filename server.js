@@ -3362,7 +3362,7 @@ app.get('/public/inventory', async (req, res) => {
     // The sizing tool (?fit=1) also gets the brand-new sectionals so people can try them in their room.
     let bnFit = []; if (req.query.fit) { try { const st = await bnGet(), sup = await bnSupply(); bnFit = BN_PRODUCTS.filter(p => { const a = bnAvail(st, sup, p); return a.left || a.eta; }).map(p => ({ id: 'bn-' + p.id, title: p.name.replace(' 5-Piece', '') + ' (Brand New, ' + p.color + ')', price: bnLive() ? p.price : p.launch, live: bnLive(), ottoman: p.ottoman || 0, retail: 0, pieces: p.pieces.map(x => /ottoman/i.test(x.name) ? { ...x, name: 'Ottoman (add-on)' } : x), shape: null, photos: ['/public/bn/' + (p.fitPhoto || p.photos[0])] })); } catch {} }
     res.set('Cache-Control', 'public, max-age=30').json({ ok: true, deliveryFee: deliveryFee(), updated: list.reduce((m, d) => Math.max(m, d.updatedAt || 0), 0) || null, couches: bnFit.concat(list.map(d => ({ id: d.id, title: d.title, ...bfPrice(d), retail: d.retail || 0, grade: d.grade || '',
-      details: d.details || [], imperfections: d.imperfections || [], dimensions: d.dimensions || '', pieces: piecesOf(d), shape: null, stored: !!d.stored, avail: avail(d), photos: (d.photos || []).map(dropPhotoUrl) }))) });
+      details: d.details || [], imperfections: d.imperfections || [], dimensions: d.dimensions || '', pieces: piecesOf(d), shape: null, stored: !!d.stored, avail: avail(d), photos: (d.photos || []).map(dropPhotoUrl), video: DROP_VIDEOS[d.id] ? { src: PUBLIC_BASE + '/public/dvid/' + DROP_VIDEOS[d.id].f + '.mp4', poster: PUBLIC_BASE + '/public/dvid/' + DROP_VIDEOS[d.id].f + '.jpg', h: DROP_VIDEOS[d.id].h, pts: DROP_VIDEOS[d.id].pts } : null }))) });
   } catch (e) { res.status(500).json({ error: 'unavailable' }); }
 });
 // Public order app (order.billyscouches.com) reads this: everything a customer can buy right now,
@@ -4744,6 +4744,16 @@ app.get('/public/relay', (req, res) => res.type('html').send(`<!doctype html><me
 app.get('/brand-new', (req, res) => res.sendFile(path.join(__dirname, 'brandnew.html')));
 // Brand-new ad landing page (Hazel + Ozark) with the showing form built in (?src=new). Point the brand-new Meta ads here.
 app.get('/new-sectionals', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'newcouches.html')));
+// Feature videos on the Like New couch pop-ups (website). Key = drop id, file = vid/<f>.mp4 (+ .jpg poster).
+const DROP_VIDEOS = {
+  '1c4cc15fae33': { f: 'aria-storage', h: 'See the storage chaise', pts: ['Storage under the chaise', 'Fabric and cushions up close'] },
+  '7cbb188815d3': { f: 'palisade-power', h: 'Watch the power recline', pts: ['Power recline', 'Power lift headrests', 'Console with cup holders'] },
+  '4187b1629ac8': { f: 'keira-power', h: 'Watch the power recline', pts: ['Power recline', 'Power headrests', 'Buttons built into the side'] },
+  'e4a29c9ffed0': { f: 'bryson-power', h: 'Watch the power recline', pts: ['Power recline', 'Power headrest'] },
+  '85e25d9ef2f3': { f: 'rowan-power', h: 'Watch the power recline', pts: ['Power recline', 'Power headrest'] },
+};
+app.get('/public/dvid/:f', (req, res) => { const f = String(req.params.f || ''); if (!/^[a-z-]+\.(mp4|jpg)$/.test(f) || !fs.existsSync(path.join(__dirname, 'vid', f))) return res.sendStatus(404);
+  res.set('Cache-Control', 'public, max-age=86400').set('Access-Control-Allow-Origin', '*').sendFile(path.join(__dirname, 'vid', f)); });
 app.get('/public/bn-vid/:f', (req, res) => { const f = String(req.params.f || ''); if (!/^[a-z-]+\.(mp4|jpg)$/.test(f) || !fs.existsSync(path.join(__dirname, 'bn', 'vid', f))) return res.sendStatus(404);
   res.set('Cache-Control', 'public, max-age=86400').set('Access-Control-Allow-Origin', '*').sendFile(path.join(__dirname, 'bn', 'vid', f)); });
 app.get('/public/bn/:f', async (req, res) => { const f = req.params.f; if (!BN_PRODUCTS.some(p => p.photos.includes(f) || p.fitPhoto === f)) return res.sendStatus(404);
