@@ -609,7 +609,8 @@ body.arr .wrap>.k,body.arr h1,body.arr .logo,body.arr .g>div:first-child,body.ar
     var m = s && s.meas && (s.meas.roomW || s.meas.couch) ? s.meas : local0;
     if (m) { setRoom(m.roomW, m.roomD); S.didLayout = !!m.roomW; S.saved = m;
       S.items = (m.extras || []).map(function(x){ return x.k === 'tv' ? { kind: 'tv', k: 'tv', name: 'TV', w: 60, d: 4, x: x.x, y: x.y, r: x.r } : { kind: 'door', k: 'door', name: 'Door', w: 36, d: 36, x: x.x, y: x.y, r: x.r }; }); }
-    pick((m && m.couch) || new URLSearchParams(location.search).get('couch'), true);
+    var qc = new URLSearchParams(location.search).get('couch');   // the couch they tapped "Will it fit?" on wins over the last one they tried
+    pick((qc && S.couches.some(function(c){ return c.id === qc; }) && qc) || (m && m.couch) || qc, !(qc && m && m.couch && qc !== m.couch));
   }).catch(function(){ $('strip').innerHTML = '<div class="empty">Couldn\'t load couches. Refresh to try again.</div>'; });
 })();
 </script>
