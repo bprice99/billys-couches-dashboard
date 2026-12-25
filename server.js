@@ -5975,6 +5975,7 @@ async function phoneProblem(phone) {
   } catch (e) { console.log('phone lookup skipped', e.message); }
   return msg;
 }
+const shfBooked = new Map(), SHF_SPAM_KEY = 'bcd:showSpam';   // ip -> booking times; blocked attempts for HQ
 app.post('/public/showing', async (req, res) => {
   try {
     const ip = clientIp(req), n = (shfHits.get(ip) || 0) + 1; shfHits.set(ip, n); setTimeout(() => shfHits.delete(ip), 3600e3);
@@ -5987,6 +5988,13 @@ app.post('/public/showing', async (req, res) => {
     if (!soon || !src) return res.status(400).json({ error: 'Answer both questions.' });
     const date = clean(b.date, 10), min = Number(b.min);
     const s = await shfState(), day = (await shfDays(s, date))[0], slot = day && day.slots.find(x => x.min === min);
+    // Spam guard (Dec 25: one person booked 13 fake showings in 20 min with strangers' numbers).
+    // Max 2 bookings per device a day, none within 10 min of the last, and one upcoming showing per phone.
+    { const now = Date.now(), mine = (shfBooked.get(ip) || []).filter(t => now - t < 864e5), live = ((await google(false).catch(() => ({}))).showings || []).filter(r => r[0] && !/cancel/i.test(r[1] || '')).map(r => Date.parse(r[0])),
+        dupe = Object.values(s.book || {}).find(x => x.phone === phone && x.start > now && (now - (x.created || 0) < 15 * 60e3 || live.some(t => Math.abs(t - x.start) < 60e3)));   // still on the calendar (deleted or canceled there = free to rebook)
+      const why = dupe ? 'phone already booked' : mine.length >= 2 ? '2+ bookings today from this device' : mine.length && now - mine[mine.length - 1] < 600e3 ? 'second booking within 10 min' : '';
+      if (why) { try { const f = (await kget(SHF_SPAM_KEY, [])) || []; f.unshift({ at: now, ip, name: `${first} ${last}`, phone, date, min, why }); await kset(SHF_SPAM_KEY, f.slice(0, 200)); } catch (e) {}
+        return res.status(409).json({ error: 'Looks like you already have a showing booked. Text Billy at (314) 899-7503 to add another.' }); } }
     if (day && day.closed) return res.status(409).json({ error: "We're closed that day. Please pick another day." });
     if (!slot) return res.status(409).json({ error: 'That time was just taken. Please pick another.' });
     const start = ctAt(date, min), end = new Date(start.getTime() + s.cfg.slot * 60e3), name = `${first} ${last}`;
@@ -6006,6 +6014,7 @@ app.post('/public/showing', async (req, res) => {
     const j = await sheetsBook({ title: `Showing for ${name}${isBn ? ' (Brand New)' : ''}`, start: start.toISOString(), end: end.toISOString(), location: '126 E Orleans St, Pacific, MO 63069', desc });
     const id = crypto.randomBytes(6).toString('hex');
     s.book[id] = { id, name, phone, soon, source: src, couch: couch ? couch.title : '', start: start.getTime(), eventId: j.eventId || '', created: Date.now(), utm };
+    shfBooked.set(ip, [...(shfBooked.get(ip) || []).filter(t => Date.now() - t < 864e5), Date.now()]);
     Object.keys(s.book).forEach(k => { if (s.book[k].start < Date.now() - 45 * 864e5) delete s.book[k]; });
     await kset(SHF_KEY, s); refreshGoogle().catch(() => {});
     const when = `${shfDay(date)} at ${slot.label}`;
