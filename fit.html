@@ -28,6 +28,7 @@ h1{font-size:clamp(26px,5vw,38px);margin:4px 0 14px;line-height:1.08}
 .c{flex:none;width:128px;background:#fff;border:2px solid var(--line);border-radius:12px;padding:6px;font-size:11.5px;cursor:pointer;scroll-snap-align:start;text-align:left;font-family:inherit;color:inherit}
 .c.on{border-color:var(--red);box-shadow:0 0 0 3px #f4d6cf}
 .c img{width:100%;height:74px;object-fit:cover;border-radius:8px;display:block;margin-bottom:5px;background:#eee}
+.c{position:relative}.c .wh{position:absolute;left:11px;top:59px;background:#e8b94a;color:#1b1410;font-weight:800;font-size:9.5px;border-radius:5px;padding:2px 5px;font-style:normal}
 .c b{display:block;font-size:12px;line-height:1.25;max-height:30px;overflow:hidden}.c span{color:var(--mut)}
 .status{border-radius:12px;padding:10px 13px;font-size:14px;font-weight:700;margin-bottom:10px;background:#eef6f0;color:var(--g)}
 .status.bad{background:#fdeeea;color:var(--red)}.status.idle{background:#f3eee9;color:var(--mut);font-weight:600}
@@ -481,7 +482,7 @@ body.arr .wrap>.k,body.arr h1,body.arr .logo,body.arr .g>div:first-child,body.ar
   function photo(c){ var p = (c.photos || [])[0] || ''; return p.indexOf('squarespace-cdn') > -1 ? p.split('?')[0] + '?format=300w' : p; }
   function strip(){
     $('strip').innerHTML = S.couches.map(function(c){ var p = c.pieces, np = p.reduce(function(a, x){ return a + (x.qty || 1); }, 0), sz = np === 1 ? Math.round(p[0].w) + '"' + (p[0].ret ? ' × ' + Math.round(p[0].ret) + '"' : ' wide') : np + ' pieces' + (c.shape ? ' · modular' : '');
-      return '<button class="c' + (S.couch === c ? ' on' : '') + '" data-id="' + esc(c.id) + '"><img loading="lazy" src="' + esc(photo(c)) + '" alt=""><b>' + esc(c.title) + '</b><span>' + sz + ' · ' + money(c.price) + '</span>' + (/^bn-/.test(c.id) ? '<i class="soon">' + (c.live ? 'Just landed · brand new' : 'Coming Dec 4') + '</i>' : '') + '</button>'; }).join('') || '<div class="empty">No couches listed right now. Check back soon!</div>';
+      return '<button class="c' + (S.couch === c ? ' on' : '') + '" data-id="' + esc(c.id) + '"><img loading="lazy" src="' + esc(photo(c)) + '" alt="">' + (c.stored ? '<i class="wh">In warehouse</i>' : '') + '<b>' + esc(c.title) + '</b><span>' + sz + ' · ' + money(c.price) + '</span>' + (/^bn-/.test(c.id) ? '<i class="soon">' + (c.live ? 'Just landed · brand new' : 'Coming Dec 4') + '</i>' : '') + '</button>'; }).join('') || '<div class="empty">No couches listed right now. Check back soon!</div>';
   }
   function sigOf(c){ return 'v3|' + (c.pieces || []).map(function(p){ return [p.name, p.w, p.d, p.ret || 0, p.ch || 0, p.side || '', p.qty || 1].join(','); }).join(';') + '|' + JSON.stringify(c.shape || ''); }
   function pick(id, keepLayout){
@@ -605,6 +606,7 @@ body.arr .wrap>.k,body.arr h1,body.arr .logo,body.arr .g>div:first-child,body.ar
   var sess = sid ? fetch('/public/fit-sess/' + sid + '?open=1').then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; }) : Promise.resolve(null);
   Promise.all([fetch('/public/inventory?fit=1').then(function(r){ return r.json(); }), sess]).then(function(a){
     S.couches = (a[0].couches || []).filter(function(c){ return c.pieces && c.pieces.length; });
+    S.couches = S.couches.filter(function(c){ return !c.stored; }).concat(S.couches.filter(function(c){ return c.stored; }));   // back-warehouse couches go last
     var s = a[1]; if (s && s.first) $('hi').textContent = 'Hi ' + s.first + '! Draw your room, try any couch.';
     var m = s && s.meas && (s.meas.roomW || s.meas.couch) ? s.meas : local0;
     if (m) { setRoom(m.roomW, m.roomD); S.didLayout = !!m.roomW; S.saved = m;
