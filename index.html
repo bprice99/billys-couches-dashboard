@@ -467,7 +467,7 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
 
     <!-- B-STOCK -->
     <section id="tab-bstock" hidden><div id="bsBody"></div></section>
-    <section id="tab-customers" hidden><div id="cuBody"></div></section>
+    <section id="tab-customers" hidden><div id="cuDibs"></div><div id="cuBody"></div></section>
 
     <!-- PAYROLL -->
     <section id="tab-hiring" hidden><div id="hireLinks"></div><div class="card" style="margin:14px 0"><h2>New-hire progress <small>matched by name</small></h2><div style="overflow-x:auto"><table id="hireProg"></table></div></div>
@@ -1393,7 +1393,18 @@ document.addEventListener('click', async e => { const b = e.target.closest('[dat
 const REVIEW_TXT = "I'm glad to hear.\n\nWould you be willing to leave us a good review on Google?\n\nHere's the link if so:\nhttps://g.page/r/CRwgUuAUQ8ouEAI/review\n\nReview prompt:\n- Mention what type of couch you bought\n- Mention your town or where we delivered to\n- Attaching a photo of the couch helps a lot as well!";
 // ---------- Customers: everyone who bought (Sales Log) or got a scheduling link, searchable, with one-tap Text / Resend link / Copy # / Review ----------
 let CU_SCHED = null, CU_F = 'recent', CU_Q = '', CU_OPEN = '';
+// "Get first dibs" requests from couches still in the back warehouse (website pop-up).
+let CU_DIBS = null;
+async function renderCuDibs(force){
+  const el = $('cuDibs'); if (!el) return;
+  if (!CU_DIBS || force) { try { CU_DIBS = (await (await fetch('/api/warehouse-dibs', { cache: 'no-store' })).json()).list || []; } catch (e) { CU_DIBS = []; } }
+  if (!CU_DIBS.length) { el.innerHTML = ''; return; }
+  const live = new Set(((DR && DR.drops) || []).filter(d => d.status === 'live').map(d => d.id)), fp = p => String(p).replace(/(\d{3})(\d{3})(\d{4})/, '($1) $2-$3');
+  el.innerHTML = `<div class="card" style="margin-bottom:14px"><h3 style="margin:0 0 8px">First dibs on warehouse couches <span class="muted">(${CU_DIBS.length})</span></h3>`
+    + CU_DIBS.slice(0, 60).map(x => `<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #eee6dc;flex-wrap:wrap"><b style="min-width:120px">${fp(x.phone)}</b><span style="flex:1;min-width:160px">${esc(x.title || '')}${live.has(x.id) ? '' : ' <span class="muted">(off the site)</span>'}</span><span class="muted">${new Date(x.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}${x.texted ? ' · texted' : ' · text failed'}</span><a class="btn sm" href="sms:+1${x.phone}">Text</a></div>`).join('') + '</div>';
+}
 async function renderCustomers(force){
+  renderCuDibs(force);
   const el = $('cuBody'); if (!el) return;
   if (!CU_SCHED || force) { el.innerHTML = CU_SCHED ? el.innerHTML : '<p class="empty">Loading customers…</p>'; try { CU_SCHED = (await (await fetch('/api/sched', { cache: 'no-store' })).json()).list || []; } catch (e) { CU_SCHED = []; } }
   if (!SG && !renderCustomers._sg) { renderCustomers._sg = 1; loadSigned().then(() => { if (tab === 'customers') renderCustomers(); }); }

@@ -3520,6 +3520,8 @@ async function syncWarmLeads() {
       if (inWin && (!want.has(x.phone) || want.get(x.phone).at < x.at)) want.set(x.phone, x);
     }
     // Will It Fit leads (who didn't opt out of texts and haven't bought) stay on the list too.
+    // Warehouse "first dibs" requests stay on the list 30 days.
+    try { ((await kget(WD_KEY, [])) || []).forEach(l => { const phone = tmPhone(l.phone); if (!phone || buyers.has(phone) || want.has(phone) || now - (l.at || 0) > 30 * 864e5) return; want.set(phone, { at: l.at, status: 'dibs', phone, name: '' }); }); } catch {}
     try { ((await kget('bcd:fitLeads', [])) || []).forEach(l => { const phone = tmPhone(l.phone); if (!phone || l.smsOk === false || l.bought || buyers.has(phone) || want.has(phone)) return; want.set(phone, { at: Date.parse(l.at) || now, status: 'fit', phone, name: String(l.name || '') }); }); } catch {}
     // First Dibs signups who added a phone: on the list for 30 days after they sign up (unless they bought).
     try { const cut = now - 30 * 864e5; ((await kget(FD_PHONES, [])) || []).forEach(l => { if (!l.phone || l.at < cut || buyers.has(l.phone) || want.has(l.phone)) return; want.set(l.phone, { at: l.at, status: 'firstdibs', phone: l.phone, name: String(l.name || '') }); }); } catch {}
@@ -4474,6 +4476,29 @@ app.get('/public/coming-soon', async (req, res) => {
     res.set('Cache-Control', 'no-store').json({ ok: true, deposit: CS_DEPOSIT, products: CS_PRODUCTS.filter(p => p.photos.length).map(p => ({ ...p, swatch: p.colors.map(c => CS_SWATCH[c] || '#999'), photos: p.photos.map(f => PUBLIC_BASE + '/public/cs/' + f), count: n[p.id] || 0, reserved: rv[p.id] || 0 })) });
   } catch (e) { res.status(500).json({ error: 'unavailable' }); }
 });
+// "Get first dibs" on website couches still in the back warehouse (stored). Saved for HQ (Customers tab), texted the First Dibs link, on Warm Leads 30 days.
+const WD_KEY = 'bcd:warehouseDibs', wdHits = new Map();
+app.options('/public/warehouse-dibs', (req, res) => { res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Access-Control-Allow-Headers', 'Content-Type'); res.sendStatus(204); });
+app.post('/public/warehouse-dibs', express.text({ type: '*/*', limit: '4kb' }), async (req, res) => {
+  dropCors(res);
+  try {
+    let b = req.body || {}; if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
+    const ip = clientIp(req), now = Date.now(), h = (wdHits.get(ip) || []).filter(t => now - t < 3600e3);
+    if (h.length >= 6) return res.status(429).json({ error: 'Too many tries. Text Billy at (314) 899-7503.' }); h.push(now); wdHits.set(ip, h);
+    const phone = String(b.phone || '').replace(/\D/g, '').replace(/^1(\d{10})$/, '$1');
+    if (phone.length !== 10) return res.status(400).json({ error: 'Enter a 10-digit cell number.' });
+    const d = (await getDrops()).find(x => x.id === String(b.id || '')); if (!d) return res.status(400).json({ error: 'That couch is gone. Text Billy at (314) 899-7503.' });
+    const list = (await kget(WD_KEY, [])) || [], short = String(d.title || '').replace(/^(Thomasville|Henredon|Barcalounger|Coddle)\s+/i, '').split(/\s+/)[0];
+    if (!list.some(x => x.id === d.id && x.phone === phone)) {
+      const msg = `Hey, it's Billy from Billy's Couches. Thanks for your interest in the ${short}! It's still being processed in our warehouse. Sign up for First Dibs and we'll email you the second it's available: billyscouches.com/firstdibs`;
+      const ok = await sendText(phone, msg).catch(() => false);
+      list.push({ id: d.id, title: d.title, phone, at: now, texted: !!ok }); await kset(WD_KEY, list.slice(-3000));
+      textAlert(`First dibs (warehouse): ${fmtPhone(phone)} wants the ${short}. Saved in HQ > Customers.`).catch(() => {});
+    }
+    res.json({ ok: true });
+  } catch (e) { console.log('[warehouse dibs]', e.message); res.status(500).json({ error: 'Something went wrong. Text Billy at (314) 899-7503.' }); }
+});
+app.get('/api/warehouse-dibs', async (req, res) => { try { res.json({ ok: true, list: ((await kget(WD_KEY, [])) || []).slice(-500).reverse() }); } catch (e) { res.status(500).json({ error: e.message }); } });
 app.options('/public/coming-soon/dibs', (req, res) => { res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Access-Control-Allow-Headers', 'Content-Type'); res.sendStatus(204); });
 const csHits = new Map();
 app.post('/public/coming-soon/dibs', express.text({ type: '*/*', limit: '4kb' }), async (req, res) => {
