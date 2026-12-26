@@ -357,12 +357,14 @@ window.bcLiveMore = liveMore;
       + '#bcwf b{display:block;font-size:16px;line-height:1.2;color:#fff}#bcwf small{display:block;color:#cdbfb2;font-size:12.5px;line-height:1.3;margin-top:3px}'
       + '#bcwf a.go{background:#c0392b;color:#fff!important;border-radius:10px;padding:10px 12px;font-weight:800;font-size:13.5px;white-space:nowrap;text-decoration:none!important}'
       + '#bcwf .x{position:absolute;right:6px;top:4px;border:0;background:none;color:#cdbfb2;font-size:20px;line-height:1;cursor:pointer;padding:4px 6px}'
+      + 'html.bcwf-on #bc-sold{display:none!important}'   // the sold pop-up never sits on top of (or under) this card
+      + '@media (max-width:767px){html.bci-lock #bcwf{bottom:calc(92px + env(safe-area-inset-bottom))}}'   // clear the Buy Now bar in an open couch
       + '@media (min-width:768px){#bcwf{left:auto;right:20px;bottom:20px;margin:0}}';
     document.head.appendChild(st);
     var b = document.createElement('div'); b.id = 'bcwf'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', 'Will it fit');
     b.innerHTML = '<button class="x" aria-label="Close">&times;</button><div class="ic">📐</div><div style="flex:1;min-width:0"><b>Will ' + (nm ? 'the ' + nm : 'it') + ' fit?</b><small>Type your room size and see it to scale in 30 seconds.</small></div><a class="go" href="' + href + '">Check my space</a>';
-    document.body.appendChild(b); requestAnimationFrame(function(){ requestAnimationFrame(function(){ b.classList.add('on'); }); });
-    b.querySelector('.x').addEventListener('click', function(){ try { localStorage.setItem('bcWfSkip', Date.now()); } catch (e) {} b.classList.remove('on'); setTimeout(function(){ b.remove(); }, 400); });
+    document.documentElement.classList.add('bcwf-on'); document.body.appendChild(b); requestAnimationFrame(function(){ requestAnimationFrame(function(){ b.classList.add('on'); }); });
+    b.querySelector('.x').addEventListener('click', function(){ try { localStorage.setItem('bcWfSkip', Date.now()); } catch (e) {} b.classList.remove('on'); setTimeout(function(){ b.remove(); document.documentElement.classList.remove('bcwf-on'); }, 400); });
     b.querySelector('.go').addEventListener('click', function(){ try { localStorage.setItem('bcWfDone', 1); if (window.fbq) fbq('trackCustom', 'WillItFitCard', { couch: nm }); } catch (e) {} });
   }
 })();
