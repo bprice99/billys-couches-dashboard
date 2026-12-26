@@ -2304,12 +2304,12 @@ function wkLive(){
   const wd = g('weekday'), h = Number(g('hour')) % 24, wknd = wd === 'Sat' || wd === 'Sun';
   return { open: wknd && h >= 11 && h < 15, wd, h, wknd };
 }
-function wkRange(sat){ const a = toDate(sat), b = toDate(wkAdd(sat, 1)), m = d => d.toLocaleDateString('en-US', { month: 'short' });
+function wkLabel(sat){ const a = toDate(sat), b = toDate(wkAdd(sat, 1)), m = d => d.toLocaleDateString('en-US', { month: 'short' });
   return m(a) === m(b) ? `${m(a)} ${a.getDate()}–${b.getDate()}` : `${m(a)} ${a.getDate()}–${m(b)} ${b.getDate()}`; }
 function renderWalkins(){
   const el = $('wkWrap'); if (!el) return;
   const M = RAW.walkins || {}, LG = RAW.walkinLog || {}, BH = RAW.walkinByHost || {}, TK = RAW.walkinSales || {}, today = todayStr();
-  const W = d => M[d] != null ? Number(M[d]) : LG[d] ? LG[d].walk : null;
+  const W = d => { if (M[d] != null && M[d] !== '') return Number(M[d]); const h = Object.values(BH[d] || {}).reduce((a, v) => a + (v.walk || 0), 0); return h || (LG[d] ? LG[d].walk : null); };
   const thisSat = wkSat(today), firstSat = wkSat(WK_START), L = wkLive();
   if (!WK_OPEN) WK_OPEN = thisSat;
   const dayInfo = d => { const sl = RAW.sales.filter(x => ymd(x.date) === d), tk = TK[d] || [], picked = sl.filter(x => tk.includes(wkKey(x)));
@@ -2328,13 +2328,13 @@ function renderWalkins(){
     ? `<div class="wk-live"><div class="wk-lh"><span class="wk-dot"></span>Live &middot; open now until 3pm &middot; ${toDate(today).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</div>
        <div class="wk-big">${big(nz(t.walk) === '–' ? 0 : t.walk, 'Walked in today')}${big(t.bought, 'Bought')}${big(pc(t.bought, t.walk), 'Conversion')}${big(money(t.rev), 'Revenue')}</div></div>`
     : `<div class="wk-live"><div class="wk-lh"><span class="wk-dot r"></span>Closed &middot; next walk-ins ${next}</div>
-       <div class="wk-big">${big(last ? last.walk : 0, 'Walk-ins ' + (last ? wkRange(last.sat) : ''))}${big(last ? last.bought : 0, 'Bought')}${big(last ? pc(last.bought, last.walk) : '–', 'Conversion')}${big(money(last ? last.rev : 0), 'Revenue')}</div></div>`;
+       <div class="wk-big">${big(last ? last.walk : 0, 'Walk-ins ' + (last ? wkLabel(last.sat) : ''))}${big(last ? last.bought : 0, 'Bought')}${big(last ? pc(last.bought, last.walk) : '–', 'Conversion')}${big(money(last ? last.rev : 0), 'Revenue')}</div></div>`;
   const detail = x => { const dt = toDate(x.d), future = x.d > today;
     const rows = x.sl.length ? `<table class="wk-tk"><tr><th>Walk-in?</th><th>Customer</th><th>Source</th><th class="n">Total</th></tr>${x.sl.map(s => { const k = wkKey(s);
       return `<tr><td><input type="checkbox" data-wktick="${x.d}" data-wkkey="${esc(k)}" ${x.tk.includes(k) ? 'checked' : ''}></td><td>${esc(s.name)}</td><td><small>${esc(s.source || '')}</small></td><td class="n">${money(s.rev)}</td></tr>`; }).join('')}</table>` : `<div class="wk-mut">${future ? 'Not here yet.' : 'No sales in the Sales Log this day.'}</div>`;
     return `<div class="wk-day"><div class="wk-dh"><b>${dt.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</b><label>Walked in <input type="number" min="0" inputmode="numeric" data-walkin="${x.d}" value="${x.walk ?? ''}" placeholder="0"></label></div>${rows}</div>`; };
   const rowsHtml = wks.map(w => { const open = WK_OPEN === w.sat, cur = w.sat === thisSat;
-    let h = `<tr class="wk-w${open ? ' open' : ''}" data-wkopen="${w.sat}"><td><b>${open ? '&#9662;' : '&#9656;'} ${wkRange(w.sat)}</b>${cur && L.open ? ' <small class="wk-lv">&#9679; live</small>' : ''}<span class="wk-bar" style="width:${Math.round(w.walk / maxW * 70)}px"></span></td><td>${w.any ? w.walk : '–'}</td><td>${w.any ? w.bought : '–'}</td><td>${w.any ? pc(w.bought, w.walk) : '–'}</td><td>${w.any ? money(w.rev) : '–'}</td></tr>`;
+    let h = `<tr class="wk-w${open ? ' open' : ''}" data-wkopen="${w.sat}"><td><b>${open ? '&#9662;' : '&#9656;'} ${wkLabel(w.sat)}</b>${cur && L.open ? ' <small class="wk-lv">&#9679; live</small>' : ''}<span class="wk-bar" style="width:${Math.round(w.walk / maxW * 70)}px"></span></td><td>${w.any ? w.walk : '–'}</td><td>${w.any ? w.bought : '–'}</td><td>${w.any ? pc(w.bought, w.walk) : '–'}</td><td>${w.any ? money(w.rev) : '–'}</td></tr>`;
     if (open) { h += w.days.map(x => `<tr class="wk-sub"><td>${toDate(x.d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}${x.hosts.length ? ' &middot; hosted by ' + esc(x.hosts.join(', ')) : ''}</td><td>${nz(x.walk)}</td><td>${x.walk != null || x.bought ? x.bought : '–'}</td><td>${pc(x.bought, x.walk)}</td><td>${x.rev ? money(x.rev) : '–'}</td></tr>`).join('');
       h += `<tr class="wk-det"><td colspan="5">${w.days.slice().reverse().map(detail).join('')}<div class="wk-mut">Tick the sales that came from walk-ins. Until you do, "Bought" uses the Store Mode taps.</div></td></tr>`; }
     return h; }).join('');
