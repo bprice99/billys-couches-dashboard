@@ -463,6 +463,17 @@ if (CFG.API) setInterval(() => refreshGoogle().catch(() => {}), 5 * 60 * 1000);
 // imports.json: one-time records (e.g. Ivy Flip months after the history cutoff).
 // Each record has a fixed id, so it is added once and never duplicated.
 // Deleted imports are remembered so they don't come back.
+// A payroll line marked paid in HQ ("Weekly payroll ...") and the same Venmo payment imported from the bank are one payment.
+// The bank copy wins; the HQ copy is hidden from totals (kept in storage, not deleted).
+function payrollDupes(list) {
+  const first = s => String(s || '').toLowerCase().replace(/[^a-z ]/g, ' ').trim().split(/\s+/)[0] || '';
+  const bank = list.filter(x => (x.auto || String(x.id).startsWith('tx_')) && /payroll/i.test(x.category || '')), used = new Set(), hide = new Set();
+  list.filter(x => String(x.id).startsWith('pay-')).forEach(m => {
+    const b = bank.find(b => !used.has(b.id) && first(b.vendor) === first(m.vendor) && Math.abs((Number(b.amount) || 0) - (Number(m.amount) || 0)) < 0.01 && Math.abs(Date.parse(b.date) - Date.parse(m.date)) <= 5 * 864e5);
+    if (b) { used.add(b.id); hide.add(m.id); }
+  });
+  return hide;
+}
 async function getExpenses() {
   let list = await kget(KEYS.expenses, []);
   let imp = [];
@@ -675,7 +686,8 @@ app.get('/api/data', async (req, res) => {
     // Store Mode taps per host per day: { '2026-12-13': { Finley: { walk: 6, bought: 1 } } }
     const walkinByHost = {}; (((await kget('bcd:walkinEvents', []).catch(() => [])) || [])).forEach(e => { const d = walkinByHost[e.date] = walkinByHost[e.date] || {}, h = d[e.by] = d[e.by] || { walk: 0, bought: 0 }; h[e.kind] = Math.max(0, h[e.kind] + e.d); });
     const walkinSales = (await kget('bcd:walkinSales', {}).catch(() => ({}))) || {};
-    res.json({ ...g, showings, purchases, expenses, loads, openhouses, walkins, walkinLog, walkinByHost, walkinSales, photos, goals, store: extra, history: HISTORY, storage: CFG.REDIS_URL ? 'redis' : 'file' });
+    const pd = payrollDupes(expenses);
+    res.json({ ...g, showings, purchases, expenses: expenses.filter(x => !pd.has(x.id)), loads, openhouses, walkins, walkinLog, walkinByHost, walkinSales, photos, goals, store: extra, history: HISTORY, storage: CFG.REDIS_URL ? 'redis' : 'file' });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -1172,7 +1184,7 @@ app.post('/api/payroll/paid', async (req, res) => {
       const sun = new Date(week + 'T12:00:00Z'); sun.setUTCDate(sun.getUTCDate() + 6);
       const d = sun.toISOString().slice(0, 10);
       // Skip anyone whose Venmo payment already came in from the bank (no double payroll).
-      const fromBank = l => list.some(x => x.auto && /payroll/i.test(x.category) && Math.abs((Number(x.amount) || 0) - Number(l.total)) < 0.01 && Math.abs(Date.parse(x.date) - Date.parse(d)) <= 4 * 864e5);
+      const fromBank = l => list.some(x => (x.auto || String(x.id).startsWith('tx_')) && /payroll/i.test(x.category) && Math.abs((Number(x.amount) || 0) - Number(l.total)) < 0.01 && Math.abs(Date.parse(x.date) - Date.parse(d)) <= 4 * 864e5);
       (Array.isArray(lines) ? lines : []).filter(l => Number(l.total) > 0 && !fromBank(l)).forEach(l => list.push({
         id: `pay-${week}-${lc(l.name).replace(/[^a-z0-9]/g, '')}`, date: d, category: 'Payroll',
         amount: Math.round(Number(l.total) * 100) / 100, vendor: clean(l.name, 60), notes: 'Weekly payroll ' + week,
