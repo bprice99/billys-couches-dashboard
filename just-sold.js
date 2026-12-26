@@ -343,7 +343,8 @@ window.bcLiveMore = liveMore;
   var BRANDS = /^(thomasville|barcalounger|henredon|coddle|abbyson|sunset|true|innovations|lifestyle|bayside|costco|kuka|ashley|lazboy|la-z-boy|sauder|gilman|creek|members|mark|the)$/i;
   function short(n){ var w = String(n || '').replace(/[^A-Za-z\- ]/g, ' ').split(/\s+/).filter(Boolean);
     for (var i = 0; i < w.length; i++) if (!BRANDS.test(w[i]) && w[i].length > 2) return w[i].length <= 14 ? w[i] : ''; return ''; }
-  window.addEventListener('bc:couch', function(e){ opened++; last = e.detail || null; if (opened >= 2) show(); });
+  window.addEventListener('bc:couch', function(e){ opened++; last = e.detail || null; if (shown) return name(); if (opened >= 2) show(); });
+  function name(){ var b = document.getElementById('bcwf'); if (!b || !last) return; var nm = short(last.name); b.querySelector('b').textContent = 'Will ' + (nm ? 'the ' + nm : 'it') + ' fit?'; b.querySelector('.go').href = '/will-it-fit?couch=' + encodeURIComponent(last.id); }
   function onCouchPage(){ return !!document.querySelector('.bci-item, .bci-card'); }
   setTimeout(function(){ if (onCouchPage()) show(); }, TEST ? 1500 : 45000);
   function show(){
@@ -351,7 +352,7 @@ window.bcLiveMore = liveMore;
     shown = true; try { sessionStorage.setItem('bcPopSeen', 1); } catch (e) {}
     var nm = last ? short(last.name) : '', href = '/will-it-fit' + (last && last.id ? '?couch=' + encodeURIComponent(last.id) : '');
     var st = document.createElement('style');
-    st.textContent = '#bcwf{position:fixed;left:12px;right:12px;bottom:14px;max-width:440px;margin:0 auto;z-index:99990;background:#2b1d16;color:#fff;border-radius:16px;padding:14px 34px 14px 14px;box-shadow:0 14px 40px rgba(0,0,0,.35);display:flex;gap:12px;align-items:center;font-family:inherit;transform:translateY(140%);transition:transform .35s ease}'
+    st.textContent = '#bcwf{position:fixed;left:12px;right:12px;bottom:14px;max-width:440px;margin:0 auto;z-index:2147483000;background:#2b1d16;color:#fff;border-radius:16px;padding:14px 34px 14px 14px;box-shadow:0 14px 40px rgba(0,0,0,.35);display:flex;gap:12px;align-items:center;font-family:inherit;transform:translateY(140%);transition:transform .35s ease}'
       + '#bcwf.on{transform:none}#bcwf .ic{width:46px;height:46px;border-radius:10px;background:#f6f0e8;flex:none;display:flex;align-items:center;justify-content:center;font-size:24px}'
       + '#bcwf b{display:block;font-size:16px;line-height:1.2;color:#fff}#bcwf small{display:block;color:#cdbfb2;font-size:12.5px;line-height:1.3;margin-top:3px}'
       + '#bcwf a.go{background:#c0392b;color:#fff!important;border-radius:10px;padding:10px 12px;font-weight:800;font-size:13.5px;white-space:nowrap;text-decoration:none!important}'
