@@ -257,6 +257,7 @@
     if (DEL) Array.prototype.forEach.call(box.querySelectorAll('.bci-del'), function (el) { el.innerHTML = DEL; el.style.display = 'flex'; });
     mod.classList.add('open'); mod.scrollTop = 0; document.documentElement.classList.add('bci-lock');
     try { history.replaceState(null, '', '#couch-' + c.id); } catch (e) {}
+    try { window.dispatchEvent(new CustomEvent('bc:couch', { detail: { id: c.id, name: c.title } })); } catch (e) {}
   }
   function closeCouch() { mod.classList.remove('open'); document.documentElement.classList.remove('bci-lock'); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
   mod.addEventListener('click', function (e) { if (e.target === mod || (e.target.closest && e.target.closest('.bci-modx'))) closeCouch(); });

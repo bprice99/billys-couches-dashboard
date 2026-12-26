@@ -241,7 +241,7 @@ window.bcLiveMore = liveMore;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
 })();
 // First Dibs popup: shows once, 8 seconds in, on browsing pages only (never on sign-up, booking, thanks or checkout pages).
-// Signed up = never again. Closed = hidden for 30 days. Candy-cane border Nov 20 - Dec 31, plain red the rest of the year.
+// Signed up = never again. Closed = hidden for 30 days. Plain red border (holiday candy canes turned off 12/26).
 (function(){
   var HQ = 'https://hq.billyscouches.com', DELAY = 8000;
   var path = location.pathname.replace(/\/$/, '') || '/';
@@ -249,7 +249,7 @@ window.bcLiveMore = liveMore;
   // Testing: add #fdtest to any page address to see the popup again (skips the signed-up / closed checks, shows after 1 second).
   var FDTEST = /fdtest/.test(location.hash + location.search);
   try { if (!FDTEST && (localStorage.getItem('bcFdDone') || Date.now() - (+localStorage.getItem('bcFdSkip') || 0) < 30 * 864e5 || sessionStorage.getItem('bcFdSeen'))) return; } catch (e) {}
-  var t0 = Date.now(), d = new Date(), xmas = (d.getMonth() === 10 && d.getDate() >= 20) || d.getMonth() === 11;
+  var t0 = Date.now(), xmas = false;   // holiday look off (candy canes + snow); set back to a date check next November
   var R = '#b0524c', C = '#faf7f3', INK = '#2b1d16';
   var st = document.createElement('style');
   st.textContent = '#bcfd{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(30,20,15,.55);opacity:0;transition:opacity .3s;font-family:inherit}#bcfd.on{opacity:1}'
@@ -291,7 +291,7 @@ window.bcLiveMore = liveMore;
   function esc(e){ if (e.key === 'Escape') close(); }
   function show(){
     if (document.getElementById('bcfd') || document.querySelector('.sqs-popup-overlay.visible, .sqs-edit-mode')) return;
-    try { sessionStorage.setItem('bcFdSeen', 1); } catch (e) {}
+    try { sessionStorage.setItem('bcFdSeen', 1); sessionStorage.setItem('bcPopSeen', 1); } catch (e) {}
     document.head.appendChild(st);
     box = document.createElement('div'); box.id = 'bcfd'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Get First Dibs');
     box.innerHTML = '<div class="b"><div class="in">' + step1() + '</div></div>'; document.body.appendChild(box);
@@ -319,6 +319,51 @@ window.bcLiveMore = liveMore;
     });
   }
   setTimeout(show, FDTEST ? 1000 : DELAY);
+})();
+
+// Will it fit card: small slide-up card at the bottom, never on the same visit as the First Dibs popup.
+// Shows on couch browsing pages after 45 seconds, or once they've opened 2 couches. Names the last couch opened.
+// Tap goes to the /will-it-fit page (they enter name + phone there to get the tool). Closed = hidden 14 days. Tapped = never again.
+(function(){
+  var path = location.pathname.replace(/\/$/, '') || '/';
+  if (window.top !== window || /will-it-fit|firstdibs|showing|showroom|thank|confirm|cart|checkout|commerce|order|schedul|book|hiring|apply|agree|config/i.test(path)) {
+    if (/will-it-fit/.test(path)) try { localStorage.setItem('bcWfDone', 1); } catch (e) {}
+    return;
+  }
+  var TEST = /wftest/.test(location.hash + location.search), opened = 0, last = null, shown = false, t0 = Date.now();
+  function ok(){
+    if (TEST) return true;
+    try {
+      if (localStorage.getItem('bcWfDone') || Date.now() - (+localStorage.getItem('bcWfSkip') || 0) < 14 * 864e5) return false;
+      if (sessionStorage.getItem('bcPopSeen') || sessionStorage.getItem('bcFdSeen')) return false;   // one popup per visit
+      var fdWillShow = !localStorage.getItem('bcFdDone') && Date.now() - (+localStorage.getItem('bcFdSkip') || 0) >= 30 * 864e5;
+      return !fdWillShow;   // First Dibs gets this visit; Will it fit waits for the next one
+    } catch (e) { return false; }
+  }
+  var BRANDS = /^(thomasville|barcalounger|henredon|coddle|abbyson|sunset|true|innovations|lifestyle|bayside|costco|kuka|ashley|lazboy|la-z-boy|sauder|gilman|creek|members|mark|the)$/i;
+  function short(n){ var w = String(n || '').replace(/[^A-Za-z\- ]/g, ' ').split(/\s+/).filter(Boolean);
+    for (var i = 0; i < w.length; i++) if (!BRANDS.test(w[i]) && w[i].length > 2) return w[i].length <= 14 ? w[i] : ''; return ''; }
+  window.addEventListener('bc:couch', function(e){ opened++; last = e.detail || null; if (opened >= 2) show(); });
+  function onCouchPage(){ return !!document.querySelector('.bci-item, .bci-card'); }
+  setTimeout(function(){ if (onCouchPage()) show(); }, TEST ? 1500 : 45000);
+  function show(){
+    if (shown || !ok() || document.getElementById('bcfd') || document.querySelector('.sqs-popup-overlay.visible, .sqs-edit-mode')) return;
+    shown = true; try { sessionStorage.setItem('bcPopSeen', 1); } catch (e) {}
+    var nm = last ? short(last.name) : '', href = '/will-it-fit' + (last && last.id ? '?couch=' + encodeURIComponent(last.id) : '');
+    var st = document.createElement('style');
+    st.textContent = '#bcwf{position:fixed;left:12px;right:12px;bottom:14px;max-width:440px;margin:0 auto;z-index:99990;background:#2b1d16;color:#fff;border-radius:16px;padding:14px 34px 14px 14px;box-shadow:0 14px 40px rgba(0,0,0,.35);display:flex;gap:12px;align-items:center;font-family:inherit;transform:translateY(140%);transition:transform .35s ease}'
+      + '#bcwf.on{transform:none}#bcwf .ic{width:46px;height:46px;border-radius:10px;background:#f6f0e8;flex:none;display:flex;align-items:center;justify-content:center;font-size:24px}'
+      + '#bcwf b{display:block;font-size:16px;line-height:1.2;color:#fff}#bcwf small{display:block;color:#cdbfb2;font-size:12.5px;line-height:1.3;margin-top:3px}'
+      + '#bcwf a.go{background:#c0392b;color:#fff!important;border-radius:10px;padding:10px 12px;font-weight:800;font-size:13.5px;white-space:nowrap;text-decoration:none!important}'
+      + '#bcwf .x{position:absolute;right:6px;top:4px;border:0;background:none;color:#cdbfb2;font-size:20px;line-height:1;cursor:pointer;padding:4px 6px}'
+      + '@media (min-width:768px){#bcwf{left:auto;right:20px;bottom:20px;margin:0}}';
+    document.head.appendChild(st);
+    var b = document.createElement('div'); b.id = 'bcwf'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', 'Will it fit');
+    b.innerHTML = '<button class="x" aria-label="Close">&times;</button><div class="ic">📐</div><div style="flex:1;min-width:0"><b>Will ' + (nm ? 'the ' + nm : 'it') + ' fit?</b><small>Type your room size and see it to scale in 30 seconds.</small></div><a class="go" href="' + href + '">Check my space</a>';
+    document.body.appendChild(b); requestAnimationFrame(function(){ requestAnimationFrame(function(){ b.classList.add('on'); }); });
+    b.querySelector('.x').addEventListener('click', function(){ try { localStorage.setItem('bcWfSkip', Date.now()); } catch (e) {} b.classList.remove('on'); setTimeout(function(){ b.remove(); }, 400); });
+    b.querySelector('.go').addEventListener('click', function(){ try { localStorage.setItem('bcWfDone', 1); if (window.fbq) fbq('trackCustom', 'WillItFitCard', { couch: nm }); } catch (e) {} });
+  }
 })();
 
 // ---- Weekend walk-in hours: a slim black status bar above the header (every page, tap for hours + directions),
