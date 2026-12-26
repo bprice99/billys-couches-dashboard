@@ -2835,7 +2835,7 @@ async function soldStorySweep() {
   const seen = new Set(st.seen || []), fresh = orders.filter(o => !seen.has(sstSig(o))).reverse();   // oldest first
   if (!fresh.length) { if (st.mig) { delete st.mig; await kset(SST_KEY, st); } return; }
   delete st.mig; st.seen = (st.seen || []).concat(fresh.map(sstSig)).slice(-400);
-  st.pending = (st.pending || []).concat(fresh.filter(o => !sstAddOn(o.title)).map(o => ({ title: sstName(o.title), who: igName(o.customer), photo: o.photo || '', at: o.at })));
+  st.pending = (st.pending || []).concat(fresh.filter(o => !sstAddOn(o.title) && o.photo).map(o => ({ title: sstName(o.title), who: igName(o.customer), photo: o.photo || '', at: o.at })));
   const n = SST_EVERY(); let made = 0;
   while (st.pending.length >= n) {
     const items = st.pending.splice(0, n).reverse(), id = crypto.randomBytes(5).toString('hex');   // newest sale is the big photo
@@ -2854,7 +2854,7 @@ app.get('/api/story/sold', async (req, res) => {
     const dq = String(req.query.day || ''), day = dq === 'today' ? ctYmd(new Date()) : /^\d{4}-\d{2}-\d{2}$/.test(dq) ? dq : '';
     const pick = o => ({ title: sstName(o.title), who: igName(o.customer), photo: o.photo || '' });
     let items = s ? s.items : day ? (await recentOrders(10)).filter(o => o.at && ctYmd(new Date(o.at)) === day && !sstAddOn(o.title)).slice(0, 9).map(pick)
-      : (await recentOrders(30)).filter(o => !sstAddOn(o.title)).slice(0, SST_EVERY()).map(pick);
+      : (await recentOrders(30)).filter(o => !sstAddOn(o.title) && o.photo).slice(0, SST_EVERY()).map(pick);
     items = items.filter(x => !sstAddOn(x.title)).map(x => ({ ...x, photo: x.photo ? '/api/story/img?u=' + encodeURIComponent(x.photo) : '' }));
     { const pics = items.filter(x => x.photo); if (pics.length) items = pics; }   // a sale with no couch photo (add-on piece, Sales Log-only row) would post as a blank tile
     res.json({ ok: true, at: s ? s.at : Date.now(), day, items, stories: (st.stories || []).slice(0, 10).map(x => ({ id: x.id, at: x.at })) });
@@ -2863,7 +2863,7 @@ app.get('/api/story/sold', async (req, res) => {
 // Send the text now with the latest sales (HQ button / testing).
 app.post('/api/story/sold/send', async (req, res) => {
   try { const st = await kget(SST_KEY, null) || { seen: [], pending: [], stories: [] }, n = SST_EVERY();
-    const items = (await recentOrders(30)).slice(0, n).map(o => ({ title: sstName(o.title), who: igName(o.customer), photo: o.photo || '', at: o.at }));
+    const items = (await recentOrders(30)).filter(o => !sstAddOn(o.title) && o.photo).slice(0, n).map(o => ({ title: sstName(o.title), who: igName(o.customer), photo: o.photo || '', at: o.at }));
     if (!items.length) return res.status(400).json({ error: 'No sales yet' });
     const id = crypto.randomBytes(5).toString('hex'); st.stories = [{ id, items, at: Date.now() }].concat(st.stories || []).slice(0, 40); await kset(SST_KEY, st);
     const sent = await textAlert(`${n} more sold! Your Just Sold story is ready to save and post: ${PUBLIC_BASE}/story/sold?s=${id}`);
