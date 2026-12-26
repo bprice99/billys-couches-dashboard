@@ -6197,6 +6197,8 @@ async function shfLogSweep() {
 }
 setTimeout(() => shfLogSweep().catch(e => console.log('Showing log failed', e.message)), 2 * 60 * 1000);
 setInterval(() => shfLogSweep().catch(e => console.log('Showing log failed', e.message)), 60 * 60 * 1000);
+// Read-only list of form bookings with the ad they came from (no phone numbers). Used to check which ad bot bookings were credited to.
+app.get('/api/showform/bookings', async (req, res) => { try { const s = await shfState(); res.json({ ok: true, book: Object.values(s.book).sort((x, y) => (x.created || 0) - (y.created || 0)).map(b => ({ name: b.name, created: b.created, start: b.start, couch: b.couch, source: b.source, utm: b.utm || {} })) }); } catch (e) { res.status(500).json({ error: e.message }); } });
 app.get('/api/showform/log', async (req, res) => { try { res.json({ ok: true, log: (await kget(SHF_LOG, {})) || {} }); } catch (e) { res.status(500).json({ error: e.message }); } });
 // ===================== SELF-SHOWINGS: switch a booked showing to self-guided from HQ =====================
 // HQ's 🔑 Self button: the customer gets a text right away (no one will be on site + their personal how-it-works link),
