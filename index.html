@@ -328,6 +328,17 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
   .msheet .links{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:16px;font-size:13px}.msheet .links a{color:var(--ink);font-weight:700}
 }
 @media print{.side,.top .btn,.mon,.noprint{display:none!important}.main{padding:0}.card{border:0}}
+.wkx{background:#f6f0e8;border:1px solid #e9dfd2;border-radius:18px;padding:16px;color:#241a15}.wk-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}.wk-hd h2{margin:0;flex:1;font-size:22px}.wk-hd h2 small{font-size:13px;color:#8a7b70;font-weight:600}
+.wk-live{background:#2b1d16;color:#fff;border-radius:16px;padding:16px}.wk-lh{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#cdbfb2}
+.wk-dot{width:10px;height:10px;border-radius:50%;background:#3ccf6e;animation:wkp 1.6s infinite;flex:none}.wk-dot.r{background:#e0453a;animation:none}@keyframes wkp{0%{box-shadow:0 0 0 0 rgba(60,207,110,.7)}70%{box-shadow:0 0 0 10px rgba(60,207,110,0)}100%{box-shadow:0 0 0 0 rgba(60,207,110,0)}}
+.wk-big{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}.wk-big div{background:rgba(255,255,255,.06);border-radius:12px;padding:10px}.wk-big b{display:block;font-size:30px;line-height:1.1}.wk-big small{color:#cdbfb2;font-size:11.5px}
+@media(max-width:640px){.wk-big{grid-template-columns:repeat(2,1fr)}.wk-big b{font-size:24px}}
+.wk-sec{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#a8463a;margin:16px 0 6px}
+.wk-t{width:100%;border-collapse:collapse;background:#fff;border:1px solid #ece3d8;border-radius:12px;overflow:hidden;font-size:14px}.wk-t th{text-align:right;font-size:11px;color:#8a7b70;font-weight:700;padding:8px 10px;background:#faf6f1}.wk-t th:first-child,.wk-t td:first-child{text-align:left}
+.wk-t td{text-align:right;padding:10px;border-top:1px solid #f0e8de}.wk-w{cursor:pointer}.wk-w:hover td{background:#fdfaf6}.wk-w.open td{background:#fff8ef}.wk-tot td{font-weight:800;background:#faf6f1}.wk-sub td{font-size:12.5px;color:#6b5d55;padding:6px 10px 6px 26px}
+.wk-lv{color:#2e7d4f;font-weight:700}.wk-bar{display:inline-block;height:8px;background:#a8463a;border-radius:4px;vertical-align:middle;margin-left:8px}.wk-det td{background:#fbf8f4;text-align:left;padding:10px 12px}
+.wk-day{background:#fff;border:1px solid #ece3d8;border-radius:10px;padding:10px 12px;margin-bottom:8px}.wk-dh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.wk-dh input{width:70px;margin-left:6px;padding:5px 8px;border:1px solid #d9cbbb;border-radius:8px}
+.wk-tk{width:100%;margin-top:8px;font-size:13px}.wk-tk th{font-size:11px;color:#8a7b70;text-align:left}.wk-tk .n{text-align:right}.wk-tk input{width:17px;height:17px}.wk-mut{font-size:12px;color:#8a7b70;margin-top:6px}
 </style></head>
 <body>
 <div class="app">
@@ -540,8 +551,7 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
 
     <!-- OPEN HOUSES -->
     <section id="tab-openhouse" hidden>
-      <div class="card" style="margin-top:0"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1">Walk-in hours <small>Sat &amp; Sun 11–3 · test started 12/12</small></span><button class="btn sm" id="wkLink">Copy work log link</button><button class="btn sm" id="storeLink">Copy Store Mode link</button></h2><div id="wkNav"></div><div class="kpis" id="wkKpis"></div><div id="wkDays" style="margin-top:12px"></div>
-        <p class="empty" style="font-size:12.5px;margin-top:10px">Whoever hosts taps + Walk-in and + Bought in Store Mode as people come in. They can also log it on the work log form (it asks on Sat and Sun). You can also type a number here to fix it. All sales = every Sales Log order that Sat + Sun, compared with the 4 weekends before the test. Give it 4 weekends before deciding.</p></div>
+      <div class="wkx" id="wkWrap"></div>
       <details class="card" style="margin-top:16px" id="ohPast"><summary style="cursor:pointer;font-weight:800;font-size:16px">Open houses (past)</summary><div style="margin-top:14px">
       <div class="kpis" id="ohKpis"></div>
       <div class="card" style="margin-bottom:16px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
@@ -2288,41 +2298,55 @@ let WK_SEL = null;   // Saturday (YYYY-MM-DD) of the weekend shown, or 'last4' /
 const wkSat = d => { const x = toDate(d); x.setDate(x.getDate() - ((x.getDay() + 1) % 7)); return ymd(x); };
 const wkAdd = (d, n) => { const x = toDate(d); x.setDate(x.getDate() + n); return ymd(x); };
 const wkKey = x => ymd(x.date) + '|' + x.name + '|' + x.price;
+let WK_OPEN = null;   // Saturday of the weekend expanded in the list
+function wkLive(){
+  const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', weekday: 'short', hour: 'numeric', hour12: false }).formatToParts(new Date()), g = t => (p.find(x => x.type === t) || {}).value;
+  const wd = g('weekday'), h = Number(g('hour')) % 24, wknd = wd === 'Sat' || wd === 'Sun';
+  return { open: wknd && h >= 11 && h < 15, wd, h, wknd };
+}
+function wkRange(sat){ const a = toDate(sat), b = toDate(wkAdd(sat, 1)), m = d => d.toLocaleDateString('en-US', { month: 'short' });
+  return m(a) === m(b) ? `${m(a)} ${a.getDate()}–${b.getDate()}` : `${m(a)} ${a.getDate()}–${m(b)} ${b.getDate()}`; }
 function renderWalkins(){
+  const el = $('wkWrap'); if (!el) return;
   const M = RAW.walkins || {}, LG = RAW.walkinLog || {}, BH = RAW.walkinByHost || {}, TK = RAW.walkinSales || {}, today = todayStr();
   const W = d => M[d] != null ? Number(M[d]) : LG[d] ? LG[d].walk : null;
-  const thisSat = wkSat(today), firstSat = wkSat(WK_START);
-  if (!WK_SEL) WK_SEL = thisSat;
-  let sats = [];
-  if (WK_SEL === 'last4' || WK_SEL === 'all') { for (let s = thisSat; s >= firstSat; s = wkAdd(s, -7)) sats.push(s); if (WK_SEL === 'last4') sats = sats.slice(0, 4); }
-  else sats = [WK_SEL];
+  const thisSat = wkSat(today), firstSat = wkSat(WK_START), L = wkLive();
+  if (!WK_OPEN) WK_OPEN = thisSat;
   const dayInfo = d => { const sl = RAW.sales.filter(x => ymd(x.date) === d), tk = TK[d] || [], picked = sl.filter(x => tk.includes(wkKey(x)));
     const hostBought = Object.values(BH[d] || {}).reduce((a, v) => a + (v.bought || 0), 0) || (LG[d] || {}).sold || 0;
-    return { d, sl, tk, walk: W(d), bought: tk.length ? picked.length : hostBought, rev: picked.reduce((a, x) => a + x.rev, 0), ticked: tk.length > 0, hosts: Object.entries(BH[d] || {}).filter(([, v]) => v.walk || v.bought) }; };
-  const days = []; sats.forEach(s => [s, wkAdd(s, 1)].forEach(d => { if (d >= WK_START) days.push(dayInfo(d)); }));
-  const T = k => days.reduce((a, x) => a + (Number(x[k]) || 0), 0), walk = T('walk'), bought = T('bought'), rev = T('rev');
-  const lbl = WK_SEL === 'last4' ? 'Last 4 weekends' : WK_SEL === 'all' ? 'All weekends since 12/12' : 'Weekend of ' + fmtD(toDate(WK_SEL)) + '–' + toDate(wkAdd(WK_SEL, 1)).getDate();
-  const single = sats.length === 1 && WK_SEL !== 'last4' && WK_SEL !== 'all', canNext = single && WK_SEL < thisSat, canPrev = single && WK_SEL > firstSat;
-  const qb = (v, t) => `<button class="btn sm" data-wksel="${v}" style="${WK_SEL === v ? 'background:var(--ink,#2a201a);color:#fff;border-color:transparent' : ''}">${t}</button>`;
-  $('wkNav').innerHTML = `<div style="display:flex;align-items:center;gap:8px;margin:4px 0 8px"><button class="btn" data-wksel="${canPrev ? wkAdd(WK_SEL, -7) : ''}" ${canPrev ? '' : 'disabled'} aria-label="Previous weekend">‹</button>
-    <label style="flex:1;display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line,#e5ddd3);border-radius:10px;padding:8px 12px;cursor:pointer"><b>${lbl}</b><span style="font-size:13px;color:var(--muted)">📅 Pick a date</span>
-    <input type="date" id="wkPick" min="${WK_START}" max="${wkAdd(thisSat, 1)}" style="position:absolute;opacity:0;width:1px;height:1px"></label>
-    <button class="btn" data-wksel="${canNext ? wkAdd(WK_SEL, 7) : ''}" ${canNext ? '' : 'disabled'} aria-label="Next weekend">›</button></div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${qb(thisSat, 'This weekend')}${thisSat > firstSat ? qb(wkAdd(thisSat, -7), 'Last weekend') : ''}${qb('last4', 'Last 4 weekends')}${qb('all', 'All time')}</div>`;
-  $('wkKpis').innerHTML = kpiHtml([['Walk-ins', walk], ['Bought', bought], ['Conversion', walk ? Math.round(bought / walk * 100) + '%' : '–'], ['Walk-in revenue', money(rev)]]);
-  const card = x => { const dt = toDate(x.d), future = x.d > today, conv = x.walk ? Math.round(x.bought / x.walk * 100) + '% bought' : '';
-    const m = (t, v) => `<div style="background:var(--bg2,#f8f5f1);border-radius:10px;padding:10px"><small style="color:var(--muted)">${t}</small><div style="font-size:20px;font-weight:700">${v}</div></div>`;
-    const rows = x.sl.length ? `<table style="width:100%;margin-top:8px"><tr><th style="width:70px">Walk-in?</th><th>Customer</th><th>Source</th><th class="n">Total</th></tr>${x.sl.map(s => { const k = wkKey(s);
-      return `<tr><td><input type="checkbox" data-wktick="${x.d}" data-wkkey="${esc(k)}" ${x.tk.includes(k) ? 'checked' : ''} style="width:18px;height:18px"></td><td>${esc(s.name)}</td><td><small>${esc(s.source || '')}</small></td><td class="n">${money(s.rev)}</td></tr>`; }).join('')}</table>
-      <div style="font-size:12px;color:var(--muted);margin-top:6px">${x.ticked ? 'Bought and revenue come from your ticks.' : 'Tick the sales that came from walk-ins. Until you do, "Bought" uses the Store Mode taps.'}</div>`
-      : `<div style="font-size:12.5px;color:var(--muted);margin-top:8px">${future ? 'Not here yet.' : 'No sales in the Sales Log for this day yet.'}</div>`;
-    return `<div class="card" style="margin:0 0 10px;padding:14px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="font-size:15px">${dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}${x.d === WK_START ? ' <small style="font-weight:400;color:var(--muted)">· open house</small>' : ''}</b>${conv ? `<span style="background:#eef7ee;color:#2f6b35;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600">${conv}</span>` : ''}</div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px">${m('Walked in', `<input type="number" min="0" inputmode="numeric" data-walkin="${x.d}" value="${x.walk ?? ''}" placeholder="–" style="width:70px;font:inherit;font-weight:700;border:0;background:transparent;padding:0">`)}${m('Bought', x.bought || (x.walk != null ? 0 : '–'))}${m('Revenue', x.rev ? money(x.rev) : '–')}${m('Hosted by', `<span style="font-size:14px">${x.hosts.length ? x.hosts.map(([n, v]) => esc(n) + ' ' + v.walk).join(' · ') : (LG[x.d] || {}).by ? esc(((LG[x.d] || {}).by || []).join(', ')) || '–' : '–'}</span>`)}</div>${rows}</div>`; };
-  $('wkDays').innerHTML = days.length ? days.slice().reverse().map(card).join('') : '<p class="empty">First walk-in day is Saturday 12/12.</p>';
+    return { d, sl, tk, walk: W(d), bought: tk.length ? picked.length : hostBought, rev: picked.reduce((a, x) => a + x.rev, 0), ticked: tk.length > 0, hosts: Object.entries(BH[d] || {}).filter(([, v]) => v.walk || v.bought).map(([k]) => k) }; };
+  const pc = (b, w) => w ? Math.round(b / w * 100) + '%' : '–', nz = v => v == null || v === '' ? '–' : v;
+  const sats = []; for (let x = thisSat; x >= firstSat; x = wkAdd(x, -7)) sats.push(x);
+  const wks = sats.map(sat => { const days = [sat, wkAdd(sat, 1)].filter(d => d >= WK_START).map(dayInfo), S = k => days.reduce((a, x) => a + (Number(x[k]) || 0), 0);
+    return { sat, days, walk: S('walk'), bought: S('bought'), rev: S('rev'), any: days.some(x => x.walk != null || x.bought) }; });
+  const maxW = Math.max(1, ...wks.map(w => w.walk)), tot = k => wks.reduce((a, w) => a + w[k], 0);
+  // live box: today while open, otherwise the latest weekend
+  const t = dayInfo(today), next = L.wd === 'Sat' && L.h < 11 ? 'today 11am' : L.wd === 'Sun' && L.h < 11 ? 'today 11am' : L.wd === 'Sat' && L.h >= 15 ? 'Sun 11am' : 'Sat 11am';
+  const last = wks.find(w => w.any) || wks[0];
+  const big = (v, l) => `<div><b>${v}</b><small>${l}</small></div>`;
+  const liveBox = L.open
+    ? `<div class="wk-live"><div class="wk-lh"><span class="wk-dot"></span>Live &middot; open now until 3pm &middot; ${toDate(today).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</div>
+       <div class="wk-big">${big(nz(t.walk) === '–' ? 0 : t.walk, 'Walked in today')}${big(t.bought, 'Bought')}${big(pc(t.bought, t.walk), 'Conversion')}${big(money(t.rev), 'Revenue')}</div></div>`
+    : `<div class="wk-live"><div class="wk-lh"><span class="wk-dot r"></span>Closed &middot; next walk-ins ${next}</div>
+       <div class="wk-big">${big(last ? last.walk : 0, 'Walk-ins ' + (last ? wkRange(last.sat) : ''))}${big(last ? last.bought : 0, 'Bought')}${big(last ? pc(last.bought, last.walk) : '–', 'Conversion')}${big(money(last ? last.rev : 0), 'Revenue')}</div></div>`;
+  const detail = x => { const dt = toDate(x.d), future = x.d > today;
+    const rows = x.sl.length ? `<table class="wk-tk"><tr><th>Walk-in?</th><th>Customer</th><th>Source</th><th class="n">Total</th></tr>${x.sl.map(s => { const k = wkKey(s);
+      return `<tr><td><input type="checkbox" data-wktick="${x.d}" data-wkkey="${esc(k)}" ${x.tk.includes(k) ? 'checked' : ''}></td><td>${esc(s.name)}</td><td><small>${esc(s.source || '')}</small></td><td class="n">${money(s.rev)}</td></tr>`; }).join('')}</table>` : `<div class="wk-mut">${future ? 'Not here yet.' : 'No sales in the Sales Log this day.'}</div>`;
+    return `<div class="wk-day"><div class="wk-dh"><b>${dt.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</b><label>Walked in <input type="number" min="0" inputmode="numeric" data-walkin="${x.d}" value="${x.walk ?? ''}" placeholder="0"></label></div>${rows}</div>`; };
+  const rowsHtml = wks.map(w => { const open = WK_OPEN === w.sat, cur = w.sat === thisSat;
+    let h = `<tr class="wk-w${open ? ' open' : ''}" data-wkopen="${w.sat}"><td><b>${open ? '&#9662;' : '&#9656;'} ${wkRange(w.sat)}</b>${cur && L.open ? ' <small class="wk-lv">&#9679; live</small>' : ''}<span class="wk-bar" style="width:${Math.round(w.walk / maxW * 70)}px"></span></td><td>${w.any ? w.walk : '–'}</td><td>${w.any ? w.bought : '–'}</td><td>${w.any ? pc(w.bought, w.walk) : '–'}</td><td>${w.any ? money(w.rev) : '–'}</td></tr>`;
+    if (open) { h += w.days.map(x => `<tr class="wk-sub"><td>${toDate(x.d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}${x.hosts.length ? ' &middot; hosted by ' + esc(x.hosts.join(', ')) : ''}</td><td>${nz(x.walk)}</td><td>${x.walk != null || x.bought ? x.bought : '–'}</td><td>${pc(x.bought, x.walk)}</td><td>${x.rev ? money(x.rev) : '–'}</td></tr>`).join('');
+      h += `<tr class="wk-det"><td colspan="5">${w.days.slice().reverse().map(detail).join('')}<div class="wk-mut">Tick the sales that came from walk-ins. Until you do, "Bought" uses the Store Mode taps.</div></td></tr>`; }
+    return h; }).join('');
+  el.innerHTML = `<div class="wk-hd"><h2>Walk-in Hours <small>Sat &amp; Sun 11&ndash;3</small></h2><span><button class="btn sm" id="wkLink">Copy work log link</button> <button class="btn sm" id="storeLink">Copy Store Mode link</button></span></div>${liveBox}
+    <div class="wk-sec">Every weekend</div>
+    <div style="overflow-x:auto"><table class="wk-t"><tr><th>Weekend</th><th>Walk-ins</th><th>Bought</th><th>Conversion</th><th>Revenue</th></tr>${rowsHtml}
+    <tr class="wk-tot"><td>All weekends</td><td>${tot('walk')}</td><td>${tot('bought')}</td><td>${pc(tot('bought'), tot('walk'))}</td><td>${money(tot('rev'))}</td></tr></table></div>
+    <div class="wk-mut" style="margin-top:8px">Tap a weekend to see each day and tick which sales came from walk-ins. Hosts count people in Store Mode.</div>`;
+  // live: refresh the counts every minute while open
+  clearTimeout(renderWalkins._t); if (L.open && tab === 'openhouse') renderWalkins._t = setTimeout(async () => { try { const d = await (await fetch('/api/data', { cache: 'no-store' })).json(); ['walkins', 'walkinLog', 'walkinByHost', 'walkinSales', 'sales'].forEach(k => { if (d[k]) RAW[k] = d[k]; }); } catch (e) {} if (tab === 'openhouse') renderWalkins(); }, 60e3);
 }
-document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-wksel]'); if (!b || !b.dataset.wksel) return; WK_SEL = b.dataset.wksel; renderWalkins(); });
-document.addEventListener('change', e => { if (e.target.id !== 'wkPick' || !e.target.value) return; WK_SEL = wkSat(e.target.value); if (WK_SEL < wkSat(WK_START)) WK_SEL = wkSat(WK_START); renderWalkins(); });
-document.addEventListener('click', e => { if (e.target.id === 'wkPick' || !(e.target.closest && e.target.closest('label')) || !e.target.closest('#wkNav')) return; const p = $('wkPick'); try { p.showPicker(); } catch (err) { p.focus(); } });
+document.addEventListener('click', e => { const r = e.target.closest && e.target.closest('[data-wkopen]'); if (!r) return; WK_OPEN = WK_OPEN === r.dataset.wkopen ? '-' : r.dataset.wkopen; renderWalkins(); });
 document.addEventListener('change', async e => { const d = e.target.dataset && e.target.dataset.wktick; if (!d) return;
   try { const r = await post('/api/walkins/tick', { date: d, key: e.target.dataset.wkkey, on: e.target.checked }); RAW.walkinSales = r.walkinSales; renderWalkins(); toast('Saved'); } catch (err) { toast(err.message); e.target.checked = !e.target.checked; } });
 document.addEventListener('click', async e => { if (e.target.id !== 'storeLink') return;
@@ -3031,7 +3055,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-pply
 function render(){
   if (!RAW) return;
   syncRangeBar();
-  $('monNav').hidden = tab === 'ads' || tab === 'offers' || tab === 'thanks' || tab === 'drops' || tab === 'cuts' || tab === 'ppl' || tab === 'cash' || tab === 'sched' || tab === 'content' || tab === 'fit' || tab === 'sops' || tab === 'hiring' || tab === 'giveaways' || tab === 'bb' || tab === 'ue' || tab === 'reorder';
+  $('monNav').hidden = tab === 'openhouse' || tab === 'ads' || tab === 'offers' || tab === 'thanks' || tab === 'drops' || tab === 'cuts' || tab === 'ppl' || tab === 'cash' || tab === 'sched' || tab === 'content' || tab === 'fit' || tab === 'sops' || tab === 'hiring' || tab === 'giveaways' || tab === 'bb' || tab === 'ue' || tab === 'reorder';
   ({ fit: renderFit, cuts: renderCuts, reorder: renderReorder, sales: renderSales, goals: renderGoals, upsells: renderUpsells, sources: renderSources, showings: renderShowings, openhouse: renderOpenHouse, giveaways: renderGiveaways, bb: renderBB, ue: renderUE, meta: renderMeta, ads: renderAds, bstock: renderBstock, payroll: renderPayroll, cash: renderCash, hiring: renderHiring, sops: renderSops, ppl: renderPpl, offers: renderOffers, content: renderContent, thanks: renderThanks, drops: renderDrops, sched: renderSched, weekly: renderWeekly, customers: renderCustomers })[tab]();
 }
 // ---------- Reorder: brand-new stock by supplier (math in /api/reorder; Unit Economics look) ----------
