@@ -99,6 +99,38 @@ const SOPS = [
     { say: 'Thank you again. We really appreciate your business. Enjoy the couch!' },
     { say: 'To Billy: Delivery complete. Customer was happy, form submitted, Billy Bucks handed over.' } ] } ] },
 
+{ slug: 'walkin', emoji: '🚪', title: 'Walk-in Hours', who: 'Anyone hosting walk-in hours', version: 'v1 · Dec 2026',
+  blurb: 'Sat & Sun 11 to 3: hosting walk-ins, ringing them up right, and using dead time.',
+  intro: 'Walk-in hours run just like a showing, with two differences: more than one customer can be in the store at once, and you have dead time between customers. There is always something to do.',
+  sections: [
+  { h: 'Before 11 AM', blocks: [
+    { list: ['Do everything in "Before the customer arrives" from the Store Showing SOP: music on, dust couches, check the floor, pull price cards off sold couches.', 'Open Store Mode on the store iPad or your phone.', 'Tap your name in "Who\'s here?" and set it to Walk-in hours.'] },
+    { why: 'Your name on Store Mode is how your walk-ins and your sales get counted for you.' } ] },
+  { h: 'Every customer: same as a showing', blocks: [
+    { p: 'Greeting, questions and checkout are exactly the Store Showing SOP. Know it cold.' },
+    { list: ['Greet them within 30 seconds and give the opener.', 'Give them space, then offer a drink once they\'ve sat on a couch or two.', 'Ask: What type of couch do you have now? Are you replacing a couch or moving? What room is it going in?', 'Like-new: point out every imperfection on the card and any we missed.'] },
+    { ask: 'Are you okay with those imperfections?' },
+    { ask: 'And as far as the size goes, would this fit your space okay?' },
+    { say: 'Would you like me to total this up for you?' },
+    { p: 'Nothing catches their eye? Sign them up for First Dibs before they leave.' } ] },
+  { h: 'Count every walk-in', blocks: [
+    { list: ['Every person or group who walks in: tap + Walk-in in Store Mode right away.', 'Mistake? Tap undo walk-in.'] },
+    { why: 'Walk-ins vs. sales is how Billy knows if walk-in hours are worth it. No tap, no data.' } ] },
+  { h: 'Ring up every sale through Store Mode', blocks: [
+    { p: 'During walk-in hours, every sale goes through Store Mode, then New order. Never the regular order app link.' },
+    { list: ['Check for the green bar at the top: "Walk-in hours, your name, this sale counts as a walk-in."', 'Then follow the order app like any showing: couch, delivery, add-ons, Calculate & Preview, read the total out loud, Send Receipt via SMS.', 'The sale counts on the Walk-in Hours tab by itself. Nothing to check off.'] },
+    { warn: 'No green bar = the sale doesn\'t count as a walk-in. Close it and open New order from Store Mode again.' } ] },
+  { h: 'More than one customer at once', blocks: [
+    { list: ['Greet every new customer within 30 seconds, even if you\'re helping someone else.', 'Finish the customer you\'re checking out first, then go to the next.', 'Someone ready to buy while you\'re busy? Acknowledge them and tell them you\'re next.'] },
+    { say: 'Welcome in! Everything has a card with the price, any imperfections and the dimensions. I\'ll be right with you.' },
+    { say: 'I\'ll be right with you as soon as I finish up here.' } ] },
+  { h: 'Dead time: there is always something to do', blocks: [
+    { p: 'When no one needs you, you are expected to work. Walk-in hours pay for 4 hours of productive time, not 4 hours of waiting.' },
+    { list: ['Sweep up crumbs and bugs (we get crickets). The sweeper is in the closet.', 'Brush off couches.', 'Fluff cushions that look worn or wrinkled.', 'Fix walkways: no couch touching another couch or a wall, and clear paths between them.', 'Refill the store: swap out sold couches, stand the sold ones up tall in the warehouse, bring over new arrivals and ready-to-go pallets and unwrap them. Follow the Swap Out & Refill SOP.', 'Inspect couches: make sure the imperfections on each price card match the couch.', 'Take new photos of couches that don\'t look their best on the website and send them to Billy.'] },
+    { tip: 'Keep an eye on the door the whole time. The moment someone walks in, stop and greet them. Customers always come before dead-time tasks.' } ] },
+  { h: 'At 3 PM', blocks: [
+    { list: ['Finish with anyone still in the store. Don\'t rush them out.', 'Make sure every walk-in was tapped and every sale went through Store Mode.', 'Log your shift in the work log, including walk-ins and walk-in sales.'] } ] } ] },
+
 { slug: 'handbook', emoji: '📘', title: 'Company Handbook', who: 'Everyone', version: 'v2 · Dec 2026',
   blurb: 'Mission, principles, conduct, and the rules for cleaners and drivers.',
   intro: 'How we work at Billy\'s Couches. Read it once, and take the quiz.',
@@ -146,6 +178,17 @@ const SOPS = [
 
 // Assessments. type: one (single answer), multi (pick all that apply). a = index or array of indexes.
 const QUIZZES = [
+{ slug: 'walkin', title: 'Walk-in Hours', sop: 'walkin', who: 'Anyone hosting walk-in hours', qs: [
+  { q: 'During walk-in hours, how do you ring up a sale?', o: ['Store Mode, then New order (green walk-in bar at the top)', 'The regular order app link from the group chat', 'Text Billy the order', 'Have them scan a QR code'], a: 0 },
+  { q: 'You open New order and there\'s no green walk-in bar at the top. What do you do?', o: ['Close it and open New order from Store Mode again', 'Ring it up anyway', 'Check it off on the dashboard later', 'Text Billy after'], a: 0 },
+  { q: 'A family of 3 walks in. What do you tap?', o: ['+ Walk-in once, right away', '+ Walk-in three times', 'Nothing until they buy', '+ Walk-in at the end of the day'], a: 0 },
+  { q: 'You\'re checking out one customer and someone new walks in. What do you do?', o: ['Greet them within 30 seconds and let them know you\'ll be right with them, then finish the current checkout', 'Ignore them until you\'re done', 'Stop the checkout and go help them', 'Ask them to come back later'], a: 0 },
+  { q: 'Which questions do you still ask on walk-ins, same as a showing? (Pick all that apply)', type: 'multi', o: ['Are you okay with those imperfections?', 'Would this fit your space okay?', 'Would you like me to total this up for you?', 'What\'s your budget?'], a: [0, 1, 2] },
+  { q: 'No customers in the store. What should you be doing?', o: ['A dead-time task: sweep, brush and fluff couches, fix walkways, refill the store, check price cards, take photos', 'Sit and wait by the door', 'Go on your phone until someone comes in', 'Leave early'], a: 0 },
+  { q: 'Which are dead-time tasks? (Pick all that apply)', type: 'multi', o: ['Sweep up crumbs and bugs', 'Make sure no couch touches another couch or a wall', 'Check that price card imperfections match the couch', 'Rearrange prices on the cards'], a: [0, 1, 2] },
+  { q: 'Where is the sweeper?', o: ['In the closet', 'In the warehouse', 'In the truck', 'Under the desk'], a: 0 },
+  { q: 'You\'re in the middle of unwrapping a pallet and a customer walks in. What do you do?', o: ['Stop and greet them right away', 'Finish the pallet first', 'Wave from the back', 'Let them browse alone'], a: 0 },
+  { q: 'A couch\'s price card doesn\'t list a stain you just found. What do you do?', o: ['Tell Billy so the card and website get updated', 'Leave it', 'Cover the stain', 'Lower the price yourself'], a: 0 } ] },
 { slug: 'handbook', title: 'Company Handbook', sop: 'handbook', who: 'Everyone', qs: [
   { q: 'What is Company Principle #1?', o: ['Everything done now, everything done quickly', 'Quality over speed, no matter how long it takes', 'The customer is always right', 'Work at your own pace'], a: 0 },
   { q: 'Which of these are expected from every team member? (Pick all that apply)', type: 'multi', o: ['Show up on time', 'Communicate respectfully', 'Work safely and honestly', 'Respect company equipment and customer homes', 'Take tools home for personal use'], a: [0, 1, 2, 3] },
