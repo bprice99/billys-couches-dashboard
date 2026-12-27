@@ -68,8 +68,8 @@ body.appt .wk{display:none}body.appt .shw{grid-column:span 2}
     <div><button class="btn" id="newOrder">New order</button><button class="btn w" data-send="snap">Apply for financing</button></div></div>
   <div class="c wk"><h3>Walk-ins today</h3>
     <div class="ctr"><div><b id="walk">0</b><span>walked in</span></div><div><b id="bought">0</b><span>bought</span></div></div>
-    <div class="plus"><button data-n="walk">+ Walk-in</button><button class="s" data-n="bought">+ Bought</button></div>
-    <div class="undo"><button data-n="walk" data-d="-1">undo walk-in</button><button data-n="bought" data-d="-1">undo bought</button></div><div class="byh" id="byh"></div></div>
+    <div class="plus"><button data-n="walk">+ Walk-in</button></div>
+    <div class="undo"><button data-n="walk" data-d="-1">undo walk-in</button></div><div class="byh" style="margin-top:6px">Sales count here by themselves when you ring them up with <b>New order</b>.</div><div class="byh" id="byh"></div></div>
   <div class="c shw"><h3>Showings today</h3><div id="shows"></div></div>
   <div class="c wide"><h3>Text the customer</h3><div class="tiles tiles3">
     <button class="tile" data-send="fit"><span>📏</span><div><b>Will it fit?</b><small>Check their room size at home</small></div></button>
@@ -145,8 +145,10 @@ const _paint = paint; paint = s => { _paint(s);
   if (!mode) setMode(s.open || s.openHouse ? 'walk' : 'appt'); };
 if (mode) setMode(mode); else document.body.classList.add('appt');
 const ORDER = 'https://billys-couches-proxy-production.up.railway.app/';
-$('newOrder').addEventListener('click', () => { if (!$('ovf').src) $('ovf').src = ORDER; $('ov').classList.add('on'); });
+// Walk-in hours: the order app is opened with #walkin=<host>, so the sale counts as a walk-in by itself.
+const orderTag = () => mode === 'walk' ? 'walkin=' + encodeURIComponent(nameV || 'Team') : 'appt';
+$('newOrder').addEventListener('click', () => { const want = ORDER + '#' + orderTag(); if ($('ovf').dataset.tag !== orderTag()) { $('ovf').src = want; $('ovf').dataset.tag = orderTag(); } $('ov').classList.add('on'); });
 $('ovBack').addEventListener('click', () => $('ov').classList.remove('on'));
-$('ovNew').addEventListener('click', () => { $('ovf').src = 'about:blank'; setTimeout(() => { $('ovf').src = ORDER + '#new'; }, 60); });   // #new: order app clears its saved draft (it only answers the plain address, no ?query)
+$('ovNew').addEventListener('click', () => { $('ovf').src = 'about:blank'; setTimeout(() => { $('ovf').src = ORDER + '#new&' + orderTag(); $('ovf').dataset.tag = orderTag(); }, 60); });   // #new: order app clears its saved draft (it only answers the plain address, no ?query)
 load(); setInterval(load, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 </script></body></html>

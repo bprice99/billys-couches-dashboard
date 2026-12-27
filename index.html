@@ -338,7 +338,7 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
 .wk-t td{text-align:right;padding:10px;border-top:1px solid #f0e8de}.wk-w{cursor:pointer}.wk-w:hover td{background:#fdfaf6}.wk-w.open td{background:#fff8ef}.wk-tot td{font-weight:800;background:#faf6f1}.wk-sub td{font-size:12.5px;color:#6b5d55;padding:6px 10px 6px 26px}
 .wk-lv{color:#2e7d4f;font-weight:700}.wk-bar{display:inline-block;height:8px;background:#a8463a;border-radius:4px;vertical-align:middle;margin-left:8px}.wk-det td{background:#fbf8f4;text-align:left;padding:10px 12px}
 .wk-day{background:#fff;border:1px solid #ece3d8;border-radius:10px;padding:10px 12px;margin-bottom:8px}.wk-dh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.wk-dh input{width:70px;margin-left:6px;padding:5px 8px;border:1px solid #d9cbbb;border-radius:8px}
-.wk-tk{width:100%;margin-top:8px;font-size:13px}.wk-tk th{font-size:11px;color:#8a7b70;text-align:left}.wk-tk .n{text-align:right}.wk-tk input{width:17px;height:17px}.wk-mut{font-size:12px;color:#8a7b70;margin-top:6px}
+.wk-sl{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#8a7b70;margin:10px 0 2px}.wk-sl small{text-transform:none;letter-spacing:0;font-weight:600}.wk-tk{width:100%;margin-top:8px;font-size:13px}.wk-tk th{font-size:11px;color:#8a7b70;text-align:left}.wk-tk .n{text-align:right}.wk-tk input{width:17px;height:17px}.wk-mut{font-size:12px;color:#8a7b70;margin-top:6px}
 </style></head>
 <body>
 <div class="app">
@@ -2312,9 +2312,17 @@ function renderWalkins(){
   const W = d => { if (M[d] != null && M[d] !== '') return Number(M[d]); const h = Object.values(BH[d] || {}).reduce((a, v) => a + (v.walk || 0), 0); return h || (LG[d] ? LG[d].walk : null); };
   const thisSat = wkSat(today), firstSat = wkSat(WK_START), L = wkLive();
   if (!WK_OPEN) WK_OPEN = thisSat;
-  const dayInfo = d => { const sl = RAW.sales.filter(x => ymd(x.date) === d), tk = TK[d] || [], picked = sl.filter(x => tk.includes(wkKey(x)));
+  // Walk-in sales come in on their own: orders rung up from Store Mode during walk-in hours (RAW.walkinOrders).
+  // Days from before that existed fall back to the old ticks / Store Mode "bought" taps.
+  const WO = RAW.walkinOrders || [], nk = v => String(v || '').toLowerCase().replace(/[^a-z]/g, '');
+  const dayInfo = d => { const sl = RAW.sales.filter(x => ymd(x.date) === d), wo = WO.filter(o => o.date === d), tk = TK[d] || [];
+    const names = new Set(wo.map(o => nk(o.name))), isW = x => wo.length ? names.has(nk(x.name)) : tk.includes(wkKey(x));
+    const picked = sl.filter(isW), other = sl.filter(x => !isW(x));
     const hostBought = Object.values(BH[d] || {}).reduce((a, v) => a + (v.bought || 0), 0) || (LG[d] || {}).sold || 0;
-    return { d, sl, tk, walk: W(d), bought: tk.length ? picked.length : hostBought, rev: picked.reduce((a, x) => a + x.rev, 0), ticked: tk.length > 0, hosts: Object.entries(BH[d] || {}).filter(([, v]) => v.walk || v.bought).map(([k]) => k) }; };
+    const bought = wo.length ? names.size : tk.length ? picked.length : hostBought;
+    const rev = wo.length ? [...names].reduce((a, n) => { const rows = picked.filter(x => nk(x.name) === n); return a + (rows.length ? rows.reduce((b, x) => b + x.rev, 0) : wo.filter(o => nk(o.name) === n).reduce((b, o) => b + (o.total || 0), 0)); }, 0) : picked.reduce((a, x) => a + x.rev, 0);
+    const hosts = Array.from(new Set(Object.entries(BH[d] || {}).filter(([, v]) => v.walk || v.bought).map(([k]) => k).concat(wo.map(o => o.host).filter(Boolean))));
+    return { d, sl, wo, picked, other, walk: W(d), bought, rev, hosts }; };
   const pc = (b, w) => w ? Math.round(b / w * 100) + '%' : '–', nz = v => v == null || v === '' ? '–' : v;
   const sats = []; for (let x = thisSat; x >= firstSat; x = wkAdd(x, -7)) sats.push(x);
   const wks = sats.map(sat => { const days = [sat, wkAdd(sat, 1)].filter(d => d >= WK_START).map(dayInfo), S = k => days.reduce((a, x) => a + (Number(x[k]) || 0), 0);
@@ -2330,21 +2338,23 @@ function renderWalkins(){
     : `<div class="wk-live"><div class="wk-lh"><span class="wk-dot r"></span>Closed &middot; next walk-ins ${next}</div>
        <div class="wk-big">${big(last ? last.walk : 0, 'Walk-ins ' + (last ? wkLabel(last.sat) : ''))}${big(last ? last.bought : 0, 'Bought')}${big(last ? pc(last.bought, last.walk) : '–', 'Conversion')}${big(money(last ? last.rev : 0), 'Revenue')}</div></div>`;
   const detail = x => { const dt = toDate(x.d), future = x.d > today;
-    const rows = x.sl.length ? `<table class="wk-tk"><tr><th>Walk-in?</th><th>Customer</th><th>Source</th><th class="n">Total</th></tr>${x.sl.map(s => { const k = wkKey(s);
-      return `<tr><td><input type="checkbox" data-wktick="${x.d}" data-wkkey="${esc(k)}" ${x.tk.includes(k) ? 'checked' : ''}></td><td>${esc(s.name)}</td><td><small>${esc(s.source || '')}</small></td><td class="n">${money(s.rev)}</td></tr>`; }).join('')}</table>` : `<div class="wk-mut">${future ? 'Not here yet.' : 'No sales in the Sales Log this day.'}</div>`;
-    return `<div class="wk-day"><div class="wk-dh"><b>${dt.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</b><label>Walked in <input type="number" min="0" inputmode="numeric" data-walkin="${x.d}" value="${x.walk ?? ''}" placeholder="0"></label></div>${rows}</div>`; };
+    const woRows = x.wo.length ? x.wo.map(o => `<tr><td>${esc(o.name)}</td><td><small>${esc((o.items || []).join(', '))}</small></td><td><small>${esc(o.host || '')}</small></td><td class="n">${money(o.total || 0)}</td></tr>`).join('')
+      : x.picked.map(s => `<tr><td>${esc(s.name)}</td><td><small>${esc(s.couch || '')}</small></td><td><small>ticked</small></td><td class="n">${money(s.rev)}</td></tr>`).join('');
+    const walkT = woRows ? `<div class="wk-sl">Walk-in sales</div><table class="wk-tk"><tr><th>Customer</th><th>Couch</th><th>Rung up by</th><th class="n">Total</th></tr>${woRows}</table>` : `<div class="wk-mut">${future ? 'Not here yet.' : 'No walk-in sales rung up from Store Mode this day.'}</div>`;
+    const othT = x.other.length ? `<div class="wk-sl">Other orders this day <small>(online or appointments, not counted)</small></div><table class="wk-tk">${x.other.map(s => `<tr><td>${esc(s.name)}</td><td><small>${esc(s.source || '')}</small></td><td class="n">${money(s.rev)}</td></tr>`).join('')}</table>` : '';
+    return `<div class="wk-day"><div class="wk-dh"><b>${dt.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</b><label>Walked in <input type="number" min="0" inputmode="numeric" data-walkin="${x.d}" value="${x.walk ?? ''}" placeholder="0"></label></div>${walkT}${othT}</div>`; };
   const rowsHtml = wks.map(w => { const open = WK_OPEN === w.sat, cur = w.sat === thisSat;
     let h = `<tr class="wk-w${open ? ' open' : ''}" data-wkopen="${w.sat}"><td><b>${open ? '&#9662;' : '&#9656;'} ${wkLabel(w.sat)}</b>${cur && L.open ? ' <small class="wk-lv">&#9679; live</small>' : ''}<span class="wk-bar" style="width:${Math.round(w.walk / maxW * 70)}px"></span></td><td>${w.any ? w.walk : '–'}</td><td>${w.any ? w.bought : '–'}</td><td>${w.any ? pc(w.bought, w.walk) : '–'}</td><td>${w.any ? money(w.rev) : '–'}</td></tr>`;
     if (open) { h += w.days.map(x => `<tr class="wk-sub"><td>${toDate(x.d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}${x.hosts.length ? ' &middot; hosted by ' + esc(x.hosts.join(', ')) : ''}</td><td>${nz(x.walk)}</td><td>${x.walk != null || x.bought ? x.bought : '–'}</td><td>${pc(x.bought, x.walk)}</td><td>${x.rev ? money(x.rev) : '–'}</td></tr>`).join('');
-      h += `<tr class="wk-det"><td colspan="5">${w.days.slice().reverse().map(detail).join('')}<div class="wk-mut">Tick the sales that came from walk-ins. Until you do, "Bought" uses the Store Mode taps.</div></td></tr>`; }
+      h += `<tr class="wk-det"><td colspan="5">${w.days.slice().reverse().map(detail).join('')}<div class="wk-mut">Walk-in sales count on their own when the host rings them up with New order in Store Mode during walk-in hours.</div></td></tr>`; }
     return h; }).join('');
   el.innerHTML = `<div class="wk-hd"><h2>Walk-in Hours <small>Sat &amp; Sun 11&ndash;3</small></h2><span><button class="btn sm" id="wkLink">Copy work log link</button> <button class="btn sm" id="storeLink">Copy Store Mode link</button></span></div>${liveBox}
     <div class="wk-sec">Every weekend</div>
     <div style="overflow-x:auto"><table class="wk-t"><tr><th>Weekend</th><th>Walk-ins</th><th>Bought</th><th>Conversion</th><th>Revenue</th></tr>${rowsHtml}
     <tr class="wk-tot"><td>All weekends</td><td>${tot('walk')}</td><td>${tot('bought')}</td><td>${pc(tot('bought'), tot('walk'))}</td><td>${money(tot('rev'))}</td></tr></table></div>
-    <div class="wk-mut" style="margin-top:8px">Tap a weekend to see each day and tick which sales came from walk-ins. Hosts count people in Store Mode.</div>`;
+    <div class="wk-mut" style="margin-top:8px">Tap a weekend to see each day. Hosts count people walking in and ring up sales with New order in Store Mode.</div>`;
   // live: refresh the counts every minute while open
-  clearTimeout(renderWalkins._t); if (L.open && tab === 'openhouse') renderWalkins._t = setTimeout(async () => { try { const d = await (await fetch('/api/data', { cache: 'no-store' })).json(); ['walkins', 'walkinLog', 'walkinByHost', 'walkinSales', 'sales'].forEach(k => { if (d[k]) RAW[k] = d[k]; }); } catch (e) {} if (tab === 'openhouse') renderWalkins(); }, 60e3);
+  clearTimeout(renderWalkins._t); if (L.open && tab === 'openhouse') renderWalkins._t = setTimeout(async () => { try { const d = await (await fetch('/api/data', { cache: 'no-store' })).json(); ['walkins', 'walkinLog', 'walkinByHost', 'walkinSales', 'walkinOrders', 'sales'].forEach(k => { if (d[k]) RAW[k] = d[k]; }); } catch (e) {} if (tab === 'openhouse') renderWalkins(); }, 60e3);
 }
 document.addEventListener('click', e => { const r = e.target.closest && e.target.closest('[data-wkopen]'); if (!r) return; WK_OPEN = WK_OPEN === r.dataset.wkopen ? '-' : r.dataset.wkopen; renderWalkins(); });
 document.addEventListener('change', async e => { const d = e.target.dataset && e.target.dataset.wktick; if (!d) return;

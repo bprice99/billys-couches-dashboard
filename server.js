@@ -686,8 +686,9 @@ app.get('/api/data', async (req, res) => {
     // Store Mode taps per host per day: { '2026-12-13': { Finley: { walk: 6, bought: 1 } } }
     const walkinByHost = {}; (((await kget('bcd:walkinEvents', []).catch(() => [])) || [])).forEach(e => { const d = walkinByHost[e.date] = walkinByHost[e.date] || {}, h = d[e.by] = d[e.by] || { walk: 0, bought: 0 }; h[e.kind] = Math.max(0, h[e.kind] + e.d); });
     const walkinSales = (await kget('bcd:walkinSales', {}).catch(() => ({}))) || {};
+    const walkinOrders = ((await kget(WALKIN_ORDERS, []).catch(() => [])) || []).slice(-400);
     const pd = payrollDupes(expenses);
-    res.json({ ...g, showings, purchases, expenses: expenses.filter(x => !pd.has(x.id)), loads, openhouses, walkins, walkinLog, walkinByHost, walkinSales, photos, goals, store: extra, history: HISTORY, storage: CFG.REDIS_URL ? 'redis' : 'file' });
+    res.json({ ...g, showings, purchases, expenses: expenses.filter(x => !pd.has(x.id)), loads, openhouses, walkins, walkinLog, walkinByHost, walkinSales, walkinOrders, photos, goals, store: extra, history: HISTORY, storage: CFG.REDIS_URL ? 'redis' : 'file' });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -3646,6 +3647,24 @@ app.post('/public/store/count', async (req, res) => {
     const ev = (await kget('bcd:walkinEvents', [])) || []; ev.push({ at: Date.now(), date, kind: b.kind === 'bought' ? 'bought' : 'walk', d, by: who || '?' }); await kset('bcd:walkinEvents', ev.slice(-3000));
     if (b.kind !== 'bought') { const list = await getOpenHouses(), o = list.find(x => x.date === date); if (o) { o.walkins = m[date]; await kset(KEYS.openhouses, list); } }
     res.json(await storeState());
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+// Walk-in sale: the order app was opened from Store Mode during walk-in hours (#walkin=<host>), so this sale
+// counts on the Walk-in Hours tab by itself and bumps today's "bought" count for that host. No ticking.
+const WALKIN_ORDERS = 'bcd:walkinOrders';
+app.options('/public/walkin-order', (req, res) => { orderCors(req, res); res.sendStatus(204); });
+app.post('/public/walkin-order', async (req, res) => {
+  if (!orderCors(req, res)) return res.status(403).json({ error: 'forbidden' });
+  try { const b = req.body || {}, name = clean(b.name, 80), ref = clean(b.ref, 40) || ('w' + Date.now().toString(36)); if (!name) return res.status(400).json({ error: 'name required' });
+    const list = (await kget(WALKIN_ORDERS, [])) || []; if (list.some(o => o.ref === ref)) return res.json({ ok: true, dup: true });
+    const date = ctToday(), host = clean(b.host, 30) || '?';
+    list.push({ at: Date.now(), date, ref, name, phone: String(b.phone || '').replace(/\D/g, '').slice(-10), total: Math.round((Number(b.total) || 0) * 100) / 100, host, items: (Array.isArray(b.items) ? b.items : []).slice(0, 6).map(x => clean(x, 120)) });
+    await kset(WALKIN_ORDERS, list.slice(-2000));
+    // Same customer twice in a day (e.g. an add-on) only counts as one buyer.
+    if (list.filter(o => o.date === date && o.name.toLowerCase() === name.toLowerCase()).length === 1) {
+      const m = (await kget('bcd:walkinsBought', {})) || {}; m[date] = (m[date] || 0) + 1; await kset('bcd:walkinsBought', m);
+      const ev = (await kget('bcd:walkinEvents', [])) || []; ev.push({ at: Date.now(), date, kind: 'bought', d: 1, by: host }); await kset('bcd:walkinEvents', ev.slice(-3000)); }
+    res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 const STORE_TEXTS = {
