@@ -3394,7 +3394,9 @@ app.get('/public/inventory', async (req, res) => {
 app.get('/public/orderable', async (req, res) => {
   dropCors(res);
   try {
-    const list = (await getDrops()).filter(d => d.status === 'live' || d.status === 'emailed');
+    // Order: brand new first, then the showroom floor, then couches still in the warehouse at the bottom.
+    const rank = d => /brand new/i.test(d.title || '') ? 0 : d.stored ? 2 : 1;
+    const list = (await getDrops()).filter(d => d.status === 'live' || d.status === 'emailed').sort((a, b) => rank(a) - rank(b));
     // Brand-new sectionals (once they've landed) + their matching ottomans, so the in-store scan page can send people here to buy.
     let bn = []; if (bnLive()) { const st = await bnGet(), sup = await bnSupply(); BN_PRODUCTS.forEach(p => { const a = bnAvail(st, sup, p); if (!a.left && !a.eta) return; const photo = 'https://hq.billyscouches.com' + bnPhoto(p.photos[0]), eta = a.eta;
       bn.push({ id: 'bn-' + p.id, title: bnTitle(p) + (eta ? ETA_SUFFIX + eta : ''), price: p.price, retail: 0, photo, eta }); if (p.ottoman) bn.push({ id: 'bn-' + p.id + '-ott', title: bnOttTitle(p), price: p.ottoman, retail: 0, photo: BN_OTT[p.id] ? 'https://hq.billyscouches.com/public/bn/' + p.id + '-ott' : photo, eta });
