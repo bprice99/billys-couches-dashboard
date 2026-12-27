@@ -104,7 +104,7 @@ const SOPS = [
   intro: 'Walk-in hours run just like a showing, with two differences: more than one customer can be in the store at once, and you have dead time between customers. There is always something to do.',
   sections: [
   { h: 'Before 11 AM', blocks: [
-    { list: ['Do everything in "Before the customer arrives" from the Store Showing SOP: music on, dust couches, check the floor, pull price cards off sold couches.', 'Open Store Mode on the store iPad or your phone.', 'Tap your name in "Who\'s here?" and set it to Walk-in hours.'] },
+    { list: ['Do everything in "Before the customer arrives" from the Store Showing SOP: music on, dust couches, check the floor, pull price cards off sold couches.', 'Open Store Mode on your phone.', 'Tap your name in "Who\'s here?" and set it to Walk-in hours.'] },
     { why: 'Your name on Store Mode is how your walk-ins and your sales get counted for you.' } ] },
   { h: 'Every customer: same as a showing', blocks: [
     { p: 'Greeting, questions and checkout are exactly the Store Showing SOP. Know it cold.' },
