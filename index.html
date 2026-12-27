@@ -2315,7 +2315,8 @@ function renderWalkins(){
   // Walk-in sales come in on their own: orders rung up from Store Mode during walk-in hours (RAW.walkinOrders).
   // Days from before that existed fall back to the old ticks / Store Mode "bought" taps.
   const WO = RAW.walkinOrders || [], nk = v => String(v || '').toLowerCase().replace(/[^a-z]/g, '');
-  const dayInfo = d => { const sl = RAW.sales.filter(x => ymd(x.date) === d), wo = WO.filter(o => o.date === d), tk = TK[d] || [];
+  const dayInfo = d => { const sl = RAW.sales.filter(x => ymd(x.date) === d), tk = TK[d] || [], paidN = new Set(sl.map(x => nk(x.name)));
+    const wo = WO.filter(o => o.date === d && (o.kind !== 'qr' || paidN.has(nk(o.name))));   // QR self-checkouts count once they show up as paid in the Sales Log
     const names = new Set(wo.map(o => nk(o.name))), isW = x => wo.length ? names.has(nk(x.name)) : tk.includes(wkKey(x));
     const picked = sl.filter(isW), other = sl.filter(x => !isW(x));
     const hostBought = Object.values(BH[d] || {}).reduce((a, v) => a + (v.bought || 0), 0) || (LG[d] || {}).sold || 0;
@@ -2338,7 +2339,7 @@ function renderWalkins(){
     : `<div class="wk-live"><div class="wk-lh"><span class="wk-dot r"></span>Closed &middot; next walk-ins ${next}</div>
        <div class="wk-big">${big(last ? last.walk : 0, 'Walk-ins ' + (last ? wkLabel(last.sat) : ''))}${big(last ? last.bought : 0, 'Bought')}${big(last ? pc(last.bought, last.walk) : '–', 'Conversion')}${big(money(last ? last.rev : 0), 'Revenue')}</div></div>`;
   const detail = x => { const dt = toDate(x.d), future = x.d > today;
-    const woRows = x.wo.length ? x.wo.map(o => `<tr><td>${esc(o.name)}</td><td><small>${esc((o.items || []).join(', '))}</small></td><td><small>${esc(o.host || '')}</small></td><td class="n">${money(o.total || 0)}</td></tr>`).join('')
+    const woRows = x.wo.length ? x.wo.map(o => `<tr><td>${esc(o.name)}</td><td><small>${esc((o.items || []).join(', '))}</small></td><td><small>${o.kind === 'qr' ? 'Scanned QR' : esc(o.host || '')}</small></td><td class="n">${money(o.total || 0)}</td></tr>`).join('')
       : x.picked.map(s => `<tr><td>${esc(s.name)}</td><td><small>${esc(s.couch || '')}</small></td><td><small>ticked</small></td><td class="n">${money(s.rev)}</td></tr>`).join('');
     const walkT = woRows ? `<div class="wk-sl">Walk-in sales</div><table class="wk-tk"><tr><th>Customer</th><th>Couch</th><th>Rung up by</th><th class="n">Total</th></tr>${woRows}</table>` : `<div class="wk-mut">${future ? 'Not here yet.' : 'No walk-in sales rung up from Store Mode this day.'}</div>`;
     const othT = x.other.length ? `<div class="wk-sl">Other orders this day <small>(online or appointments, not counted)</small></div><table class="wk-tk">${x.other.map(s => `<tr><td>${esc(s.name)}</td><td><small>${esc(s.source || '')}</small></td><td class="n">${money(s.rev)}</td></tr>`).join('')}</table>` : '';

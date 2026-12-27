@@ -3658,10 +3658,11 @@ app.post('/public/walkin-order', async (req, res) => {
   try { const b = req.body || {}, name = clean(b.name, 80), ref = clean(b.ref, 40) || ('w' + Date.now().toString(36)); if (!name) return res.status(400).json({ error: 'name required' });
     const list = (await kget(WALKIN_ORDERS, [])) || []; if (list.some(o => o.ref === ref)) return res.json({ ok: true, dup: true });
     const date = ctToday(), host = clean(b.host, 30) || '?';
-    list.push({ at: Date.now(), date, ref, name, phone: String(b.phone || '').replace(/\D/g, '').slice(-10), total: Math.round((Number(b.total) || 0) * 100) / 100, host, items: (Array.isArray(b.items) ? b.items : []).slice(0, 6).map(x => clean(x, 120)) });
+    const kind = b.kind === 'qr' ? 'qr' : 'team';   // qr = customer checked out themselves from a price-card QR in the store
+    list.push({ at: Date.now(), date, ref, kind, name, phone: String(b.phone || '').replace(/\D/g, '').slice(-10), total: Math.round((Number(b.total) || 0) * 100) / 100, host, items: (Array.isArray(b.items) ? b.items : []).slice(0, 6).map(x => clean(x, 120)) });
     await kset(WALKIN_ORDERS, list.slice(-2000));
     // Same customer twice in a day (e.g. an add-on) only counts as one buyer.
-    if (list.filter(o => o.date === date && o.name.toLowerCase() === name.toLowerCase()).length === 1) {
+    if (kind === 'team' && list.filter(o => o.date === date && o.name.toLowerCase() === name.toLowerCase()).length === 1) {
       const m = (await kget('bcd:walkinsBought', {})) || {}; m[date] = (m[date] || 0) + 1; await kset('bcd:walkinsBought', m);
       const ev = (await kget('bcd:walkinEvents', [])) || []; ev.push({ at: Date.now(), date, kind: 'bought', d: 1, by: host }); await kset('bcd:walkinEvents', ev.slice(-3000)); }
     res.json({ ok: true });
