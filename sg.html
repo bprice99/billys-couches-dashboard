@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scotchgard proof · Billy's Couches</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f1ec;color:#241a15;font:16px/1.5 -apple-system,"Segoe UI",Inter,system-ui,sans-serif;padding:20px 16px 40px}
+.card{max-width:420px;margin:0 auto;background:#fff;border:1px solid #e5ddd3;border-radius:18px;padding:22px}
+h1{font-size:22px;margin:0 0 14px}.who{font-weight:700;font-size:18px}.meta{color:#6f6158;font-size:14px;margin-top:2px}
+label{display:block;font-size:13px;font-weight:700;color:#6f6158;margin:20px 0 6px;text-transform:uppercase;letter-spacing:.05em}
+select{width:100%;font:inherit;font-size:17px;padding:13px;border:1px solid #d9cfc4;border-radius:12px;background:#fff}
+button{width:100%;margin-top:16px;font:700 17px/1.2 inherit;background:#241a15;color:#fff;border:0;border-radius:14px;padding:17px;cursor:pointer}
+button:disabled{opacity:.45}.done{background:#eaf6ee;border:1px solid #b9dfc6;border-radius:14px;padding:16px;margin-top:18px;font-weight:600}
+.err{color:#b03a2e;margin-top:12px;font-size:14px}
+</style></head><body>
+<div class="card" id="c"><h1>🛡️ Scotchgard proof</h1><p class="meta">Loading…</p></div>
+<script>
+const tok = location.pathname.split('/').pop(), c = document.getElementById('c');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const doneHtml = d => `<div class="done">✓ Scotchgarded by ${esc(d.by)} at ${esc(d.time)} on ${esc(d.day)}, ${esc(d.md)}</div>`;
+fetch('/public/sg/' + tok).then(r => r.json()).then(d => {
+  if (!d.ok) { c.innerHTML = '<h1>🛡️ Scotchgard proof</h1><p class="err">' + esc(d.error || 'Link not found') + '</p>'; return; }
+  const head = `<h1>🛡️ Scotchgard proof</h1><div class="who">${esc(d.name)} · ${esc(d.couch)}</div><div class="meta">${esc(d.type)}${d.when ? ' · ' + esc(d.when) : ''}</div>`;
+  if (d.done) { c.innerHTML = head + doneHtml(d.done); return; }
+  c.innerHTML = head + `<label for="n">Who's applying it?</label><select id="n"><option value="">Pick your name</option>${d.team.map(n => `<option>${esc(n)}</option>`).join('')}</select>
+    <button id="go" disabled>Couch has been Scotchgarded ✓</button><div class="err" id="e"></div>`;
+  const n = document.getElementById('n'), go = document.getElementById('go');
+  n.onchange = () => { go.disabled = !n.value; };
+  go.onclick = async () => {
+    go.disabled = true; go.textContent = 'Saving…';
+    try { const r = await fetch('/public/sg/' + tok, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: n.value }) }); const j = await r.json();
+      if (!j.ok) throw new Error(j.error || 'Try again');
+      c.innerHTML = head + doneHtml(j.done) + (j.texted === false ? '<p class="err">Saved, but the text to the customer didn\'t send. Let Billy know.</p>' : '<p class="meta" style="margin-top:12px">The customer just got a text with this proof.</p>');
+    } catch (e) { document.getElementById('e').textContent = e.message; go.disabled = false; go.textContent = 'Couch has been Scotchgarded ✓'; }
+  };
+}).catch(() => { c.innerHTML = '<h1>🛡️ Scotchgard proof</h1><p class="err">Couldn\'t load. Check your connection and refresh.</p>'; });
+</script></body></html>

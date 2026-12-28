@@ -4244,6 +4244,35 @@ app.post('/public/order-create', async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 app.get('/s/:token', (req, res) => res.sendFile(path.join(__dirname, 'schedule.html')));
+// ---------- Scotchgard proof ----------
+// Each order with Scotchgard gets its own link (in the calendar event). Whoever applies it taps it, picks their name,
+// and confirms. HQ saves who and when (Central time) on the order and texts the customer.
+function sgLink(o) { if (!o.sgTok) o.sgTok = crypto.randomBytes(5).toString('hex'); return `${PUBLIC_BASE}/sg/${o.sgTok}`; }
+const sgFind = (m, tok) => /^[a-f0-9]{10}$/.test(tok) ? Object.values(m).find(o => o.sgTok === tok) : null;
+const sgWhen = t => { const d = new Date(t), o = { timeZone: 'America/Chicago' };
+  return { time: d.toLocaleTimeString('en-US', { ...o, hour: 'numeric', minute: '2-digit' }), day: d.toLocaleDateString('en-US', { ...o, weekday: 'long' }), md: d.toLocaleDateString('en-US', { ...o, month: 'numeric', day: 'numeric' }) }; };
+async function sgTeam() { const r = { ...DEFAULT_RATES, ...(await kget(KEYS.rates, {}).catch(() => ({}))) };
+  return Object.keys(r).filter(k => Number(r[k]) > 0).map(k => k.charAt(0).toUpperCase() + k.slice(1)).sort(); }
+app.get('/sg/:tok', (req, res) => res.set('Cache-Control', 'no-cache').set('X-Robots-Tag', 'noindex').sendFile(path.join(__dirname, 'sg.html')));
+app.get('/public/sg/:tok', async (req, res) => {
+  try { const o = sgFind(await getSched(), req.params.tok); if (!o) return res.status(404).json({ error: 'Link not found' });
+    const b = o.booking || {}, done = o.scotchgard ? { by: o.scotchgard.by, ...sgWhen(o.scotchgard.at) } : null;
+    res.json({ ok: true, name: String(o.name || '').split(/\s+/).map((w, i) => i ? w.charAt(0) + '.' : w).join(' '), couch: (o.couches || []).map(c => c.title).join(' + '),
+      type: /deliv/i.test(o.type) ? 'Delivery' : 'Pickup', when: b.label || '', team: await sgTeam(), done }); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.post('/public/sg/:tok', async (req, res) => {
+  try { const m = await getSched(), o = sgFind(m, req.params.tok); if (!o) return res.status(404).json({ error: 'Link not found' });
+    if (o.scotchgard) return res.json({ ok: true, done: { by: o.scotchgard.by, ...sgWhen(o.scotchgard.at) }, already: true });
+    const team = await sgTeam(), by = team.find(n => n.toLowerCase() === String((req.body || {}).name || '').trim().toLowerCase());
+    if (!by) return res.status(400).json({ error: 'Pick your name' });
+    const at = Date.now(), w = sgWhen(at), first = String(o.name || '').trim().split(/\s+/)[0] || 'there';
+    const text = `Hi ${first}, your couch was just Scotchgarded by ${by} at ${w.time} on ${w.day}, ${w.md}.`;
+    const phone = (o.booking && o.booking.phone) || o.phone;
+    o.scotchgard = { by, at, texted: await sendText(phone, text).catch(() => false) };
+    await setSched(m); res.json({ ok: true, done: { by, ...w }, texted: o.scotchgard.texted }); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
 // Employee Check-in (replaces the Jotform): public form at /checkin, answers saved in bcd:checkins, shown on the Employees tab.
 app.get('/checkin', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'checkin.html')));
 app.post('/public/checkin', async (req, res) => {
@@ -4360,6 +4389,7 @@ app.post('/public/sched/:token', async (req, res) => {
       ...bnPickList((o.couches || []).map(c => c.title)),
       extrasNew.length ? `Added when scheduling: ${extrasNew.map(a => a.label).join(', ')} (paid by card link)` : '',
       holdDays ? `Holding fee: ${holdDays} day${holdDays > 1 ? 's' : ''} past the free ${HOLD_FREE_DAYS} ($${holdDays * HOLD_RATE})${holdFee ? ' - paid by card link' : ''}` : '',
+      allAdds.some(a => /scotch/i.test(a)) ? `Scotchgard proof (tap after applying): ${sgLink(o)}` : '',
       ...(o.couches || []).filter(c => c && c.photo).map((c, i, all) => all.length > 1 ? `Photo ${i + 1}: ${c.photo}` : `Photo: ${c.photo}`)].filter(x => x !== '').join('\n');
     const row = [new Date().toLocaleDateString('en-US', { timeZone: 'America/Chicago' }), o.name, fmtPhone(phone), address, city, zip, isDel ? 'Delivery' : 'Pickup', couch, allAdds.join(', '), `${date} ${winLabel(win)}`, o.from || 'Order app'];
     const j = await sheetsBook({ eventId: prev.eventId || '', title: `${isDel ? 'Delivery' : 'Pick up'} for ${o.name}${bnPickList((o.couches || []).map(c => c.title)).length ? ' (Brand New)' : ''}`, start: start.toISOString(), end: end.toISOString(),
@@ -4397,8 +4427,9 @@ app.get('/public/next-slot', async (req, res) => {
 });
 // HQ: bookings list for the Scheduling tab.
 app.get('/api/sched', async (req, res) => {
-  try { const m = await getSched(), list = Object.values(m).sort((a, b) => (b.booking ? b.booking.date : '').localeCompare(a.booking ? a.booking.date : '') || b.created - a.created).slice(0, 200)
-    .map(o => ({ token: o.token, name: o.name, phone: o.phone, type: o.type, couch: o.couches.map(c => c.title).join(' + '), photo: (o.couches[0] || {}).photo || '', addons: [...o.addons, ...((o.booking || {}).extras || [])], created: o.created, booking: o.booking || null, link: schedLink(o.token), extraDue: o.extraDue || 0, until: o.until || null, noHold: !!o.noHold }));
+  try { const m = await getSched(), sg0 = Object.values(m).filter(x => x.sgTok).length, list = Object.values(m).sort((a, b) => (b.booking ? b.booking.date : '').localeCompare(a.booking ? a.booking.date : '') || b.created - a.created).slice(0, 200)
+    .map(o => ({ token: o.token, name: o.name, phone: o.phone, type: o.type, sg: [...o.addons, ...((o.booking || {}).extras || [])].some(a => /scotch/i.test(a)) ? { link: sgLink(o), done: o.scotchgard || null } : null, couch: o.couches.map(c => c.title).join(' + '), photo: (o.couches[0] || {}).photo || '', addons: [...o.addons, ...((o.booking || {}).extras || [])], created: o.created, booking: o.booking || null, link: schedLink(o.token), extraDue: o.extraDue || 0, until: o.until || null, noHold: !!o.noHold }));
+    if (Object.values(m).filter(x => x.sgTok).length !== sg0) await setSched(m);   // keep new Scotchgard proof links
     res.json({ ok: true, list, cfg: await slotCfg(), defaults: SLOT_DEFAULT }); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
