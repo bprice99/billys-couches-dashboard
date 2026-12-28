@@ -219,6 +219,7 @@ table.pct{width:100%;font-size:13.5px}table.pct td,table.pct th{text-align:left;
 .ofilters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.ofilters button{padding:7px 14px;border-radius:99px;border:1px solid var(--line);background:#fff;font-weight:600;cursor:pointer}.ofilters button.on{background:var(--text);color:#fff;border-color:var(--text)}
 .olist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .tylist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.tyscript{background:#fff8e6;border:1px solid #f0d58a;border-radius:16px;padding:14px 16px;margin-bottom:14px}.tyscript b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#8a6d1c;margin-bottom:4px}.tyscript p{margin:0;font-size:17px;font-weight:600}
 .tycard{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}.tycard.done{opacity:.6}
 .tychk{flex:none;cursor:pointer;position:relative;width:30px;height:30px;margin-top:2px}.tychk input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
 .tychk span{display:block;width:30px;height:30px;border:2px solid var(--text);border-radius:8px}.tychk input:checked+span{background:#2e7d4f;border-color:#2e7d4f}.tychk input:checked+span::after{content:'✓';color:#fff;font-weight:800;font-size:19px;display:flex;justify-content:center;line-height:26px}
@@ -611,7 +612,7 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
     </section>
     <section id="tab-cash" hidden><div id="cashBody"></div><div id="bankBody"></div></section>
     <section id="tab-offers" hidden><div id="offersBody"></div></section>
-    <section id="tab-thanks" hidden><div id="sigBody"></div><div id="tyBody"></div></section>
+    <section id="tab-thanks" hidden><div class="tyscript"><b>What to write</b><p>&ldquo;Thanks for supporting my small business, [Name]. Enjoy the new couch! &ndash; Billy&rdquo;</p></div><div id="sigBody"></div><div id="tyBody"></div></section>
     <section id="tab-sched" hidden>
       <div class="card"><h2>Scheduling links <small>make one for a customer, it goes in their receipt text</small><span style="flex:1"></span><button class="btn sm" id="scTest">Preview</button><button class="btn sm p" id="scNew">+ New scheduling link</button></h2>
         <div id="scNewBox" hidden style="background:var(--bg);border-radius:12px;padding:14px;margin-bottom:14px">
