@@ -1102,6 +1102,20 @@ app.get('/api/signed', async (req, res) => {
     res.json({ ok: true, signed: signed.sort((a, b) => b.created.localeCompare(a.created)), formUrl, links });
   } catch (e) { res.json({ ok: true, signed: [], formUrl, links, error: e.message }); }
 });
+// Push Billy a notification for every new signed Signature & Agreement form (checks the proxy every 2 min).
+async function signWatch() {
+  const cards = await newSignForm(true), seen = await kget('bcd:signSeen', null), ids = cards.map(c => String(c.id));
+  if (!seen) return kset('bcd:signSeen', ids.slice(0, 1000)); // first run: don't alert on old forms
+  const fresh = cards.filter(c => !seen.includes(String(c.id)));
+  if (!fresh.length) return;
+  await kset('bcd:signSeen', [...fresh.map(c => String(c.id)), ...seen].slice(0, 1000));
+  for (const c of fresh.slice(0, 5)) {
+    const how = /deliver/i.test(c.method || '') ? 'delivered' : /picked/i.test(c.method || '') ? 'picked up' : /today/i.test(c.method || '') ? 'bought today' : '';
+    pushAll('✍️ Agreement signed', `${c.name || 'A customer'} signed${how ? ' · ' + how : ''}`, '/?tab=thanks', 'sign-' + c.id).catch(() => {});
+  }
+}
+setInterval(() => signWatch().catch(e => console.log('[sign watch]', e.message)), 2 * 60 * 1000);
+setTimeout(() => signWatch().catch(() => {}), 20000);
 app.post('/api/signed/link', async (req, res) => {
   try { const k = clean(req.body.key, 120); if (!k) return res.status(400).json({ error: 'key required' });
     const m = await kget('bcd:sigLinks', {}); if (req.body.val) m[k] = clean(req.body.val, 40); else delete m[k];
