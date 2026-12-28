@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Your info · Billy's Couches</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f1ec;color:#241a15;font:16px/1.5 -apple-system,"Segoe UI",Inter,system-ui,sans-serif;padding:20px 16px 40px}
+.card{max-width:440px;margin:0 auto;background:#fff;border:1px solid #e5ddd3;border-radius:18px;padding:22px}
+.logo{display:block;height:46px;margin:0 auto 14px}h1{font-size:22px;margin:0 0 6px}p{margin:0 0 14px;color:#6f6158}
+label{display:block;font-size:13px;font-weight:700;color:#6f6158;margin:14px 0 6px}
+input{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid #d9cfc4;border-radius:12px;background:#fff;margin-bottom:8px}
+.row{display:flex;gap:8px}.row input{margin-bottom:0}
+button{width:100%;margin-top:18px;font:700 17px/1.2 inherit;background:#241a15;color:#fff;border:0;border-radius:14px;padding:16px;cursor:pointer}
+button:disabled{opacity:.5}.err{color:#b03a2e;margin-top:10px;font-size:14px}
+</style></head><body>
+<div class="card" id="c"><img class="logo" src="/logo.png" alt="Billy's Couches"><p>Loading…</p></div>
+<script>
+const tok = location.pathname.split('/').pop(), c = document.getElementById('c');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const logo = '<img class="logo" src="/logo.png" alt="Billy\'s Couches">';
+const thanks = '<h1>Thank you!</h1><p>You\'re all set. Enjoy the new couch!</p>';
+fetch('/public/info/' + tok).then(r => r.json()).then(d => {
+  if (!d.ok) { c.innerHTML = logo + '<p class="err">' + esc(d.error) + '</p>'; return; }
+  if (d.done) { c.innerHTML = logo + thanks; return; }
+  c.innerHTML = logo + `<h1>Hi ${esc(d.first)}!</h1><p>Thanks again for shopping with us. Add your info below so we have it on file.</p>
+    <label for="name">Full name</label><input id="name" autocomplete="name" value="${esc(d.name)}">
+    <label for="email">Email</label><input id="email" type="email" autocomplete="email">
+    <label>Address</label><input id="street" autocomplete="address-line1" placeholder="Street address"><input id="street2" autocomplete="address-line2" placeholder="Apt, suite (optional)">
+    <div class="row"><input id="city" autocomplete="address-level2" placeholder="City" style="flex:2"><input id="state" autocomplete="address-level1" value="MO" style="flex:.7"><input id="zip" inputmode="numeric" autocomplete="postal-code" placeholder="ZIP" style="flex:1"></div>
+    <button id="go">Submit</button><div class="err" id="e"></div>`;
+  const v = id => document.getElementById(id).value.trim(), go = document.getElementById('go');
+  go.onclick = async () => {
+    go.disabled = true; go.textContent = 'Saving…';
+    try { const r = await fetch('/public/info/' + tok, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: v('name'), email: v('email'), street: v('street'), street2: v('street2'), city: v('city'), state: v('state'), zip: v('zip') }) });
+      const j = await r.json(); if (!j.ok) throw new Error(j.error || 'Try again'); c.innerHTML = logo + thanks;
+    } catch (e) { document.getElementById('e').textContent = e.message; go.disabled = false; go.textContent = 'Submit'; }
+  };
+}).catch(() => { c.innerHTML = logo + '<p class="err">Couldn\'t load. Check your connection and refresh.</p>'; });
+</script></body></html>

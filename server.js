@@ -4253,6 +4253,38 @@ const sgWhen = t => { const d = new Date(t), o = { timeZone: 'America/Chicago' }
   return { time: d.toLocaleTimeString('en-US', { ...o, hour: 'numeric', minute: '2-digit' }), day: d.toLocaleDateString('en-US', { ...o, weekday: 'long' }), md: d.toLocaleDateString('en-US', { ...o, month: 'numeric', day: 'numeric' }) }; };
 async function sgTeam() { const r = { ...DEFAULT_RATES, ...(await kget(KEYS.rates, {}).catch(() => ({}))) };
   return Object.keys(r).filter(k => Number(r[k]) > 0).map(k => k.charAt(0).toUpperCase() + k.slice(1)).sort(); }
+// ---------- Customer info request (for buyers who never filled out the sign-off form) ----------
+// HQ makes a link for one customer; they add email + address. That adds their thank-you card and their Customer Database row.
+const IR_KEY = 'bcd:infoReq';
+app.post('/api/info-request', async (req, res) => {
+  try { const b = req.body || {}, name = clean(b.name, 80), phone = String(b.phone || '').replace(/\D/g, '').slice(-10);
+    if (!name || phone.length !== 10) return res.status(400).json({ error: 'Name and phone required' });
+    const m = (await kget(IR_KEY, {})) || {}, tok = crypto.randomBytes(5).toString('hex');
+    m[tok] = { name, phone, couch: clean(b.couch, 200), type: clean(b.type, 30) || 'Pick up', date: /^\d{4}-\d{2}-\d{2}$/.test(b.date || '') ? b.date : new Date().toISOString().slice(0, 10), created: Date.now() };
+    await kset(IR_KEY, m); res.json({ ok: true, link: `${PUBLIC_BASE}/i/${tok}` }); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.get('/i/:tok', (req, res) => res.set('Cache-Control', 'no-cache').set('X-Robots-Tag', 'noindex').sendFile(path.join(__dirname, 'info.html')));
+app.get('/public/info/:tok', async (req, res) => {
+  const x = ((await kget(IR_KEY, {})) || {})[req.params.tok]; if (!x) return res.status(404).json({ error: 'This link has expired. Text Billy at (314) 899-7503.' });
+  res.json({ ok: true, first: x.name.split(/\s+/)[0], name: x.name, couch: x.couch, done: !!x.done });
+});
+app.post('/public/info/:tok', async (req, res) => {
+  try { const m = (await kget(IR_KEY, {})) || {}, x = m[req.params.tok]; if (!x) return res.status(404).json({ error: 'This link has expired. Text Billy at (314) 899-7503.' });
+    if (x.done) return res.json({ ok: true, already: true });
+    const b = req.body || {}, name = clean(b.name, 80) || x.name, email = clean(b.email, 160).toLowerCase(), street = clean(b.street, 120), street2 = clean(b.street2, 60), city = clean(b.city, 60), state = clean(b.state, 2).toUpperCase() || 'MO', zip = String(b.zip || '').replace(/\D/g, '').slice(0, 5);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ error: 'Enter a valid email' });
+    if (!street || !city || zip.length !== 5) return res.status(400).json({ error: 'Add your full address' });
+    const line1 = street + (street2 ? ', ' + street2 : ''), line2 = `${city}, ${state} ${zip}`;
+    const cards = await kget('bcd:manualCards', []);
+    cards.unshift({ id: 'm' + crypto.randomBytes(5).toString('hex'), form: 'manual', name, line1, line2, type: x.type, date: x.date, submitted: new Date().toISOString().slice(0, 10) });
+    await kset('bcd:manualCards', cards.slice(0, 500)); ty.at = 0;
+    x.done = { at: Date.now(), name, email, line1, line2 }; await kset(IR_KEY, m);
+    pushCustomers([{ at: Date.now(), name, email, phone: fmtPhone(x.phone), street: line1, city, state, zip, couch: x.couch }]).catch(e => console.log('Customer Database add failed', e.message));
+    pushAll('📬 Customer info in', `${name} added their address. Their thank-you card is ready.`, '/#thanks', 'info').catch(() => {});
+    res.json({ ok: true }); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
 app.get('/sg/:tok', (req, res) => res.set('Cache-Control', 'no-cache').set('X-Robots-Tag', 'noindex').sendFile(path.join(__dirname, 'sg.html')));
 app.get('/public/sg/:tok', async (req, res) => {
   try { const o = sgFind(await getSched(), req.params.tok); if (!o) return res.status(404).json({ error: 'Link not found' });
