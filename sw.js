@@ -11,7 +11,9 @@ self.addEventListener('notificationclick', e => {
   e.notification.close();
   const url = (e.notification.data && e.notification.data.url) || '/';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-    for (const c of list) { if ('focus' in c) { c.navigate(url).catch(() => {}); return c.focus(); } }
+    // HQ already open: tell it which tab to show (navigate() doesn't work in every browser, e.g. the iPhone home-screen app).
+    const c = list.find(x => 'focus' in x && new URL(x.url).origin === self.location.origin);
+    if (c) { c.postMessage({ bcOpen: url }); return c.focus().catch(() => {}); }
     return self.clients.openWindow(url);
   }));
 });

@@ -3163,7 +3163,7 @@ app.post('/public/fit', async (req, res) => {
     if (!old) {
       const body = new URLSearchParams({ phone, name, page: '/will-it-fit (sizing tool)' }); if (sess.smsOk) body.set('smsOk', '1');
       firstDibsScriptUrl().then(u => u && fetch(u, { method: 'POST', body })).catch(() => {});
-      pushAll('New sizing tool lead', name, '/', 'fit-' + id).catch(() => {});
+      pushAll('New sizing tool lead', name, '/?tab=fit', 'fit-' + id).catch(() => {});
     }
   } catch (e) { console.log('fit lead error', e.message); res.status(500).json({ error: "Couldn't send the text. Try again in a minute." }); }
 });
@@ -3248,7 +3248,7 @@ app.post('/public/ai-room', async (req, res) => {
     await kset('bcd:aiLeads', leads.slice(-2000));
     res.json({ ok: true, id, sid, url: roomLink(sid) });
     if (isNew) saveLeadToSheet({ name, phone, email, emailOk, smsOk, couch: d.title });
-    if (isNew) pushAll('New AI preview lead', `${name} · ${d.title}`, '/', 'ai-' + sid).catch(() => {});
+    if (isNew) pushAll('New AI preview lead', `${name} · ${d.title}`, '/?tab=fit', 'ai-' + sid).catch(() => {});
   } catch (e) { aiErr(res, e); }
 });
 // Their own room page (the link we text them)
@@ -4280,7 +4280,7 @@ app.post('/public/info/:tok', async (req, res) => {
     await kset('bcd:manualCards', cards.slice(0, 500)); ty.at = 0;
     x.done = { at: Date.now(), name, email, line1, line2 }; await kset(IR_KEY, m);
     pushCustomers([{ at: Date.now(), name, email, phone: fmtPhone(x.phone), street: line1, city, state, zip, couch: x.couch }]).catch(e => console.log('Customer Database add failed', e.message));
-    pushAll('📬 Customer info in', `${name} added their address. Their thank-you card is ready.`, '/#thanks', 'info').catch(() => {});
+    pushAll('📬 Customer info in', `${name} added their address. Their thank-you card is ready.`, '/?tab=thanks', 'info').catch(() => {});
     res.json({ ok: true }); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -5381,7 +5381,7 @@ app.post('/public/worklog', async (req, res) => {
     const mineW = (log.entries || []).filter(x => x.date >= W.mon && x.date <= W.sun && String(x.name || '').trim().split(/\s+/)[0].toLowerCase().replace(/^gunarr$/, 'gunnarr') === k);
     const sum = f => mineW.reduce((t, x) => t + (x[f] || 0), 0), hrs = Math.round(sum('hours') * 100) / 100, deep = sum('deep'), sold = sum('sold');
     res.json({ ok: true, entry: e, week: { hours: hrs, showBonus: sold * 20, deep, deepToGo: Math.max(0, 4 - deep), cleanBonus: deep >= 4 ? 20 : 0, est: Math.round((hrs * (rates[k] || 0) + sold * 20 + (deep >= 4 ? 20 : 0)) * 100) / 100 } });
-    pushAll('Work log', `${name}: ${hours} hrs${e.sold ? ' · ' + e.sold + ' sold' : ''}`, '/', 'wl-' + e.id).catch(() => {});
+    pushAll('Work log', `${name}: ${hours} hrs${e.sold ? ' · ' + e.sold + ' sold' : ''}`, '/?tab=payroll', 'wl-' + e.id).catch(() => {});
   } catch (err) { res.status(500).json({ error: 'Could not save. Try again.' }); }
 });
 // HQ: remove a mistaken shift from the HQ work log
@@ -6151,7 +6151,7 @@ app.post('/public/showing', async (req, res) => {
     await kset(SHF_KEY, s); refreshGoogle().catch(() => {});
     const when = `${shfDay(date)} at ${slot.label}`;
     if (!b._texted) sendText(phone, `Hi ${first}! You're booked to see couches ${when} at our showroom, 126 E Orleans St, Pacific. - Billy's Couches`).catch(() => {});
-    pushAll(isBn ? '✨ New BRAND NEW showing' : 'New showing', `${name} · ${when}${couch ? ' · ' + couch.title : ''}${utm.src === 'new' ? ' · from the Brand New page' : ''}`, '/?tab=sched', 'showing').catch(() => {});   // HQ app notification only, no text
+    pushAll(isBn ? '✨ New BRAND NEW showing' : 'New showing', `${name} · ${when}${couch ? ' · ' + couch.title : ''}${utm.src === 'new' ? ' · from the Brand New page' : ''}`, '/?tab=showings', 'showing').catch(() => {});   // HQ app notification only, no text
     res.json({ ok: true, when, first, couch: couch ? couch.title : '' });
   } catch (e) { console.log('Showing booking failed', e.message); res.status(500).json({ error: 'Could not book that time. Text Billy at (314) 899-7503.' }); }
 });
