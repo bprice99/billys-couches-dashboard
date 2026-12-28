@@ -116,6 +116,7 @@ const SOPS = [
     { p: 'Nothing catches their eye? Sign them up for First Dibs before they leave.' } ] },
   { h: 'Count every walk-in', blocks: [
     { list: ['Every person or group who walks in: tap + Walk-in in Store Mode right away.', 'Mistake? Tap undo walk-in.'] },
+    { img: 'walkin-counter.png', cap: 'The walk-in counter in Store Mode. Tap + Walk-in for every person or group.' },
     { why: 'Walk-ins vs. sales is how Billy knows if walk-in hours are worth it. No tap, no data.' } ] },
   { h: 'Ring up every sale through Store Mode', blocks: [
     { p: 'During walk-in hours, every sale goes through Store Mode, then New order. Never the regular order app link.' },
@@ -128,7 +129,8 @@ const SOPS = [
   { h: 'Dead time: there is always something to do', blocks: [
     { p: 'When no one needs you, you are expected to work. Walk-in hours pay for 4 hours of productive time, not 4 hours of waiting.' },
     { list: ['Sweep up crumbs and bugs (we get crickets). The sweeper is in the closet.', 'Brush off couches.', 'Fluff cushions that look worn or wrinkled.', 'Fix walkways: no couch touching another couch or a wall, and clear paths between them.', 'Refill the store: swap out sold couches, stand the sold ones up tall in the warehouse, bring over new arrivals and ready-to-go pallets and unwrap them. Follow the Swap Out & Refill SOP.', 'Inspect couches: make sure the imperfections on each price card match the couch.', 'Take new photos of couches that don\'t look their best on the website and send them to Billy.'] },
-    { tip: 'Keep an eye on the door the whole time. When someone walks in, stop what you\'re doing and greet them. Customers always come before dead-time tasks.' } ] },
+    { tip: 'Keep an eye on the door the whole time. When someone walks in, stop what you\'re doing and greet them. Customers always come before dead-time tasks.' },
+    { p: 'Working in the warehouse? Check back in the store every 5 to 10 minutes. If a customer has been looking around for a few minutes with no one up front, that\'s not the end of the world. Most people actually like browsing on their own. As soon as you notice someone, go up to them and greet them.' } ] },
   { h: 'At 3 PM', blocks: [
     { list: ['Finish with anyone still in the store. Don\'t rush them out.', 'Make sure every walk-in was tapped and every sale went through Store Mode.', 'Log your shift in the work log, including walk-ins and walk-in sales.'] } ] } ] },
 

@@ -16,12 +16,13 @@
 table{width:100%;border-collapse:collapse;margin:8px 0;font-size:14.5px}td{border-top:1px solid var(--line);padding:8px 6px;vertical-align:top}td:first-child{font-weight:700;width:40%}
 .quiz{display:block;text-align:center;background:var(--red);color:#fff;text-decoration:none;font-weight:800;border-radius:12px;padding:14px;margin-top:16px;font-size:16px}
 .foot{text-align:center;color:var(--mut);font-size:12px;margin-top:14px}
+.pic{margin:12px 0}.pic img{display:block;max-width:100%;border:1px solid #e5ddd3;border-radius:12px}.pic figcaption{font-size:13px;color:#7a6e64;margin-top:6px}
 </style></head><body><div id="app"></div>
 <script src="/sops-data.js"></script>
 <script>
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const slug = location.pathname.split('/').filter(Boolean)[1] || '', S = SOPDATA.SOPS.find(x => x.slug === slug && x.sections), Q = SOPDATA.QUIZZES.find(q => q.sop === slug);
-const blk = b => b.p ? `<p>${esc(b.p)}</p>` : b.list ? `<ul>${b.list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`
+const blk = b => b.img ? `<figure class="pic"><img src="/public/sop-img/${esc(b.img)}" alt="${esc(b.cap||'')}" loading="lazy">${b.cap ? `<figcaption>${esc(b.cap)}</figcaption>` : ''}</figure>` : b.p ? `<p>${esc(b.p)}</p>` : b.list ? `<ul>${b.list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`
   : b.say ? `<div class="box say"><b>Say this</b>${esc(b.say)}</div>` : b.ask ? `<div class="box ask"><b>Ask this</b>${esc(b.ask)}</div>`
   : b.why ? `<div class="box why"><b>Why it matters</b>${esc(b.why)}</div>` : b.tip ? `<div class="box tip">${esc(b.tip)}</div>` : b.warn ? `<div class="box warn">⚠️ ${esc(b.warn)}</div>`
   : b.table ? `<table>${b.table.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>` : '';

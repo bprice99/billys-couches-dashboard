@@ -5264,6 +5264,8 @@ for (const [kind, K] of Object.entries(SOP_CHECK)) {
 }
 // ---------- SOP library + assessments (content lives in sops-data.js, shared with the pages) ----------
 const SOPDATA = require('./sops-data.js'), QUIZ_KEY = 'bcd:quizResults', quizHits = new Map();
+// SOP pictures (screenshots that show the team what a section is talking about).
+app.get('/public/sop-img/:f', (req, res) => /^[a-z0-9-]+\.(png|jpg)$/.test(req.params.f) ? res.set('Cache-Control', 'public, max-age=3600').sendFile(path.join(__dirname, 'sop-img', req.params.f), e => e && !res.headersSent && res.sendStatus(404)) : res.sendStatus(404));
 app.get('/sops-data.js', (req, res) => res.set('Cache-Control', 'no-cache').type('js').sendFile(path.join(__dirname, 'sops-data.js')));
 app.get('/sop/:slug', (req, res, next) => { if (!SOPDATA.SOPS.some(x => x.slug === req.params.slug && x.sections)) return next();
   res.set('Cache-Control', 'no-cache').set('X-Robots-Tag', 'noindex').sendFile(path.join(__dirname, 'sop.html')); });
