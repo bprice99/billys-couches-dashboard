@@ -4251,8 +4251,7 @@ function sgLink(o) { if (!o.sgTok) o.sgTok = crypto.randomBytes(5).toString('hex
 const sgFind = (m, tok) => /^[a-f0-9]{10}$/.test(tok) ? Object.values(m).find(o => o.sgTok === tok) : null;
 const sgWhen = t => { const d = new Date(t), o = { timeZone: 'America/Chicago' };
   return { time: d.toLocaleTimeString('en-US', { ...o, hour: 'numeric', minute: '2-digit' }), day: d.toLocaleDateString('en-US', { ...o, weekday: 'long' }), md: d.toLocaleDateString('en-US', { ...o, month: 'numeric', day: 'numeric' }) }; };
-async function sgTeam() { const r = { ...DEFAULT_RATES, ...(await kget(KEYS.rates, {}).catch(() => ({}))) };
-  return Object.keys(r).filter(k => Number(r[k]) > 0).map(k => k.charAt(0).toUpperCase() + k.slice(1)).sort(); }
+async function sgTeam() { return (await avTeam()).map(t => t.name).sort(); }   // active team only (members switched off in HQ drop out)
 // ---------- Customer info request (for buyers who never filled out the sign-off form) ----------
 // HQ makes a link for one customer; they add email + address. That adds their thank-you card and their Customer Database row.
 const IR_KEY = 'bcd:infoReq';
