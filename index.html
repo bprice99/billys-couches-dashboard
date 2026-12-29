@@ -489,7 +489,7 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
     <section id="tab-customers" hidden><div id="cuDibs"></div><div id="cuBody"></div></section>
 
     <!-- PAYROLL -->
-    <section id="tab-hiring" hidden><div id="hireLinks"></div><div class="card" style="margin:14px 0"><h2>New-hire progress <small>matched by name</small></h2><div style="overflow-x:auto"><table id="hireProg"></table></div></div>
+    <section id="tab-hiring" hidden><div class="card" style="margin:0 0 14px"><h2>Hiring numbers <small>last 30 days vs the 30 before</small></h2><div id="hireStats"><p class="empty">Loading...</p></div></div><div id="hireLinks"></div><div class="card" style="margin:14px 0"><h2>New-hire progress <small>matched by name</small></h2><div style="overflow-x:auto"><table id="hireProg"></table></div></div>
       <div class="card" id="apCard" style="margin:14px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Applicants <small id="apNew"></small></h2><button class="btn" id="apCopy" type="button">🔗 Copy apply link</button></div>
         <p class="empty" style="font-size:12.5px;margin:6px 0 10px">hq.billyscouches.com/apply · add ?role=driver, ?role=cleaner or ?role=forklift to a job post to skip the first step.</p>
         <div id="apTabs" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"></div><div id="apList"><p class="empty">Loading...</p></div></div>
@@ -2015,8 +2015,30 @@ document.addEventListener('click', async e => {
 });
 // ---------- Hiring tab: links to send, new-hire progress, applicants ----------
 let HIRE = null;
+// Hiring numbers: the applicant funnel, treated like the customer funnel (leads -> booked -> walked -> bench/hired), plus where applicants come from.
+function renderHireStats(){
+  const el = $('hireStats'); if (!el || !AP || !AP.list) return;
+  const L = AP.list, now = Date.now(), D = 864e5, win = (a, b) => L.filter(x => x.at >= now - a * D && x.at < now - b * D);
+  const cur = win(30, 0), prev = win(60, 30);
+  const f = l => ({ apps: l.length, booked: l.filter(x => x.walk).length, walked: l.filter(x => x.walk && x.walk.start < now).length,
+    bench: l.filter(x => x.stage === 'bench').length, hired: l.filter(x => ['training', 'hired'].includes(x.stage)).length,
+    waiting: l.filter(x => x.stage === 'new' && !x.walk).length,
+    speed: (() => { const t = l.filter(x => x.walk && x.walk.at).map(x => (x.walk.at - x.at) / D); return t.length ? t.reduce((a, b) => a + b, 0) / t.length : null; })() });
+  const A = f(cur), B = f(prev), pct = (n, d) => d ? Math.round(n / d * 100) + '%' : '–';
+  const tile = (label, v, pv, sub) => `<div style="background:var(--bg,#f7f3ee);border-radius:10px;padding:10px 12px"><div style="font-size:12px;color:var(--muted)">${label}</div><div style="font-size:22px;font-weight:800">${v}</div><div style="font-size:11.5px;color:var(--muted)">${sub || ''}${pv !== undefined ? (sub ? ' · ' : '') + 'was ' + pv : ''}</div></div>`;
+  const roles = {}, srcs = {}; cur.forEach(x => { roles[x.role] = (roles[x.role] || 0) + 1; srcs[x.source || 'Unknown'] = (srcs[x.source || 'Unknown'] || 0) + 1; });
+  const benchBy = {}; L.filter(x => x.stage === 'bench').forEach(x => { benchBy[x.role] = (benchBy[x.role] || 0) + 1; });
+  const list = o => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${esc(k)} <b>${v}</b>`).join(' · ') || '–';
+  el.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">
+    ${tile('Applicants', A.apps, B.apps)}${tile('Booked walkthrough', A.booked, B.booked, pct(A.booked, A.apps) + ' of applicants')}
+    ${tile('Walked', A.walked, B.walked)}${tile('Benched', A.bench, B.bench)}${tile('Hired', A.hired, B.hired)}
+    ${tile('Days to book', A.speed === null ? '–' : A.speed.toFixed(1), B.speed === null ? '–' : B.speed.toFixed(1), 'apply → booked')}</div>
+    ${A.waiting ? `<p style="margin:10px 0 0;font-size:13px;color:var(--red)"><b>${A.waiting}</b> applicant${A.waiting > 1 ? 's' : ''} still waiting on a text</p>` : ''}
+    <div style="font-size:13px;margin-top:10px;line-height:1.7"><div><span style="color:var(--muted)">By role:</span> ${list(roles)}</div><div><span style="color:var(--muted)">Where they found us:</span> ${list(srcs)}</div><div><span style="color:var(--muted)">Bench now:</span> ${list(benchBy)}</div></div>`;
+}
 async function renderHiring(){
   await renderApplicants(true);
+  renderHireStats();
   try { const [ag, so] = await Promise.all([fetch('/api/agreements', { cache: 'no-store' }).then(r => r.json()), fetch('/api/sops', { cache: 'no-store' }).then(r => r.json())]); HIRE = { ag: ag.list || [], res: so.results || [] }; } catch (e) { HIRE = HIRE || { ag: [], res: [] }; }
   const O = location.origin, nm = s => String(s || '').toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim();
   const link = (emoji, t, sub, url, what) => `<div class="card" style="margin-bottom:8px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:22px">${emoji}</span><div style="flex:1;min-width:170px"><b>${t}</b><div style="font-size:12.5px;color:var(--muted)">${sub}</div></div>${url ? `<button class="btn sm" data-sopcopy="${O + url}" data-what="${what}">📋 Copy</button>` : `<a class="btn sm" href="#" data-gotab="sops">Open SOPs tab</a>`}</div></div>`;
