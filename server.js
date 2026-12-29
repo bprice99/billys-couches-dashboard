@@ -2404,7 +2404,7 @@ app.post('/api/justsold/remove', async (req, res) => {
 });
 async function buildRecent() {
   if (recentCache.data && Date.now() - recentCache.at < 5 * 60 * 1000 && recentCache.live === saleLive()) return;
-  const shortName = n => { const w = String(n || '').trim().split(/\s+/).filter(Boolean); if (!w.length) return '';
+  const shortName = n => { const w = String(n || '').replace(/\([^)]*\)?/g, ' ').replace(/[^A-Za-z' -]/g, ' ').trim().split(/\s+/).filter(x => /^[A-Za-z']{2,}$/.test(x) && !/^(cash|card|venmo|zelle|check|walk|in|customer|unknown|n\/a)$/i.test(x)); if (!w.length) return '';
     const f = w[0][0].toUpperCase() + w[0].slice(1).toLowerCase(); return w.length > 1 ? f + ' ' + w[w.length - 1][0].toUpperCase() + '.' : f; };
   const list = await recentOrders(5);
   recentCache = { at: Date.now(), live: saleLive(), data: list.filter(o => !(/ottoman|armless/i.test(o.title || '') && !/sectional|sofa|couch|chair|loveseat|recliner/i.test(o.title || ''))).slice(0, 20).map(o => {   // ottoman-only sales never show in the pop-up (couches sold WITH an ottoman do)
