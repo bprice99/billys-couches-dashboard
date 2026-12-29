@@ -4922,6 +4922,7 @@ const DROP_VIDEOS = {
   '95b17f463f3b': { f: 'lowell-gray-tour', h: 'Take a closer look', pts: ['Modular pieces you can rearrange', 'Deep seats', 'Fabric and cushions up close'] },
   '8a225ac5e493': { f: 'derry-tour', h: 'Take a closer look', pts: ['Fabric and cushions up close'] },
   'efc4d22eadb2': { f: 'langdon-tour', h: 'Take a closer look', pts: ['Storage ottoman', 'Chaise', 'Fabric and cushions up close'] },
+  'b868e8c15cfe': { f: 'raylin-chaise-tour', h: 'Take a closer look', pts: ['Matching ottoman', 'Fabric and cushions up close'] },
   '882a9a5f619a': { f: 'drayden-tour', h: 'Take a closer look', pts: ['Matching ottoman', 'Fabric and cushions up close'] },
   '03f00e9ae16a': { f: 'caley-tour', h: 'Take a closer look', pts: ['Reversible chaise', 'Fabric and cushions up close'] },   // Henredon Murphy (file name is old)
 };
