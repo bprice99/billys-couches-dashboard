@@ -94,7 +94,7 @@ function draw(msg){
   const day = D.days.find(d => d.date === ST.date), dn = d => new Date(d + 'T12:00:00Z');
   $('app').innerHTML = `<div class="pad">
     <div class="h">Hey ${esc(D.first)}, come see the showroom</div>
-    <p class="p">Pick a time for a quick walkthrough. You'll see the warehouse, meet the team and learn what the ${esc(D.role.toLowerCase())} job looks like. It takes about 20 minutes.</p>
+    <p class="p">Pick a time for a quick walkthrough with Billy. You'll see the showroom and warehouse and learn what the ${esc(D.role.toLowerCase())} job looks like. It takes about 15 minutes.</p>
     ${msg ? `<div class="note">${esc(msg)}</div>` : ''}
     <div class="lbl">Pick a day</div>
     <div class="days">${D.days.map(d => `<button class="day${d.date === ST.date ? ' on' : ''}${d.slots.length ? '' : ' full'}" ${d.slots.length ? `onclick="ST.date='${d.date}';ST.min=null;draw()"` : 'disabled'}>
