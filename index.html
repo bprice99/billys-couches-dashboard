@@ -1946,7 +1946,7 @@ document.addEventListener('click', async e => {
 // ---------- Applicants (job applications from hq.billyscouches.com/apply) ----------
 let AP = null, apTab = 'new';
 const AP_ST = [['new', 'New'], ['walk', 'Walkthrough'], ['training', 'Training'], ['hired', 'Hired'], ['passed', 'Passed'], ['all', 'All']];
-const apRole = r => ({ 'Couch Cleaner': ['Cleaner', '#e3f0e4', '#2f6b3a'], 'Driver': ['Driver', '#e6ecf7', '#2f4a7a'], 'Forklift Operator': ['Forklift', '#f3e2c4', '#7a5414'] }[r] || [r, '#eee', '#555']);
+const apRole = r => ({ 'Warehouse & Delivery': ['Warehouse & Delivery', '#f3e2c4', '#7a5414'], 'Couch Cleaner': ['Cleaner', '#e3f0e4', '#2f6b3a'], 'Driver': ['Driver', '#e6ecf7', '#2f4a7a'], 'Forklift Operator': ['Forklift', '#f3e2c4', '#7a5414'] }[r] || [r, '#eee', '#555']);
 const apPill = (t, bg, fg) => `<span style="display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:2px 8px;margin:4px 4px 0 0;background:${bg};color:${fg}">${esc(t)}</span>`;
 const apAgo = t => { const m = Math.round((Date.now() - t) / 60000); return m < 60 ? m + 'm ago' : m < 1440 ? Math.round(m / 60) + 'h ago' : Math.round(m / 1440) + 'd ago'; };
 const apOpen = {};
@@ -1964,8 +1964,8 @@ async function renderApplicants(force){
   const rows = L.filter(a => a.stage !== 'passed' && a.stage !== 'bench'), bench = L.filter(a => a.stage === 'bench');
   if (!rows.length && !bench.length) { el.innerHTML = '<p class="empty">Nobody here yet.</p>'; return; }
   const card = a => { const an = a.answers || {}, [rl, bg, fg] = apRole(a.role), good = (k, t) => an[k] ? (an[k] === 'Yes' ? apPill(t + ' ✓', '#e3f1e8', '#1f6b3d') : apPill((an[k] === 'Expired' ? t + ' expired' : 'No ' + t.toLowerCase()), '#fbe9e7', '#a2443d')) : '';
-    const tags = apPill(rl, bg, fg) + good('license', 'License') + good('transport', 'Own ride') + good('dolly', 'Dolly solo') + good('driving', 'Driving exp') + good('certified', 'Certified') + good('unload', 'Unloads by hand') + (a.vid ? '' : apPill('No video', '#fbe9e7', '#a2443d')) + (a.walk && a.walk.when ? apPill((a.walk.start > Date.now() ? 'Walkthrough ' : 'Walked ') + a.walk.when.replace(/^\w+day, /, ''), '#e8eef9', '#2f4f8a') : '');
-    const notes = [an.drivingNote, an.years ? an.years + ' yrs forklift' : '', an.types].filter(Boolean).map(esc).join(' · ');
+    const tags = apPill(rl, bg, fg) + good('license', 'License') + good('transport', 'Own ride') + good('dolly', 'Dolly solo') + good('driving', 'Driving exp') + good('certified', 'Certified') + good('unload', 'Unloads by hand') + good('lift', 'Lifts heavy') + good('boxtruck', 'Box truck') + good('showings', 'Showings') + (a.vid ? '' : apPill('No video', '#fbe9e7', '#a2443d')) + (a.walk && a.walk.when ? apPill((a.walk.start > Date.now() ? 'Walkthrough ' : 'Walked ') + a.walk.when.replace(/^\w+day, /, ''), '#e8eef9', '#2f4f8a') : '');
+    const notes = [an.drivingNote, an.boxtruckNote, an.years ? an.years + (a.role === 'Driver' ? ' yrs driving' : ' yrs forklift') : '', an.types].filter(Boolean).map(esc).join(' · ');
     const first = esc(a.first || a.name.split(' ')[0]), sms = 'sms:' + a.phone + (/iPhone|iPad|Mac/.test(navigator.userAgent) ? '&' : '?') + 'body=' + encodeURIComponent(`Hi ${a.first || ''}, it's Billy with Billy's Couches. Thanks for applying! Pick a time to come see the showroom and meet the team: ${a.wlink}`), smsTo = body => 'sms:' + a.phone + (/iPhone|iPad|Mac/.test(navigator.userAgent) ? '&' : '?') + 'body=' + encodeURIComponent(body), onBench = a.stage === 'bench';
     const benchTxt = `Hey ${a.first || ''}, great meeting you. Our team is full right now, but you're at the top of our list for ${String(a.role || '').toLowerCase()}. I'll text you as soon as a spot opens up. - Billy`;
     const next = { new: ['walk', 'Booked walkthrough'], walk: ['training', 'Move to training'], training: ['hired', 'Hired'] }[a.stage];
@@ -2027,7 +2027,7 @@ async function renderHiring(){
   HIRE.ag.forEach(a => { const p = add(a.name, a.role); if (p && !p.ag) { p.ag = a; p.role = a.role; } });
   HIRE.res.forEach(r => { const p = P[nm(r.name)]; if (p && (!p.q[r.quiz] || r.right > p.q[r.quiz].right)) p.q[r.quiz] = r; });
   const qc = r => r ? `<span style="font-weight:700;color:${r.passed ? 'var(--green,#2e7d4f)' : 'var(--red)'}">${r.right}/${r.total}</span>` : '<span style="color:var(--muted)">–</span>';
-  const roleQ = role => /driver|helper|forklift/i.test(role || '') ? 'delivery' : '';
+  const roleQ = role => /driver|helper|forklift|warehouse|delivery/i.test(role || '') ? 'delivery' : '';
   const rows = Object.values(P);
   $('hireProg').innerHTML = rows.length ? `<tr><th>Name</th><th>Role</th><th>Applied</th><th>Handbook</th><th>Role quiz</th><th>Agreement</th><th>W-9</th></tr>` + rows.map(p => { const rq = roleQ(p.role);
     return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.role || '')}</td><td>${p.app ? '✓' : '–'}</td><td>${qc(p.q.handbook)}</td><td>${rq ? qc(p.q[rq]) : (p.q.showing ? qc(p.q.showing) : '<span style="color:var(--muted)">n/a</span>')}</td>

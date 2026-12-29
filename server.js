@@ -5903,7 +5903,7 @@ app.get('/api/agreements/sig/:id', async (req, res) => {
   try { const m = String(await kget('bcd:agsig:' + String(req.params.id).replace(/[^a-f0-9]/g, ''), '')).match(/^data:image\/png;base64,(.+)$/); if (!m) return res.sendStatus(404);
     res.set('Cache-Control', 'private, no-store').type('image/png').send(Buffer.from(m[1], 'base64')); } catch (e) { res.sendStatus(404); }
 });
-const APP_KEY = 'bcd:applicants', APP_STAGES = ['new', 'walk', 'bench', 'training', 'hired', 'passed'], APP_ROLES = ['Couch Cleaner', 'Driver', 'Forklift Operator'];
+const APP_KEY = 'bcd:applicants', APP_STAGES = ['new', 'walk', 'bench', 'training', 'hired', 'passed'], APP_ROLES = ['Warehouse & Delivery', 'Driver'];   // Couch Cleaner and Forklift Operator retired Dec 2026 (old applicants keep theirs)
 const appHits = new Map();
 app.get('/apply', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'apply.html')));
 app.post('/public/apply/vchunk', async (req, res) => {
