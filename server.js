@@ -4913,7 +4913,6 @@ const DROP_VIDEOS = {
   '7cbb188815d3': { f: 'palisade-power', h: 'Watch the power recline', pts: ['Power recline', 'Power lift headrests', 'Console with cup holders'] },
   '4187b1629ac8': { f: 'keira-power', h: 'Watch the power recline', pts: ['Power recline', 'Power headrests', 'Buttons built into the side'] },
   'e4a29c9ffed0': { f: 'bryson-power', h: 'Watch the power recline', pts: ['Power recline', 'Power headrest'] },
-  '85e25d9ef2f3': { f: 'rowan-power', h: 'Watch the power recline', pts: ['Power recline', 'Power headrest'] },
   'f9b1e42346d9': { f: 'raylin-tour', h: 'Take a closer look', pts: ['Matching ottoman', 'Soft, plush back cushions'] },   // Drayden (file name is old)
   'b4592ac96837': { f: 'cameron-sleeper', h: 'See the pull-out sleeper', pts: ['Pull-out sleeper', 'Storage under the chaise'] },
   '0b3890c38274': { f: 'baldwin-tour', h: 'Take a closer look', pts: ['Top-grain leather', 'Tufted rolled arms and back'] },
