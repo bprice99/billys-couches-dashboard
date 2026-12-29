@@ -4449,6 +4449,8 @@ app.post('/public/sched/:token', async (req, res) => {
     o.booking = { date, win, label: `${day.label} · ${slot.label}`, address, city, zip, room, notes, phone, email, why: clean(b.why, 300) || prev.why || '', extras, eventId: j.eventId || prev.eventId || '', at: Date.now(), moved: !!prev.date, photoAttached: !!j.attached };
     if (extrasNew.length || holdFee) o.extraDue = (o.extraDue || 0) + due;
     if (holdFee) o.holdPaidDays = holdDays;
+    // Undecided buyers get both a delivery and a pick up link; once they book one, the other link goes away.
+    if (o.twin && m[o.twin] && !m[o.twin].booking) { delete m[o.twin]; delete o.twin; }
     m[o.token] = o; await setSched(m);
     cache.at = 0;   // so the next HQ load re-reads the calendar
     if (!prev.date) pushCustomers([custRow(o)]).catch(e => console.log('Customer Database add failed', e.message));
@@ -4491,6 +4493,16 @@ app.post('/api/sched/extend', async (req, res) => {
     if (typeof b.name === 'string' && b.name.trim()) o.name = clean(b.name, 60);   // fix a customer's name (Customer Database / Thank You Cards use it)
     if (Array.isArray(b.allow)) o.allow = b.allow.filter(x => /^\d{4}-\d{2}-\d{2}\|\d{1,2}(:\d{2})?-\d{1,2}(:\d{2})?$/.test(x)).slice(0, 10);
     await setSched(m); res.json({ ok: true, token: o.token, type: o.type, booked: !!o.booking, texted, until: o.until || null, noHold: !!o.noHold, url: schedLink(o.token) }); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
+// HQ: give an undecided buyer a second link for the other option (pick up vs delivery). Booking either removes the other.
+app.post('/api/sched/twin', async (req, res) => {
+  try { const b = req.body || {}, m = await getSched(), o = m[String(b.token || '')]; if (!o) return res.status(404).json({ error: 'not found' });
+    if (o.twin && m[o.twin]) return res.json({ ok: true, token: o.twin, type: m[o.twin].type, url: schedLink(o.twin), existed: true });
+    const token = crypto.randomBytes(6).toString('hex'), t = { ...o, token, type: o.type === 'pickup' ? 'delivery' : 'pickup', created: Date.now(), twin: o.token };
+    delete t.booking; delete t.prevBooking; delete t.sgTok; delete t.scotchgard; delete t.allow; o.twin = token; m[token] = t;
+    let texted; if (typeof b.text === 'string' && b.text.trim()) texted = await sendText(o.phone, String(b.text).replace('{link}', schedLink(token)).trim().slice(0, 600));
+    await setSched(m); res.json({ ok: true, token, type: t.type, url: schedLink(token), texted }); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
 // HQ: remove a booking (and its calendar event).
