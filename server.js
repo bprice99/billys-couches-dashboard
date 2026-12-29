@@ -440,6 +440,8 @@ async function fetchGoogle() {
   let j;
   try { j = JSON.parse(text); } catch { throw new Error('Apps Script did not return data. Check the deployment.'); }
   if (j.error) throw new Error('Sheet: ' + j.error);
+  // Applicant walkthroughs are booked on the showing calendar (so they block that time) but aren't showings.
+  if (Array.isArray(j.showings)) { const w = r => /^walkthrough/i.test(r[1] || ''); j.walks = j.showings.filter(w); j.showings = j.showings.filter(r => !w(r)); }
   cache = { at: Date.now(), data: j };
   kset('bcd:googleCache', cache).catch(() => {});
   return j;
@@ -5901,7 +5903,7 @@ app.get('/api/agreements/sig/:id', async (req, res) => {
   try { const m = String(await kget('bcd:agsig:' + String(req.params.id).replace(/[^a-f0-9]/g, ''), '')).match(/^data:image\/png;base64,(.+)$/); if (!m) return res.sendStatus(404);
     res.set('Cache-Control', 'private, no-store').type('image/png').send(Buffer.from(m[1], 'base64')); } catch (e) { res.sendStatus(404); }
 });
-const APP_KEY = 'bcd:applicants', APP_STAGES = ['new', 'walk', 'training', 'hired', 'passed'], APP_ROLES = ['Couch Cleaner', 'Driver', 'Forklift Operator'];
+const APP_KEY = 'bcd:applicants', APP_STAGES = ['new', 'walk', 'bench', 'training', 'hired', 'passed'], APP_ROLES = ['Couch Cleaner', 'Driver', 'Forklift Operator'];
 const appHits = new Map();
 app.get('/apply', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'apply.html')));
 app.post('/public/apply/vchunk', async (req, res) => {
@@ -5927,9 +5929,38 @@ app.post('/public/apply', async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 const apVLink = a => PUBLIC_BASE + '/apply?v=' + a.id + '.' + a.vtok;
+const apWLink = a => PUBLIC_BASE + '/walk?v=' + a.id + '.' + a.vtok;
+// Applicant books their own store walkthrough from the link in Billy's text. Same open times as showings; it goes on the
+// showing calendar as "Walkthrough: <name>" (kept out of showing stats) and the applicant moves to Walkthrough.
+let WALK_PEND = [];
+const apByTok = async v => { const [id, tok] = String(v || '').split('.'), list = (await kget(APP_KEY, [])) || []; return { list, a: list.find(x => x.id === id && x.vtok && x.vtok === tok) }; };
+app.get('/walk', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'walk.html')));
+app.get('/public/walk', async (req, res) => {
+  try { const { a } = await apByTok(req.query.v); if (!a || a.stage === 'passed') return res.status(404).json({ error: 'This link has expired. Text Billy at (314) 899-7503.' });
+    const s = await shfState(), days = await shfDays(s);
+    res.json({ ok: true, first: a.first, role: a.role, booked: a.walk && a.walk.start > Date.now() ? a.walk.when : '', days: days.map(d => ({ date: d.date, label: d.label, closed: !!d.closed, slots: d.slots.map(x => ({ min: x.min, label: x.label })) })) });
+  } catch (e) { res.status(500).json({ error: 'Could not load times. Text Billy at (314) 899-7503.' }); }
+});
+app.post('/public/walk', async (req, res) => {
+  try { const b = req.body || {}, { list, a } = await apByTok(b.v); if (!a || a.stage === 'passed') return res.status(404).json({ error: 'This link has expired. Text Billy at (314) 899-7503.' });
+    if (a.walk && a.walk.start > Date.now()) return res.status(409).json({ error: `You're already booked for ${a.walk.when}. Text Billy at (314) 899-7503 to change it.` });
+    const date = clean(b.date, 10), min = Number(b.min), s = await shfState(), day = (await shfDays(s, date))[0], slot = day && day.slots.find(x => x.min === min);
+    if (!slot) return res.status(409).json({ error: 'That time was just taken. Please pick another.' });
+    const start = ctAt(date, min), end = new Date(start.getTime() + s.cfg.slot * 60e3), when = `${shfDay(date)} at ${slot.label}`;
+    const P = (k, v) => `<p><strong>${k}</strong></p><p>${shfEsc(v)}</p>`;
+    const j = await sheetsBook({ title: `Walkthrough: ${a.name} (${a.role} applicant)`, start: start.toISOString(), end: end.toISOString(), location: '126 E Orleans St, Pacific, MO 63069',
+      desc: P('Name:', a.name) + P('Phone Number:', fmtPhone(a.phone)) + P('Applying for:', a.role) + '<p>Booked from the HQ walkthrough link</p>' });
+    WALK_PEND = WALK_PEND.filter(t => t > Date.now() - 864e5).concat(start.getTime()); SHF_CACHE.at = 0;
+    a.walk = { start: start.getTime(), when, eventId: j.eventId || '', at: Date.now() }; if (a.stage === 'new') { a.stage = 'walk'; a.stageAt = Date.now(); }
+    await kset(APP_KEY, list); refreshGoogle().catch(() => {});
+    res.json({ ok: true, when, first: a.first });
+    sendText(a.phone, `Hi ${a.first}, you're booked for a walkthrough ${when} at our showroom, 126 E Orleans St, Pacific. See you then. - Billy`).catch(() => {});
+    pushAll('Walkthrough booked', `${a.name} · ${a.role} · ${when}`, '/?tab=hiring', 'walk').catch(() => {});
+  } catch (e) { console.log('Walkthrough booking failed', e.message); res.status(500).json({ error: 'Could not book that time. Text Billy at (314) 899-7503.' }); }
+});
 app.get('/api/applicants', async (req, res) => { try { const list = (await kget(APP_KEY, [])) || []; let ch = false;
   list.forEach(a => { if (!a.vtok) { a.vtok = crypto.randomBytes(4).toString('hex'); ch = true; } }); if (ch) await kset(APP_KEY, list);
-  res.json({ ok: true, list: list.map(a => ({ ...a, vlink: a.vid ? '' : apVLink(a) })), link: PUBLIC_BASE + '/apply' }); } catch (e) { res.status(500).json({ error: e.message }); } });
+  res.json({ ok: true, list: list.map(a => ({ ...a, vlink: a.vid ? '' : apVLink(a), wlink: apWLink(a) })), link: PUBLIC_BASE + '/apply' }); } catch (e) { res.status(500).json({ error: e.message }); } });
 // Applicant sends their intro video later from the link we texted them. It lands on the Hiring tab, not in TextMagic.
 app.post('/public/apply/video', async (req, res) => {
   try { const [id, tok] = String((req.body || {}).v || '').split('.'), vid = String((req.body || {}).vid || '');
@@ -6091,7 +6122,8 @@ const shfEsc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<
 const shfRange = (lo, hi) => shfHm(lo).replace(':00', '').replace(' ', '').toLowerCase() + '-' + shfHm(hi).replace(':00', '').replace(' ', '').toLowerCase();
 async function shfDays(s, onlyDate) {
   const cfg = s.cfg, g = await google(false).catch(() => ({})), today = ctYmd(new Date()), now = Date.now();
-  const rows = (g.showings || []).filter(r => r[0]), shows = rows.filter(r => !/cancel/i.test(r[1] || '')).map(r => Date.parse(r[0]));
+  const rows = (g.showings || []).concat(g.walks || []).filter(r => r[0]), shows = rows.filter(r => !/cancel/i.test(r[1] || '')).map(r => Date.parse(r[0]));
+  WALK_PEND.forEach(t => { if (!rows.some(r => Math.abs(Date.parse(r[0]) - t) < 60e3)) shows.push(t); });
   // Booked here but not on the calendar copy yet (only for ~15 min). Once it's on the calendar, the calendar decides:
   // a showing marked canceled there frees its slot again.
   Object.values(s.book).forEach(b => { if (now - (b.created || 0) < 15 * 60e3 && !rows.some(r => Math.abs(Date.parse(r[0]) - b.start) < 60e3)) shows.push(b.start); });
