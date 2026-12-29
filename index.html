@@ -340,6 +340,13 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
 .wk-lv{color:#2e7d4f;font-weight:700}.wk-bar{display:inline-block;height:8px;background:#a8463a;border-radius:4px;vertical-align:middle;margin-left:8px}.wk-det td{background:#fbf8f4;text-align:left;padding:10px 12px}
 .wk-day{background:#fff;border:1px solid #ece3d8;border-radius:10px;padding:10px 12px;margin-bottom:8px}.wk-dh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.wk-dh input{width:70px;margin-left:6px;padding:5px 8px;border:1px solid #d9cbbb;border-radius:8px}
 .wk-sl{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#8a7b70;margin:10px 0 2px}.wk-sl small{text-transform:none;letter-spacing:0;font-weight:600}.wk-tk{width:100%;margin-top:8px;font-size:13px}.wk-tk th{font-size:11px;color:#8a7b70;text-align:left}.wk-tk .n{text-align:right}.wk-tk input{width:17px;height:17px}.wk-mut{font-size:12px;color:#8a7b70;margin-top:6px}
+/* Signed agreement forms: no inner scroll box; on phones each form is a stacked row (nothing to swipe sideways). */
+.sgwrap{overflow:visible}
+@media(max-width:760px){.sgt,.sgt tbody{display:block;width:100%}.sgt tr:first-child{display:none}
+.sgt tr{display:grid;grid-template-columns:52px 1fr;gap:6px 12px;padding:14px 0;border-bottom:1px solid var(--line,#eee)}
+.sgt td{display:block;padding:0!important;border:0!important;white-space:normal!important}.sgt td:nth-child(1){grid-row:1/span 5;color:var(--muted)}
+.sgt td:nth-child(n+2){grid-column:2}.sgt td:empty{display:none}.sgt select{display:block;width:100%;max-width:100%!important;margin-top:6px}
+.sgt td.n .btn{margin:4px 6px 0 0}}
 </style></head>
 <body>
 <div class="app">
@@ -4337,7 +4344,7 @@ function renderSigned(){
   el.innerHTML = `<div class="card" style="margin-bottom:16px"><h2>Signed agreement forms <small>newest first · checked against the last 14 days of sales</small></h2>
     ${SG.error ? `<div class="err" style="display:block">${esc(SG.error)}</div>` : ''}
     <div class="ofilters"><button data-sgf="all" class="${SGF === 'all' ? 'on' : ''}">All</button><button data-sgf="signed" class="${SGF === 'signed' ? 'on' : ''}">Signed</button><button data-sgf="unsigned" class="${SGF === 'unsigned' ? 'on' : ''}">Sold, not signed (${R.unsigned.length})</button></div>
-    <div style="overflow-x:auto;max-height:460px"><table><tr><th>Date</th><th>Name</th><th>Getting it</th><th>Matches sale</th><th>Card</th><th></th></tr>${rows.map(r => r.h).join('') || '<tr><td colspan="6" class="empty">Nothing here.</td></tr>'}</table></div></div>`;
+    <div class="sgwrap"><table class="sgt"><tr><th>Date</th><th>Name</th><th>Getting it</th><th>Matches sale</th><th>Card</th><th></th></tr>${rows.map(r => r.h).join('') || '<tr><td colspan="6" class="empty">Nothing here.</td></tr>'}</table></div></div>`;
 }
 document.addEventListener('click', async e => {
   const f = e.target.closest && e.target.closest('[data-sgf]'); if (f) { SGF = f.dataset.sgf; renderSigned(); return; }
