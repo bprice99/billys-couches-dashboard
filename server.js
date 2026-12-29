@@ -3537,14 +3537,14 @@ app.post('/public/fd-signup', express.text({ type: '*/*', limit: '4kb' }), async
     res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: 'failed' }); }
 });
-async function syncWarmLeads() {
-  if (warmSyncing || !CFG.API) return; warmSyncing = true;
-  try {
+// Everyone worth a follow-up text: no-shows, showed-but-didn't-buy and cancels (30 days), Will It Fit leads, warehouse and First Dibs phone signups.
+// Buyers come off. Feeds both the TextMagic Warm Leads list and HQ's Follow-ups tab.
+async function warmWant() {
     const g = await google(false), now = Date.now(), from = now - 30 * 864e5, to = now + 30 * 864e5;
-    const rows = (g.showings || []).map(([iso, title, color, phone]) => {
+    const rows = (g.showings || []).map(([iso, title, color, phone, soon, couch]) => {
       const t = String(title || ''), at = new Date(iso).getTime();
       const status = /cancel/i.test(t) ? 'canceled' : (/no.?show/i.test(t) || color === '8') ? 'noshow' : (color === '2' || color === '10') ? 'bought' : at > now ? 'upcoming' : 'showed';
-      return { at, status, phone: tmPhone(phone), name: t.replace(/\(.*?\)/g, '').replace(/^\s*(🔑\s*)?(self[- ]guided\s*)?showing\s*(for)?\s*/i, '').trim() };
+      return { at, status, couch: String(couch || ''), phone: tmPhone(phone), name: t.replace(/\(.*?\)/g, '').replace(/^\s*(🔑\s*)?(self[- ]guided\s*)?showing\s*(for)?\s*/i, '').trim() };
     }).filter(x => x.phone && !isNaN(x.at));
     const buyers = new Set(rows.filter(x => x.status === 'bought').map(x => x.phone));
     try { Object.values(await getSched()).forEach(o => { const p = tmPhone(o.phone); if (p) buyers.add(p); }); } catch {}
@@ -3560,9 +3560,27 @@ async function syncWarmLeads() {
     // Will It Fit leads (who didn't opt out of texts and haven't bought) stay on the list too.
     // Warehouse "first dibs" requests stay on the list 30 days.
     try { ((await kget(WD_KEY, [])) || []).forEach(l => { const phone = tmPhone(l.phone); if (!phone || buyers.has(phone) || want.has(phone) || now - (l.at || 0) > 30 * 864e5) return; want.set(phone, { at: l.at, status: 'dibs', phone, name: '' }); }); } catch {}
-    try { ((await kget('bcd:fitLeads', [])) || []).forEach(l => { const phone = tmPhone(l.phone); if (!phone || l.smsOk === false || l.bought || buyers.has(phone) || want.has(phone)) return; want.set(phone, { at: Date.parse(l.at) || now, status: 'fit', phone, name: String(l.name || '') }); }); } catch {}
+    try { ((await kget('bcd:fitLeads', [])) || []).forEach(l => { const phone = tmPhone(l.phone); if (!phone || l.smsOk === false || l.bought || buyers.has(phone) || want.has(phone)) return; want.set(phone, { at: Date.parse(l.at) || now, status: 'fit', phone, name: String(l.name || ''), couch: String(l.couch || '') }); }); } catch {}
     // First Dibs signups who added a phone: on the list for 30 days after they sign up (unless they bought).
     try { const cut = now - 30 * 864e5; ((await kget(FD_PHONES, [])) || []).forEach(l => { if (!l.phone || l.at < cut || buyers.has(l.phone) || want.has(l.phone)) return; want.set(l.phone, { at: l.at, status: 'firstdibs', phone: l.phone, name: String(l.name || '') }); }); } catch {}
+    want.rows = rows; return want;
+}
+// HQ Follow-ups tab: the same list, with when each person was last texted from the tab.
+app.get('/api/leads', async (req, res) => {
+  try { const [want, sent] = await Promise.all([warmWant(), kget('bcd:fuTexted', {})]);
+    res.json({ ok: true, list: [...want.values()].map(x => ({ ...x, texted: (sent || {})[x.phone] || 0 })), showLink: PUBLIC_BASE + '/showing' }); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.post('/api/leads/texted', async (req, res) => {
+  try { const phone = tmPhone((req.body || {}).phone); if (!phone) return res.status(400).json({ error: 'phone' });
+    const m = (await kget('bcd:fuTexted', {})) || {}; m[phone] = Date.now();
+    Object.keys(m).forEach(k => { if (Date.now() - m[k] > 120 * 864e5) delete m[k]; }); await kset('bcd:fuTexted', m); res.json({ ok: true }); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
+async function syncWarmLeads() {
+  if (warmSyncing || !CFG.API) return; warmSyncing = true;
+  try {
+    const now = Date.now(), want = await warmWant(), rows = want.rows;
     const st = await kget('bcd:tmWarm', { listId: null, people: {} });
     if (!st.listId) {
       const f = await tmApi('GET', `/api/v2/lists/search?query=${encodeURIComponent(WARM_LIST)}&limit=50`);

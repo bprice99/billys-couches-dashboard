@@ -369,6 +369,7 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
     <a class="nav" data-tab="offers">Couch Offers<span class="obadge" id="offerBadge" hidden></span></a>
     <div class="navh">Customers</div>
     <a class="nav" data-tab="customers">👥 Customers</a>
+    <a class="nav" data-tab="leads">Follow-ups</a>
     <a class="nav" data-tab="showings">Showing Tracker<span class="obadge" id="nb-showings" hidden></span></a>
     <a class="nav" data-tab="sched">Scheduling<span class="obadge" id="nb-sched" hidden></span></a>
     <a class="nav" data-tab="upsells">Upsells</a>
@@ -486,6 +487,7 @@ body.solo .side,body.solo .top,body.solo .rangebar,body.solo .mbar,body.solo .ms
 
     <!-- B-STOCK -->
     <section id="tab-bstock" hidden><div id="bsBody"></div></section>
+    <section id="tab-leads" hidden><div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Follow-ups <small id="fuCount"></small></h2><small style="color:var(--muted)">Not texted yet first · buyers drop off on their own</small></div><div id="fuChips" style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0"></div><div id="fuList"><p class="empty">Loading...</p></div></div></section>
     <section id="tab-customers" hidden><div id="cuDibs"></div><div id="cuBody"></div></section>
 
     <!-- PAYROLL -->
@@ -1421,6 +1423,38 @@ async function renderCuDibs(force){
   el.innerHTML = `<div class="card" style="margin-bottom:14px"><h3 style="margin:0 0 8px">First dibs on warehouse couches <span class="muted">(${CU_DIBS.length})</span></h3>`
     + CU_DIBS.slice(0, 60).map(x => `<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #eee6dc;flex-wrap:wrap"><b style="min-width:120px">${fp(x.phone)}</b><span style="flex:1;min-width:160px">${esc(x.title || '')}${live.has(x.id) ? '' : ' <span class="muted">(off the site)</span>'}</span><span class="muted">${new Date(x.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}${x.texted ? ' · texted' : ' · text failed'}</span><a class="btn sm" href="sms:+1${x.phone}">Text</a></div>`).join('') + '</div>';
 }
+// ---------- Follow-ups tab: no-shows, showed-no-buy, cancels, Will It Fit and First Dibs leads on one page, each with a ready text ----------
+let LD = null, fuF = 'all';
+const LD_ST = { noshow: 'No-show', showed: 'Showed, no buy', canceled: 'Canceled', fit: 'Will It Fit', firstdibs: 'First Dibs', dibs: 'Warehouse first dibs' };
+function fuText(x, showLink){
+  const f = (String(x.name || '').split(/\s+/)[0] || '').replace(/^./, c => c.toUpperCase()), hi = `Hey${f ? ' ' + f : ''}, it's Billy with Billy's Couches. `, inv = 'https://www.billyscouches.com/currentinventory';
+  return hi + ({ noshow: `Sorry we missed you. Want to pick a new time to come see the couches? ${showLink}`,
+    canceled: `Sorry we missed you. Want to pick a new time to come see the couches? ${showLink}`,
+    showed: `Thanks for coming by. Still looking for a couch? New ones just came in: ${inv}`,
+    fit: `Did you find one that fits your space? Happy to help you pick: ${inv}`,
+    firstdibs: `Thanks for joining First Dibs. Anything specific you're looking for? I can let you know when it comes in.`,
+    dibs: `Thanks for joining First Dibs. Anything specific you're looking for? I can let you know when it comes in.` }[x.status] || '');
+}
+async function renderLeads(force){
+  const el = $('fuList'); if (!el) return;
+  if (!LD || force) { try { LD = await (await fetch('/api/leads', { cache: 'no-store' })).json(); } catch (e) { LD = null; } }
+  if (!LD || !LD.ok) { el.innerHTML = '<p class="empty">Could not load follow-ups.</p>'; return; }
+  const L = LD.list.slice().sort((a, b) => (!!a.texted - !!b.texted) || (b.at - a.at)), cnt = k => L.filter(x => x.status === k).length;
+  $('fuCount').textContent = '· ' + L.length + ' leads';
+  $('fuChips').innerHTML = [['all', 'All ' + L.length]].concat(Object.keys(LD_ST).filter(k => cnt(k)).map(k => [k, LD_ST[k] + ' ' + cnt(k)]))
+    .map(([k, t]) => `<button class="btn sm${fuF === k ? ' p' : ''}" data-fuf="${k}">${esc(t)}</button>`).join('');
+  const rows = L.filter(x => fuF === 'all' || x.status === fuF), day = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const ios = /iPhone|iPad|Mac/.test(navigator.userAgent);
+  el.innerHTML = rows.length ? rows.map(x => { const ph = String(x.phone || '').replace(/^1(?=\d{10}$)/, ''), sms = 'sms:' + ph + (ios ? '&' : '?') + 'body=' + encodeURIComponent(fuText(x, LD.showLink));
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)"><div style="min-width:0"><b>${esc(x.name || fmtPh(ph))}</b><div style="font-size:12.5px;color:var(--muted)">${esc(LD_ST[x.status] || x.status)} · ${day(x.at)}${x.couch ? ' · ' + esc(x.couch) : ''} · <a href="tel:${ph}">${esc(fmtPh(ph))}</a></div></div>
+      ${x.texted ? `<span style="font-size:12.5px;color:var(--green,#2e7d4f);white-space:nowrap">✓ Texted ${day(x.texted)} <a href="${sms}" data-futext="${esc(x.phone)}" style="margin-left:6px">Again</a></span>` : `<a class="btn sm p" href="${sms}" data-futext="${esc(x.phone)}">Text</a>`}</div>`; }).join('')
+    : '<p class="empty">Nobody to follow up with right now.</p>';
+}
+document.addEventListener('click', e => {
+  const f = e.target.closest && e.target.closest('[data-fuf]'); if (f) { fuF = f.dataset.fuf; renderLeads(); return; }
+  const t = e.target.closest && e.target.closest('[data-futext]'); if (t && LD) { const ph = t.dataset.futext;   // the link still opens the text
+    post('/api/leads/texted', { phone: ph }).then(() => { const x = LD.list.find(y => y.phone === ph); if (x) x.texted = Date.now(); setTimeout(renderLeads, 300); }).catch(() => {}); }
+});
 async function renderCustomers(force){
   renderCuDibs(force);
   const el = $('cuBody'); if (!el) return;
@@ -2949,7 +2983,7 @@ document.getElementById('adPull').addEventListener('click', async () => {
 
 // ---------- shell ----------
 window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.jbH) { const f = document.getElementById('jbFrame'); if (f) f.style.height = Math.max(400, e.data.jbH + 10) + 'px'; } });
-const TITLES = { hiring: 'Hiring', sops: 'SOPs', weekly: 'Weekly Cash', sales: 'Sales Tracker', goals: 'Goals', ue: 'Unit Economics', sources: 'Sales & Sourcing', upsells: 'Upsells', showings: 'Showing Tracker', openhouse: 'Walk-in Hours', giveaways: 'Giveaways', bb: 'Billy Bucks', meta: 'Ad Performance', ads: 'Ad Library', bstock: 'B-Stock', payroll: 'Team', cash: 'Buying Power', ppl: 'Personal P&L', offers: 'Couch Offers', content: 'Content', thanks: 'Thank You Cards', drops: 'Drops', sched: 'Scheduling', cuts: 'Price Cuts', reorder: 'Reorder', fit: 'Will It Fit', customers: 'Customers' };
+const TITLES = { leads: 'Follow-ups', hiring: 'Hiring', sops: 'SOPs', weekly: 'Weekly Cash', sales: 'Sales Tracker', goals: 'Goals', ue: 'Unit Economics', sources: 'Sales & Sourcing', upsells: 'Upsells', showings: 'Showing Tracker', openhouse: 'Walk-in Hours', giveaways: 'Giveaways', bb: 'Billy Bucks', meta: 'Ad Performance', ads: 'Ad Library', bstock: 'B-Stock', payroll: 'Team', cash: 'Buying Power', ppl: 'Personal P&L', offers: 'Couch Offers', content: 'Content', thanks: 'Thank You Cards', drops: 'Drops', sched: 'Scheduling', cuts: 'Price Cuts', reorder: 'Reorder', fit: 'Will It Fit', customers: 'Customers' };
 DEFAULT_KIND.content = 'week'; DEFAULT_KIND.sources = 'month'; DEFAULT_KIND.upsells = 'month'; DEFAULT_KIND.goals = 'month'; DEFAULT_KIND.openhouse = 'all'; DEFAULT_KIND.ads = 'all';
 function syncRangeBar(){
   const R = getR(tab);
@@ -3104,8 +3138,8 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-pply
 function render(){
   if (!RAW) return;
   syncRangeBar();
-  $('monNav').hidden = tab === 'openhouse' || tab === 'ads' || tab === 'offers' || tab === 'thanks' || tab === 'drops' || tab === 'cuts' || tab === 'ppl' || tab === 'cash' || tab === 'sched' || tab === 'content' || tab === 'fit' || tab === 'sops' || tab === 'hiring' || tab === 'giveaways' || tab === 'bb' || tab === 'ue' || tab === 'reorder';
-  ({ fit: renderFit, cuts: renderCuts, reorder: renderReorder, sales: renderSales, goals: renderGoals, upsells: renderUpsells, sources: renderSources, showings: renderShowings, openhouse: renderOpenHouse, giveaways: renderGiveaways, bb: renderBB, ue: renderUE, meta: renderMeta, ads: renderAds, bstock: renderBstock, payroll: renderPayroll, cash: renderCash, hiring: renderHiring, sops: renderSops, ppl: renderPpl, offers: renderOffers, content: renderContent, thanks: renderThanks, drops: renderDrops, sched: renderSched, weekly: renderWeekly, customers: renderCustomers })[tab]();
+  $('monNav').hidden = tab === 'openhouse' || tab === 'ads' || tab === 'offers' || tab === 'thanks' || tab === 'drops' || tab === 'cuts' || tab === 'ppl' || tab === 'cash' || tab === 'sched' || tab === 'content' || tab === 'fit' || tab === 'sops' || tab === 'hiring' || tab === 'leads' || tab === 'giveaways' || tab === 'bb' || tab === 'ue' || tab === 'reorder';
+  ({ leads: renderLeads, fit: renderFit, cuts: renderCuts, reorder: renderReorder, sales: renderSales, goals: renderGoals, upsells: renderUpsells, sources: renderSources, showings: renderShowings, openhouse: renderOpenHouse, giveaways: renderGiveaways, bb: renderBB, ue: renderUE, meta: renderMeta, ads: renderAds, bstock: renderBstock, payroll: renderPayroll, cash: renderCash, hiring: renderHiring, sops: renderSops, ppl: renderPpl, offers: renderOffers, content: renderContent, thanks: renderThanks, drops: renderDrops, sched: renderSched, weekly: renderWeekly, customers: renderCustomers })[tab]();
 }
 // ---------- Reorder: brand-new stock by supplier (math in /api/reorder; Unit Economics look) ----------
 let RO = null, RO_SUP = 'behold';
