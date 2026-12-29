@@ -2953,10 +2953,11 @@ function pplAuto(k){
   if (k < PPL_PAY_FROM) { couches = 0; try { couches = Math.round(period({ from: new Date(y, m - 1, 1), to: new Date(y, m, 0, 23, 59, 59) }).net); } catch (e) {} }
   return { couches, coaching, ...tx };
 }
-const pplRow = (d, k) => { const a = pplAuto(k), r = { ...d[k] }; ['couches', 'coaching', 'otherIn', ...PPL_OUT.map(([c]) => c)].forEach(c => { if ((r[c] == null || r[c] === '') && a[c]) r[c] = a[c]; });
+const pplRow = (d, k) => { const a = pplAuto(k), r = { ...d[k] }; ['couches', 'coaching', 'otherIn', 'savings', ...PPL_OUT.map(([c]) => c)].forEach(c => { if ((r[c] == null || r[c] === '') && a[c]) r[c] = a[c]; });
   const n = x => Number(r[x]) || 0;
   const inc = PPL_IN.reduce((a, [c]) => a + n(c), 0), out = PPL_OUT.reduce((a, [c]) => a + n(c), 0);
-  return { r, inc, out, net: inc - out, has: Object.keys(d[k] || {}).length > 0 || !!(a.couches || a.coaching || a.otherIn || PPL_OUT.some(([c]) => a[c])) }; };
+  const save = n('savings');
+  return { r, inc, out, net: inc - out, save, left: inc - out - save, has: Object.keys(d[k] || {}).length > 0 || !!(a.couches || a.coaching || a.otherIn || PPL_OUT.some(([c]) => a[c])) }; };
 const pplFmt = v => (v == null || v === '' || !Number(v)) ? '' : '$' + Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 });
 // Show $1,234 when not editing; plain number while typing.
 document.addEventListener('focusin', e => { const k = e.target.dataset && e.target.dataset.ppl; if (!k) return; const [m, c] = k.split('|'), v = (pplData()[m] || {})[c]; e.target.value = v ? String(v) : ''; e.target.select(); });
@@ -2970,8 +2971,8 @@ function renderPpl(){
   const nowK = new Date().toLocaleDateString('en-CA').slice(0, 7);
   $('pplYear').textContent = PPLY;
   const cell = (k, c, cls) => { const a = pplAuto(k)[c]; return `<td class="${cls}"><input inputmode="decimal" data-ppl="${k}|${c}" value="${pplFmt(d[k] && d[k][c])}" placeholder="${a ? pplFmt(a) : '–'}" ${a ? 'title="Automatic. Type to override."' : ''}></td>`; };
-  $('pplTbl').innerHTML = `<thead><tr><th>Month</th>${PPL_IN.map(([, l]) => `<th class="n">${l}</th>`).join('')}<th class="n">Total income</th>${PPL_OUT.map(([, l]) => `<th class="n">${l}</th>`).join('')}<th class="n">Total spending</th><th class="n">Net profit</th></tr></thead><tbody>` +
-    months.map(k => (k === PPL_PAY_FROM ? `<tr class="pplsplit"><td colspan="${PPL_IN.length + PPL_OUT.length + 4}">↑ Billy's Couches = net profit &nbsp;·&nbsp; ↓ Billy's Couches = owner's pay (what you paid yourself)</td></tr>` : '') + `<tr data-pplrow="${k}" class="${k > nowK ? 'fut' : ''}"><td style="white-space:nowrap">${new Date(k + '-15').toLocaleDateString('en-US', { month: 'short' })} ${PPLY}</td>${PPL_IN.map(([c]) => cell(k, c, 'in')).join('')}<td class="n"><b data-pplc="inc"></b></td>${PPL_OUT.map(([c]) => cell(k, c, 'out')).join('')}<td class="n"><b data-pplc="out"></b></td><td class="n"><b data-pplc="net"></b></td></tr>`).join('') +
+  $('pplTbl').innerHTML = `<thead><tr><th>Month</th>${PPL_IN.map(([, l]) => `<th class="n">${l}</th>`).join('')}<th class="n">Total income</th>${PPL_OUT.map(([, l]) => `<th class="n">${l}</th>`).join('')}<th class="n">Total spending</th><th class="n">Net profit</th><th class="n">Savings</th><th class="n">Left over</th></tr></thead><tbody>` +
+    months.map(k => (k === PPL_PAY_FROM ? `<tr class="pplsplit"><td colspan="${PPL_IN.length + PPL_OUT.length + 6}">↑ Billy's Couches = net profit &nbsp;·&nbsp; ↓ Billy's Couches = owner's pay (what you paid yourself)</td></tr>` : '') + `<tr data-pplrow="${k}" class="${k > nowK ? 'fut' : ''}"><td style="white-space:nowrap">${new Date(k + '-15').toLocaleDateString('en-US', { month: 'short' })} ${PPLY}</td>${PPL_IN.map(([c]) => cell(k, c, 'in')).join('')}<td class="n"><b data-pplc="inc"></b></td>${PPL_OUT.map(([c]) => cell(k, c, 'out')).join('')}<td class="n"><b data-pplc="out"></b></td><td class="n"><b data-pplc="net"></b></td>${cell(k, 'savings', 'out')}<td class="n"><b data-pplc="left"></b></td></tr>`).join('') +
     `</tbody><tfoot id="pplFoot"></tfoot>`;
   pplRefresh();
 }
@@ -2986,7 +2987,7 @@ function renderTxPplList(){
   $('pplAllM').innerHTML = months.map(k => `<option value="${k}" ${k === PPLF.m ? 'selected' : ''}>${new Date(k + '-15').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</option>`).join('');
   $('pplAllC').innerHTML = `<option value="">All categories</option>` + Object.entries(TX.pplCats).map(([c, l]) => `<option value="${c}" ${PPLF.c === c ? 'selected' : ''}>${l}</option>`).join('');
   const l = all.filter(t => String(t.date || '').slice(0, 7) === PPLF.m && (!PPLF.c || t.cat === PPLF.c)).sort((a, b) => b.date.localeCompare(a.date) || b.amount - a.amount);
-  const out = l.filter(t => !PPL_INC.includes(t.cat)).reduce((a, t) => a + (Number(t.amount) || 0), 0), inc = l.filter(t => PPL_INC.includes(t.cat)).reduce((a, t) => a - (Number(t.amount) || 0), 0);
+  const out = l.filter(t => !PPL_INC.includes(t.cat) && t.cat !== 'savings').reduce((a, t) => a + (Number(t.amount) || 0), 0), inc = l.filter(t => PPL_INC.includes(t.cat)).reduce((a, t) => a - (Number(t.amount) || 0), 0);
   $('pplAllNote').textContent = `${l.length} transaction${l.length === 1 ? '' : 's'} · ${money(out)} spent${inc ? ' · ' + money(inc) + ' income' : ''}`;
   $('pplAllTbl').innerHTML = `<tr><th>Date</th><th>Description</th><th class="n">Amount</th><th>Category</th><th>Note</th></tr>` + (l.length ? l.map(t => `<tr><td>${fmtD(new Date(t.date + 'T12:00:00'))}</td><td><b>${esc(t.name)}</b> <small class="md">· ${fmtD(new Date(t.date + 'T12:00:00'))}</small></td><td class="n"><b>${t.amount < 0 ? '+' + money(-t.amount) : money(t.amount)}</b></td>
     <td class="act"><select data-txpplcat="${esc(t.id)}"><optgroup label="Personal">${Object.entries(TX.pplCats).map(([c, lb]) => `<option value="${c}" ${t.cat === c ? 'selected' : ''}>${lb}</option>`).join('')}</optgroup>${(TX.bizCats || []).length ? '<optgroup label="Move to business expense">' + TX.bizCats.map(c => `<option value="biz:${c}">${c}</option>`).join('') + '</optgroup>' : ''}<option value="remove">Not mine / remove</option></select></td><td><input type="text" class="txnote" data-txpplnote="${esc(t.id)}" value="${esc(t.note || '')}" maxlength="120" placeholder="Add a note"></td></tr>`).join('')
@@ -3029,7 +3030,7 @@ function pplRefresh(){
   rows.forEach(r => { const tr = document.querySelector(`[data-pplrow="${r.k}"]`); if (!tr) return;
     tr.querySelector('[data-pplc="inc"]').textContent = r.has ? money(r.inc) : '';
     tr.querySelector('[data-pplc="out"]').textContent = r.has ? money(r.out) : '';
-    const n = tr.querySelector('[data-pplc="net"]'); n.textContent = r.has ? money(r.net) : ''; n.style.color = r.net < 0 ? 'var(--bad)' : ''; });
+    const n = tr.querySelector('[data-pplc="net"]'); n.textContent = r.has ? money(r.net) : ''; n.style.color = r.net < 0 ? 'var(--bad)' : ''; const lf = tr.querySelector('[data-pplc="left"]'); if (lf) { lf.textContent = r.has ? money(r.left) : ''; lf.style.color = r.left < 0 ? 'var(--bad)' : ''; } });
   const cur = filled[filled.length - 1];
   const prevK = cur ? (() => { const [y, m] = cur.k.split('-').map(Number); const t = new Date(y, m - 2, 1); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0'); })() : null;
   const prev = prevK ? pplRow(d, prevK) : null;
@@ -3044,8 +3045,8 @@ function pplRefresh(){
     ['Savings rate, ' + PPLY, yInc ? Math.round(yNet / yInc * 100) + '%' : '-', '<div class="c flat">of income kept</div>']]
     : [['Net profit', '-', '<div class="c flat">Type your first month below</div>']]);
   const sum = c => filled.reduce((a, r) => a + (Number(r.r[c]) || 0), 0), n = filled.length;
-  $('pplFoot').innerHTML = n ? `<tr class="tot"><td>Total</td>${PPL_IN.map(([c]) => `<td class="n">${money(sum(c))}</td>`).join('')}<td class="n">${money(yInc)}</td>${PPL_OUT.map(([c]) => `<td class="n">${money(sum(c))}</td>`).join('')}<td class="n">${money(yOut)}</td><td class="n">${money(yNet)}</td></tr>
-      <tr class="avg"><td>Average</td>${PPL_IN.map(([c]) => `<td class="n">${money(sum(c) / n)}</td>`).join('')}<td class="n">${money(yInc / n)}</td>${PPL_OUT.map(([c]) => `<td class="n">${money(sum(c) / n)}</td>`).join('')}<td class="n">${money(yOut / n)}</td><td class="n">${money(yNet / n)}</td></tr>` : '';
+  $('pplFoot').innerHTML = n ? `<tr class="tot"><td>Total</td>${PPL_IN.map(([c]) => `<td class="n">${money(sum(c))}</td>`).join('')}<td class="n">${money(yInc)}</td>${PPL_OUT.map(([c]) => `<td class="n">${money(sum(c))}</td>`).join('')}<td class="n">${money(yOut)}</td><td class="n">${money(yNet)}</td><td class="n">${money(sum('savings'))}</td><td class="n">${money(yNet - sum('savings'))}</td></tr>
+      <tr class="avg"><td>Average</td>${PPL_IN.map(([c]) => `<td class="n">${money(sum(c) / n)}</td>`).join('')}<td class="n">${money(yInc / n)}</td>${PPL_OUT.map(([c]) => `<td class="n">${money(sum(c) / n)}</td>`).join('')}<td class="n">${money(yOut / n)}</td><td class="n">${money(yNet / n)}</td><td class="n">${money(sum('savings') / n)}</td><td class="n">${money((yNet - sum('savings')) / n)}</td></tr>` : '';
   const labels = rows.map(r => new Date(r.k + '-15').toLocaleDateString('en-US', { month: 'short' }));
   chartIn('pplNet', { type: 'line', data: { labels, datasets: [{ label: 'Net profit', data: rows.map(r => r.has ? r.net : null), borderColor: '#2e7d4f', backgroundColor: 'rgba(46,125,79,.12)', fill: true, tension: .3, pointRadius: 3, spanGaps: true }] },
     options: { animation: false, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { ticks: { callback: v => '$' + Math.round(v / 100) / 10 + 'k' } } } } });
