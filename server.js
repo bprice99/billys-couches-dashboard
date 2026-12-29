@@ -4921,6 +4921,8 @@ const DROP_VIDEOS = {
   '16b6dd8f1dc6': { f: 'tisdale-tour', h: 'Take a closer look', pts: ['Storage ottoman', 'Tufted seat cushions', 'Fabric up close'] },
   '95b17f463f3b': { f: 'lowell-gray-tour', h: 'Take a closer look', pts: ['Modular pieces you can rearrange', 'Deep seats', 'Fabric and cushions up close'] },
   '8a225ac5e493': { f: 'derry-tour', h: 'Take a closer look', pts: ['Fabric and cushions up close'] },
+  'efc4d22eadb2': { f: 'langdon-tour', h: 'Take a closer look', pts: ['Storage ottoman', 'Chaise', 'Fabric and cushions up close'] },
+  '882a9a5f619a': { f: 'drayden-tour', h: 'Take a closer look', pts: ['Matching ottoman', 'Fabric and cushions up close'] },
   '03f00e9ae16a': { f: 'caley-tour', h: 'Take a closer look', pts: ['Reversible chaise', 'Fabric and cushions up close'] },   // Henredon Murphy (file name is old)
 };
 app.get('/public/dvid/:f', (req, res) => { const f = String(req.params.f || ''); if (!/^[a-z-]+\.(mp4|jpg)$/.test(f) || !fs.existsSync(path.join(__dirname, 'vid', f))) return res.sendStatus(404);
