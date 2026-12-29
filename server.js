@@ -650,6 +650,11 @@ app.post('/api/expense/update', async (req, res) => {
     await kset(KEYS.expenses, list); res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
+// Hide a duplicate expense (kept in storage with dup: true, left out of totals).
+app.post('/api/expense/hide', async (req, res) => {
+  try { const list = await getExpenses(), x = list.find(e => e.id === String((req.body || {}).id || '')); if (!x) return res.status(404).json({ error: 'Expense not found' });
+    x.dup = true; await kset(KEYS.expenses, list); res.json({ ok: true }); } catch (e) { res.status(500).json({ error: e.message }); }
+});
 // Edit expense → "Move to personal": takes it off the business expenses and puts it on the Personal P&L (nothing is lost).
 app.post('/api/expense/topersonal', async (req, res) => {
   try {
@@ -688,7 +693,7 @@ app.get('/api/data', async (req, res) => {
     const walkinSales = (await kget('bcd:walkinSales', {}).catch(() => ({}))) || {};
     const walkinOrders = ((await kget(WALKIN_ORDERS, []).catch(() => [])) || []).slice(-400);
     const pd = payrollDupes(expenses);
-    res.json({ ...g, showings, purchases, expenses: expenses.filter(x => !pd.has(x.id)), loads, openhouses, walkins, walkinLog, walkinByHost, walkinSales, walkinOrders, photos, goals, store: extra, history: HISTORY, storage: CFG.REDIS_URL ? 'redis' : 'file' });
+    res.json({ ...g, showings, purchases, expenses: expenses.filter(x => !pd.has(x.id) && !x.dup), loads, openhouses, walkins, walkinLog, walkinByHost, walkinSales, walkinOrders, photos, goals, store: extra, history: HISTORY, storage: CFG.REDIS_URL ? 'redis' : 'file' });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -1755,7 +1760,7 @@ app.get('/api/txn', async (req, res) => {
   try { if (req.query.sync === '1') await txnSync(); else txnMaybeSync().catch(() => {});
     const [inbox, accounts, rules, meta, ppl] = await Promise.all([kget(TXN.inbox, []), txnAccounts(), txnRules(), kget(TXN.meta, null), kget(TXN.ppl, [])]);
     { const keep = (inbox || []).filter(t => !(t.scope === 'business' && t.date < BIZ_FROM)); if (keep.length !== (inbox || []).length) { inbox.length = 0; inbox.push(...keep); await kset(TXN.inbox, keep); } }
-    const oldAuto = ((await kget(KEYS.expenses, [])) || []).filter(x => x.auto && String(x.id).startsWith('tx_') && String(x.date) < BIZ_FROM);
+    const oldAuto = ((await kget(KEYS.expenses, [])) || []).filter(oldDupe);
     const H = await txnHistory(); (inbox || []).forEach(t => { if (!t.suggest) { const g = txnGuess(t, H); if (g) t.guess = g; } });
     res.json({ ok: true, bizFrom: BIZ_FROM, oldAuto: { n: oldAuto.length, total: Math.round(oldAuto.reduce((t, x) => t + (Number(x.amount) || 0), 0) * 100) / 100 }, inbox: inbox || [], accounts, vendors: rules.vendors, meta: meta || {}, ppl: ppl || [], bizCats: BIZ_CATS, pplCats: PPL_CATS, configured: !!(PLAID.ID && PLAID.SECRET) }); }
   catch (e) { res.status(500).json({ error: e.message }); }
@@ -1846,11 +1851,13 @@ app.post('/api/txn/unignore', async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 // Remove bank-synced business expenses dated before BIZ_FROM (those months were already tracked by hand).
+// Bank-synced copies of expenses already entered by hand before BIZ_FROM. Charges moved over from personal are real, not copies.
+const oldDupe = x => x.auto && !x.dup && String(x.id).startsWith('tx_') && String(x.date) < BIZ_FROM && !/moved from personal/i.test(x.notes || '');
 app.post('/api/txn/cleanup-old', async (req, res) => {
   try {
-    const exp = (await kget(KEYS.expenses, [])) || [], old = x => x.auto && String(x.id).startsWith('tx_') && String(x.date) < BIZ_FROM;
-    const gone = exp.filter(old), keep = exp.filter(x => !old(x));
-    await kset(KEYS.expenses, keep); res.json({ ok: true, removed: gone.length, total: Math.round(gone.reduce((t, x) => t + (Number(x.amount) || 0), 0) * 100) / 100 });
+    const exp = (await kget(KEYS.expenses, [])) || [];
+    const gone = exp.filter(oldDupe); gone.forEach(x => { x.dup = true; });   // hidden, not deleted
+    await kset(KEYS.expenses, exp); res.json({ ok: true, removed: gone.length, total: Math.round(gone.reduce((t, x) => t + (Number(x.amount) || 0), 0) * 100) / 100 });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 // Send an ignored / unsorted transaction back to Review.
