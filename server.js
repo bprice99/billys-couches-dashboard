@@ -2201,6 +2201,8 @@ const cleanCouchName = n => String(n || '')
   .replace(/\b(\d+)\s*PC\b/gi, '$1-Piece').replace(/\s{2,}/g, ' ').trim().slice(0, 60);
 // Website hiring page (/hiring): just-sold.js mounts it; hire.js renders it with photos from /public/hire/.
 app.get('/public/hire.js', (req, res) => res.set('Cache-Control', 'no-cache').type('application/javascript; charset=utf-8').sendFile(path.join(__dirname, 'hire.js')));
+// Website Airbnb furnishing page (/airbnb-furnishing): just-sold.js mounts it; furnish.js renders it (photos in /public/hire/).
+app.get('/public/furnish.js', (req, res) => res.set('Cache-Control', 'no-cache').type('application/javascript; charset=utf-8').sendFile(path.join(__dirname, 'furnish.js')));
 app.get('/public/hire/:f', (req, res) => { const f = String(req.params.f || ''); if (!/^[a-z-]+\.jpg$/.test(f) || !fs.existsSync(path.join(__dirname, 'hire', f))) return res.sendStatus(404);
   res.set('Cache-Control', 'public, max-age=604800').set('Access-Control-Allow-Origin', '*').sendFile(path.join(__dirname, 'hire', f)); });
 app.get('/public/just-sold.js', (req, res) => res.set('Cache-Control', 'no-cache').type('application/javascript').sendFile(path.join(__dirname, 'just-sold.js')));
