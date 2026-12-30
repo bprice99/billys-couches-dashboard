@@ -2388,10 +2388,10 @@ function renderWalkins(){
   const WO = RAW.walkinOrders || [], nk = v => String(v || '').toLowerCase().replace(/[^a-z]/g, '');
   const dayInfo = d => { const sl = RAW.sales.filter(x => ymd(x.date) === d), tk = TK[d] || [], paidN = new Set(sl.map(x => nk(x.name)));
     const wo = WO.filter(o => o.date === d && (o.kind !== 'qr' || paidN.has(nk(o.name))));   // QR self-checkouts count once they show up as paid in the Sales Log
-    const names = new Set(wo.map(o => nk(o.name))), isW = x => wo.length ? names.has(nk(x.name)) : tk.includes(wkKey(x));
+    const names = new Set(wo.map(o => nk(o.name))), tkN = new Set(tk.map(k => nk(String(k).split('|')[1]))), isW = x => wo.length ? names.has(nk(x.name)) : tkN.has(nk(x.name));   // a ticked customer counts all their rows that day (deposit + balance)
     const picked = sl.filter(isW), other = sl.filter(x => !isW(x));
     const hostBought = Object.values(BH[d] || {}).reduce((a, v) => a + (v.bought || 0), 0) || (LG[d] || {}).sold || 0;
-    const bought = wo.length ? names.size : tk.length ? picked.length : hostBought;
+    const bought = wo.length ? names.size : tk.length ? new Set(picked.map(x => nk(x.name))).size : hostBought;
     const rev = wo.length ? [...names].reduce((a, n) => { const rows = picked.filter(x => nk(x.name) === n); return a + (rows.length ? rows.reduce((b, x) => b + x.rev, 0) : wo.filter(o => nk(o.name) === n).reduce((b, o) => b + (o.total || 0), 0)); }, 0) : picked.reduce((a, x) => a + x.rev, 0);
     const hosts = Array.from(new Set(Object.entries(BH[d] || {}).filter(([, v]) => v.walk || v.bought).map(([k]) => k).concat(wo.map(o => o.host).filter(Boolean))));
     return { d, sl, wo, picked, other, walk: W(d), bought, rev, hosts }; };
@@ -2411,9 +2411,9 @@ function renderWalkins(){
        <div class="wk-big">${big(last ? last.walk : 0, 'Walk-ins ' + (last ? wkLabel(last.sat) : ''))}${big(last ? last.bought : 0, 'Bought')}${big(last ? pc(last.bought, last.walk) : '–', 'Conversion')}${big(money(last ? last.rev : 0), 'Revenue')}</div></div>`;
   const detail = x => { const dt = toDate(x.d), future = x.d > today;
     const woRows = x.wo.length ? x.wo.map(o => `<tr><td>${esc(o.name)}</td><td><small>${esc((o.items || []).join(', '))}</small></td><td><small>${o.kind === 'qr' ? 'Scanned QR' : esc(o.host || '')}</small></td><td class="n">${money(o.total || 0)}</td></tr>`).join('')
-      : x.picked.map(s => `<tr><td>${esc(s.name)}</td><td><small>${esc(s.couch || '')}</small></td><td><small>ticked</small></td><td class="n">${money(s.rev)}</td></tr>`).join('');
+      : x.picked.map(s => `<tr><td><label><input type="checkbox" checked data-wktick="${x.d}" data-wkkey="${esc(wkKey(s))}"> ${esc(s.name)}</label></td><td><small>${esc(s.couch || '')}</small></td><td><small>marked walk-in</small></td><td class="n">${money(s.rev)}</td></tr>`).join('');
     const walkT = woRows ? `<div class="wk-sl">Walk-in sales</div><table class="wk-tk"><tr><th>Customer</th><th>Couch</th><th>Rung up by</th><th class="n">Total</th></tr>${woRows}</table>` : `<div class="wk-mut">${future ? 'Not here yet.' : 'No walk-in sales rung up from Store Mode this day.'}</div>`;
-    const othT = x.other.length ? `<div class="wk-sl">Other orders this day <small>(online or appointments, not counted)</small></div><table class="wk-tk">${x.other.map(s => `<tr><td>${esc(s.name)}</td><td><small>${esc(s.source || '')}</small></td><td class="n">${money(s.rev)}</td></tr>`).join('')}</table>` : '';
+    const othT = x.other.length ? `<div class="wk-sl">Other orders this day <small>(not counted. Tick any that were walk-ins)</small></div><table class="wk-tk">${x.other.map(s => `<tr><td>${x.wo.length ? '' : `<input type="checkbox" data-wktick="${x.d}" data-wkkey="${esc(wkKey(s))}" aria-label="Walk-in"> `}${esc(s.name)}</td><td><small>${esc(s.source || '')}${s.type ? ' · ' + esc(s.type) : ''}</small></td><td class="n">${money(s.rev)}</td></tr>`).join('')}</table>` : '';
     return `<div class="wk-day"><div class="wk-dh"><b>${dt.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</b><label>Walked in <input type="number" min="0" inputmode="numeric" data-walkin="${x.d}" value="${x.walk ?? ''}" placeholder="0"></label></div>${walkT}${othT}</div>`; };
   const rowsHtml = wks.map(w => { const open = WK_OPEN === w.sat, cur = w.sat === thisSat;
     let h = `<tr class="wk-w${open ? ' open' : ''}" data-wkopen="${w.sat}"><td><b>${open ? '&#9662;' : '&#9656;'} ${wkLabel(w.sat)}</b>${cur && L.open ? ' <small class="wk-lv">&#9679; live</small>' : ''}<span class="wk-bar" style="width:${Math.round(w.walk / maxW * 70)}px"></span></td><td>${w.any ? w.walk : '–'}</td><td>${w.any ? w.bought : '–'}</td><td>${w.any ? pc(w.bought, w.walk) : '–'}</td><td>${w.any ? money(w.rev) : '–'}</td></tr>`;
