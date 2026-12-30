@@ -926,7 +926,7 @@ function parse(d){
     const rev = S.sub > -1 && num(r[S.sub]) ? num(r[S.sub]) : price - disc + del;
     let type = S.type > -1 ? String(r[S.type]) : (del > 0 ? 'Delivery' : 'Pickup');
     type = /deliver/i.test(type) ? 'Delivery' : 'Pickup';
-    return { date: toDate(r[S.date]), source: normSource(r[S.source]), name: r[S.name] || '', pay: r[S.pay] || '', type, rev, del, price, net: price - disc, addons: S.addons > -1 ? String(r[S.addons] || '').trim() : '', addonAmt: S.addonAmt > -1 ? num(r[S.addonAmt]) : 0, tax: S.tax > -1 ? num(r[S.tax]) : 0, phone: S.phone > -1 ? String(r[S.phone] || '').replace(/\D/g, '').slice(-10) : '', couch: S.couch > -1 ? String(r[S.couch] || '').trim() : '', receipt: S.receipt > -1 ? (String(r[S.receipt] || '').match(/https?:\/\/\S+/) || [''])[0] : '' };
+    return { date: toDate(r[S.date]), source: normSource(r[S.source]), name: r[S.name] || '', pay: r[S.pay] || '', type, rev, del, price, notSale: price <= 0,   /* $0 couch price = money in but no couch sold (kept deposit, add-on only): counts in revenue, not in couches sold */ net: price - disc, addons: S.addons > -1 ? String(r[S.addons] || '').trim() : '', addonAmt: S.addonAmt > -1 ? num(r[S.addonAmt]) : 0, tax: S.tax > -1 ? num(r[S.tax]) : 0, phone: S.phone > -1 ? String(r[S.phone] || '').replace(/\D/g, '').slice(-10) : '', couch: S.couch > -1 ? String(r[S.couch] || '').trim() : '', receipt: S.receipt > -1 ? (String(r[S.receipt] || '').match(/https?:\/\/\S+/) || [''])[0] : '' };
   }).filter(x => x.date && x.rev > 0);
 
   const purchases = (d.purchases || []).map(x => ({ ...x, date: toDate(x.date), sold: toDate(x.soldDate), soldPrice: num(x.soldPrice), soldDelivery: num(x.soldDelivery), soldUpsellTotal: num(x.soldUpsellTotal), units: Math.max(1, num(x.units) || 1), cost: num(x.cost), live: true })).filter(x => x.date);
@@ -1164,9 +1164,10 @@ function period(R){
   const live = s.filter(x => x.type !== 'Not tracked');
   const gross = s.reduce((a,x)=>a+x.rev,0), cogs = p.reduce((a,x)=>a+x.cost,0), exp = e.reduce((a,x)=>a+x.amt,0);
   const units = p.reduce((a,x)=>a+x.units,0), gp = gross - cogs, net = gp - exp;
-  return { s, p, e, live, gross, cogs, exp, gp, net, margin: gross ? net/gross : 0, count: s.length, units,
-    avgSale: s.length ? gross/s.length : 0, avgBuy: units ? cogs/units : 0,
-    gpFlip: s.length ? gp/s.length : 0, netFlip: s.length ? net/s.length : 0,
+  const sc = s.filter(x => !x.notSale).length;   // couches sold (rows with a couch price)
+  return { s, p, e, live, gross, cogs, exp, gp, net, margin: gross ? net/gross : 0, count: sc, units,
+    avgSale: sc ? gross/sc : 0, avgBuy: units ? cogs/units : 0,
+    gpFlip: sc ? gp/sc : 0, netFlip: sc ? net/sc : 0,
     delivery: live.filter(x=>x.type==='Delivery').length, anyHist: hs.length > 0 || RAW.hExp.some(x => inR(x.date, R) && isHistDay(x.date)), allHist: live.length === 0 && hs.length > 0 };
 }
 
@@ -1958,7 +1959,7 @@ function payRange(R){
       else ['hours','deep','spot','sold','shows','tip','days','hourly','showBonus','cleanBonus','adj','total'].forEach(k => p[k] += l[k]); });
   }
   const lines = Object.values(merged).sort((x, y) => y.total - x.total);
-  const sales = RAW ? RAW.sales.filter(s => inR(s.date, R)).reduce((t, s) => t + s.rev, 0) : 0, couches = RAW ? RAW.sales.filter(s => inR(s.date, R)).length : 0;
+  const sales = RAW ? RAW.sales.filter(s => inR(s.date, R)).reduce((t, s) => t + s.rev, 0) : 0, couches = RAW ? RAW.sales.filter(s => inR(s.date, R) && !s.notSale).length : 0;
   const tot = k => lines.reduce((t, l) => t + l[k], 0);
   const single = R.kind === 'week' || (R.from.getDay() === 1 && spanDays(R) === 7);
   return { ents, lines, weeks, single, wkey: ymd(R.from), total: tot('total'), hours: tot('hours'), bonus: tot('showBonus') + tot('cleanBonus') + tot('adj'), cleanB: tot('cleanBonus'), showB: tot('showBonus'), tips: tot('tip'), sales, couches };
