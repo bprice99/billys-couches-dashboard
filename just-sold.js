@@ -20,15 +20,15 @@
     var sc = document.createElement('script'); sc.src = 'https://hq.billyscouches.com/public/hire.js'; document.head.appendChild(sc); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
-// Footer link to the Airbnb furnishing page, next to Policy / Terms / Privacy.
+// Small "Own an Airbnb?" link at the very bottom of every page (the Squarespace footer is hidden on this site).
 (function(){
-  var go = function(n){ var pol = [].slice.call(document.querySelectorAll('footer a[href="/policy"]'))[0];
-    if (!pol) { if ((n || 0) < 40) setTimeout(function(){ go((n || 0) + 1); }, 150); return; }
-    if (document.getElementById('bc-fur-link')) return;
-    var p = pol.closest('p') || pol.parentElement, np = document.createElement(p.tagName); np.className = p.className;
-    var a = document.createElement('a'); a.id = 'bc-fur-link'; a.href = '/airbnb-furnishing'; a.textContent = 'Airbnb furnishing'; a.className = pol.className;
-    np.appendChild(a); p.parentNode.insertBefore(np, p); };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ go(0); }); else go(0);
+  if (window.top !== window || /^\/airbnb-furnishing\/?$/.test(location.pathname)) return;
+  var st = document.createElement('style'); st.textContent = '#bc-fur-link{display:block;text-align:center;background:#161210;color:#d9cfc4!important;font-size:13px;line-height:1.3;padding:11px 16px calc(11px + env(safe-area-inset-bottom));text-decoration:none!important}#bc-fur-link b{color:#fff;font-weight:700}#bc-fur-link u{text-decoration:none;color:#fff;border-bottom:1px solid rgba(255,255,255,.5)}#bc-fur-link:hover u{border-color:#fff}'; document.head.appendChild(st);
+  var go = function(){ if (document.getElementById('bc-fur-link')) return;
+    var a = document.createElement('a'); a.id = 'bc-fur-link'; a.href = '/airbnb-furnishing';
+    a.innerHTML = '<b>Own an Airbnb?</b> We furnish the whole place. <u>See packages</u>';
+    document.body.appendChild(a); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
 // Airbnb furnishing page: replace the Squarespace /airbnb-furnishing content with the HQ-built page (furnish.js).
 (function(){
