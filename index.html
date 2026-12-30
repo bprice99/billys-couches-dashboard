@@ -3135,7 +3135,14 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('click', e => { const b = e.target.closest('[data-pply]'); if (!b) return; PPLY += Number(b.dataset.pply); renderPpl(); });
 
+// iPhone Safari doesn't keep your place when a section re-renders (no scroll anchoring): if the page gets shorter for a
+// moment (a list swapped to "Loading…"), it snaps you up. Hold the page's height for a few seconds around every re-render.
+let holdT = 0;
+function holdHeight(){ const m = document.querySelector('.main'); if (!m) return; m.style.minHeight = m.offsetHeight + 'px'; clearTimeout(holdT); holdT = setTimeout(() => { m.style.minHeight = ''; }, 2500); }
+// Taps that re-draw a list in place (View application, filters, checkboxes) get the same hold.
+document.addEventListener('click', e => { if (scrollY > 0 && !(e.target.closest && e.target.closest('[data-mbt],[data-mb],.nav'))) holdHeight(); }, true);
 function render(){
+  if (typeof scrollY === 'number' && scrollY > 0) holdHeight();
   if (!RAW) return;
   syncRangeBar();
   $('monNav').hidden = tab === 'openhouse' || tab === 'ads' || tab === 'offers' || tab === 'thanks' || tab === 'drops' || tab === 'cuts' || tab === 'ppl' || tab === 'cash' || tab === 'sched' || tab === 'content' || tab === 'fit' || tab === 'sops' || tab === 'hiring' || tab === 'leads' || tab === 'giveaways' || tab === 'bb' || tab === 'ue' || tab === 'reorder';
@@ -3423,7 +3430,7 @@ function fitCheckBtn(l, TXD){
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-fitchk]'); if (!b) return;
   const m = { ...fitTexted(), [b.dataset.fitchk]: new Date().toISOString() }; saveStore('fitTexted', m); setTimeout(() => renderFit(), 400); });
 function setTab(t){
-  tab = t;
+  tab = t; { const m = document.querySelector('.main'); if (m) m.style.minHeight = ''; clearTimeout(holdT); }
   document.querySelectorAll('.nav').forEach(x => x.classList.toggle('on', x.dataset.tab === t));
   Object.keys(TITLES).forEach(k => $('tab-' + k).hidden = k !== t);
   $('title').textContent = TITLES[t];
@@ -4931,16 +4938,7 @@ let BOOT_FRESH = false, BOOT_Y = 0; try { BOOT_FRESH = sessionStorage.getItem('b
 load();
 if (BOOT_FRESH) { setTimeout(tabFresh, 300); if (BOOT_Y) setTimeout(() => scrollTo(0, BOOT_Y), 900); }
 setInterval(() => load(), 5 * 60 * 1000);
-// iPhone: after the keyboard closes or you come back from Messages, Safari can leave the bottom bar
-// stuck halfway up the screen. Nudge it so it re-pins to the bottom.
-(function(){
-  const fix = () => { const b = document.querySelector('.mbar'); if (!b) return; b.style.display = 'none'; void b.offsetHeight; b.style.display = ''; window.scrollTo(window.scrollX, window.scrollY); };
-  const later = () => { setTimeout(fix, 60); setTimeout(fix, 400); };
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) later(); });
-  window.addEventListener('pageshow', later); window.addEventListener('focus', later); window.addEventListener('orientationchange', later);
-  document.addEventListener('focusout', later);
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', later);
-})();
+// (The old bar "nudge" that hid the bar and called scrollTo on every focus change is gone: it made taps jump the page.)
 </script>
 
 <script>
@@ -4957,16 +4955,29 @@ setInterval(() => load(), 5 * 60 * 1000);
   const screenH = () => innerWidth <= Math.min(screen.width, screen.height) + 1 ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
   let lastDiag = 0; const diag = d => { if (Date.now() - lastDiag < 60000) return; lastDiag = Date.now(); fetch('/api/diag', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) }).catch(() => {}); };
   let scrolling = 0;
-  const pin = () => { if (Date.now() - scrolling < 200) return; document.querySelectorAll('.mbar,.cbar').forEach(b => { if (getComputedStyle(b).position !== 'fixed') return; const a = document.activeElement, typing = a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|range|file|color)$/i.test(a.type))) && vv.height < window.innerHeight * 0.8; /* dropdowns never hide the bar: iPhone keeps them focused after picking */ b.style.visibility = typing ? 'hidden' : ''; b.style.bottom = ''; b.style.top = '';   // let CSS keep it on the bottom
-    // If iPhone still parks it mid-screen (stale height after the keyboard / app switch), re-layout it, and if that doesn't work pin it to what's on screen.
-    // When nothing is focused the keyboard is closed, so the bottom of the screen is the larger of the two heights.
-    // (Home-screen app: after coming back from Messages, visualViewport can keep the keyboard-open height and park the bar mid-screen.)
-    const a2 = document.activeElement, inField = a2 && /INPUT|TEXTAREA|SELECT/.test(a2.tagName);
-    if (!inField && homeApp) tall = Math.max(tall, Math.round(vv.offsetTop + vv.height), window.innerHeight);
-    const seen = Math.max(vv.offsetTop + vv.height, window.innerHeight), full = screenH(), stale = homeApp && !inField && probe.offsetHeight > 0 && seen < full * 0.85;   // stuck at the keyboard-open height
-    if (!typing) { const want = Math.max(seen, document.documentElement.clientHeight, stale ? full : 0)   /* 'tall' could remember a height bigger than the screen and push the bar off the bottom */, off = () => Math.abs(want - b.getBoundingClientRect().bottom) > 4;
-      if (off()) { b.style.position = 'static'; void b.offsetHeight; b.style.position = ''; }
-      if (off()) { const was = Math.round(b.getBoundingClientRect().bottom); b.style.bottom = 'auto'; b.style.top = Math.round(want - b.offsetHeight) + 'px'; /* iPhone can measure fixed elements from a shifted on-screen area (stuck keyboard height); correct by what is actually measured */ { const d = want - b.getBoundingClientRect().bottom; if (Math.abs(d) > 4) b.style.top = Math.round(parseFloat(b.style.top) + d) + 'px'; } if (homeApp) diag({ was, want: Math.round(want), now: Math.round(b.getBoundingClientRect().bottom), ih: innerHeight, vvh: Math.round(vv.height), vvo: Math.round(vv.offsetTop), ch: document.documentElement.clientHeight, sh: screen.height, sw: screen.width, iw: innerWidth, tall, inset: probe.offsetHeight, stale }); } } }); };
+  // Keep the bottom bar on the bottom without fighting the page: only touch its style when it is actually off,
+  // never reset it every tick (that made it twitch), and never flip it to static (that changed the page height and made scrolling jump).
+  let unstuckAt = 0;
+  const unstick = () => {   // iPhone home-screen app: coming back from Messages or the keyboard can leave the screen "stuck" at the keyboard height.
+    if (Date.now() - unstuckAt < 5000) return; unstuckAt = Date.now();   // A focus/blur on a read-only field (no keyboard) makes iPhone re-measure the screen.
+    const i = document.createElement('input'); i.readOnly = true; i.setAttribute('aria-hidden', 'true'); i.tabIndex = -1;
+    i.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0;pointer-events:none';
+    document.body.appendChild(i); try { i.focus({ preventScroll: true }); } catch (e) {} setTimeout(() => { i.blur(); i.remove(); }, 60);
+  };
+  const pin = () => { if (Date.now() - scrolling < 200) return; document.querySelectorAll('.mbar,.cbar').forEach(b => { if (getComputedStyle(b).position !== 'fixed') return;
+    const a = document.activeElement, inField = a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && !a.readOnly,
+      typing = inField && a.tagName !== 'SELECT' && !/^(checkbox|radio|button|submit|range|file|color)$/i.test(a.type || '') && vv.height < window.innerHeight * 0.8;
+    const vis = typing ? 'hidden' : ''; if (b.style.visibility !== vis) b.style.visibility = vis;
+    if (typing) return;
+    const seen = Math.max(vv.offsetTop + vv.height, window.innerHeight), full = screenH(), stale = homeApp && !inField && probe.offsetHeight > 0 && seen < full * 0.85;
+    if (homeApp && !inField && vv.height < window.innerHeight * 0.8) unstick();   // keyboard closed but the screen still thinks it's open
+    const want = Math.max(seen, document.documentElement.clientHeight, stale ? full : 0), bottom = b.getBoundingClientRect().bottom;
+    if (Math.abs(want - bottom) <= 4) return;
+    if (b.style.top) { b.style.top = ''; b.style.bottom = ''; if (Math.abs(want - b.getBoundingClientRect().bottom) <= 4) return; }   // CSS alone puts it right again
+    const was = Math.round(bottom); b.style.bottom = 'auto'; b.style.top = Math.round(want - b.offsetHeight) + 'px';
+    const d = want - b.getBoundingClientRect().bottom; if (Math.abs(d) > 4) b.style.top = Math.round(parseFloat(b.style.top) + d) + 'px';
+    if (homeApp) diag({ was, want: Math.round(want), now: Math.round(b.getBoundingClientRect().bottom), ih: innerHeight, vvh: Math.round(vv.height), vvo: Math.round(vv.offsetTop), ch: document.documentElement.clientHeight, sh: screen.height, sw: screen.width, iw: innerWidth, inset: probe.offsetHeight, stale, sy: Math.round(scrollY), v: 2 });
+  }); };
   // Never touch the bar while the page is scrolling: flipping it to static mid-scroll changes the page height and makes the
   // scroll jitter and snap back (long pages like Thank You Cards). Re-pin once scrolling has stopped.
   let scrollEnd = 0; const onScroll = () => { scrolling = Date.now(); clearTimeout(scrollEnd); scrollEnd = setTimeout(pin, 250); };
