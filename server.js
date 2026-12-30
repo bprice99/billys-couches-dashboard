@@ -2535,6 +2535,16 @@ app.post('/api/drops/save', async (req, res) => {
         next.unitRef = r;
       }
     }
+    // Optional second unit for sets (e.g. a pair of recliners that are 2 Sales Tracker units). Price splits evenly on sale.
+    if (b.unitRef2 !== undefined) {
+      if (!b.unitRef2) next.unitRef2 = null;
+      else {
+        const r = await validUnitRef(b.unitRef2); if (!r) return res.status(400).json({ error: "That second unit wasn't found in the Sales Tracker" });
+        const k = refKey(r), dup = list.find(x => x !== d && x.status !== 'hidden' && (refKey(x.unitRef) === k || refKey(x.unitRef2) === k));
+        if (dup || refKey(next.unitRef || (d && d.unitRef)) === k) return res.status(400).json({ error: `That unit is already linked to "${dup ? dup.title : 'this couch'}"` });
+        next.unitRef2 = r;
+      }
+    }
     if (d) Object.assign(d, next, { updatedAt: Date.now() });
     else { d = { id: crypto.randomBytes(6).toString('hex'), status: 'draft', createdAt: Date.now(), updatedAt: Date.now(), photos: [], details: [], imperfections: [], ...next }; list.unshift(d); }
     await setDrops(list); dropsAt = Date.now(); res.json({ ok: true, drop: d });
@@ -3750,7 +3760,7 @@ app.post('/public/order-sold', async (req, res) => {
     const done = [];
     list.forEach(d => { if (!ids.has(d.id) || !['live', 'emailed', 'held'].includes(d.status)) return; d.status = 'sold'; d.soldAt = now; d.updatedAt = now; if (who) d.soldCustomer = who; d.soldVia = 'order app'; delete d.heldFrom; delete d.heldRef; done.push(d); n++; });
     if (n) { await setDrops(list); dropsAt = now; recentCache.at = 0; }
-    for (const d of done) { if (d.unitRef) await markUnitSold(d.unitRef, { price: d.price, customer: who }); queueSoldStory(d, who); }
+    for (const d of done) { if (d.unitRef) await sellDropUnits(d, { price: d.price, customer: who }); queueSoldStory(d, who); }
     res.json({ ok: true, marked: n });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -3770,6 +3780,12 @@ async function validUnitRef(r) {
   if (r.kind === 'load') { const u = ((await getLoads()).find(l => l.id === String(r.id)) || { units: [] }).units.find(x => x.uid === String(r.uid)); return u ? { kind: 'load', id: String(r.id), uid: String(r.uid) } : null; }
   if (r.kind === 'purchase') { const p = (await getPurchases()).find(x => x.id === String(r.id)); return p ? { kind: 'purchase', id: String(r.id) } : null; }
   return null;
+}
+// Sell a website couch's unit(s): a set with a second unit splits the price evenly; delivery and add-ons go on the first unit.
+async function sellDropUnits(d, s) {
+  if (!d.unitRef2) return markUnitSold(d.unitRef, s);
+  const half = Math.round((Number(s.price) || 0) / 2), r = await markUnitSold(d.unitRef, { ...s, price: (Number(s.price) || 0) - half });
+  await markUnitSold(d.unitRef2, { ...s, price: half, delivery: 0, upsells: [] }); return r;
 }
 // Mark one exact unit sold with the order's price, delivery, add-ons and customer. Returns ok / already / missing.
 async function markUnitSold(ref, s) {
@@ -3831,7 +3847,7 @@ async function finalizeOrder(o, via) {
   for (let i = 0; i < sold.length; i++) {
     const { it, d } = sold[i];
     if (clash.includes(d.title)) continue;
-    const r = d.unitRef ? await markUnitSold(d.unitRef, { price: it.price, customer: o.customer,
+    const r = d.unitRef ? await sellDropUnits(d, { price: it.price, customer: o.customer,
       delivery: i === 0 ? o.delivery : 0, upsells: i === 0 ? o.addons : [] }) : 'missing';
     if (r === 'missing') unlinked.push(d.title);
     queueSoldStory(d, o.customer);

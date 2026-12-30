@@ -3868,7 +3868,7 @@ function allUnits(){
   return out;
 }
 const unitByKey = k => k ? allUnits().find(u => u.key === k) : null;
-function dropByUnit(){ const m = {}; ((DR && DR.drops) || []).forEach(d => { const k = unitRefKey(d.unitRef); if (k && d.status !== 'hidden') m[k] = d; }); return m; }
+function dropByUnit(){ const m = {}; ((DR && DR.drops) || []).forEach(d => { if (d.status === 'hidden') return; [d.unitRef, d.unitRef2].forEach(r => { const k = unitRefKey(r); if (k) m[k] = d; }); }); return m; }
 function unitOptions(cur){
   const used = dropByUnit();
   return allUnits().filter(u => (u.status === 'in' && !used[u.key] && !/^load:bn-/.test(u.key)) || u.key === cur)
