@@ -20,16 +20,6 @@
     var sc = document.createElement('script'); sc.src = 'https://hq.billyscouches.com/public/hire.js'; document.head.appendChild(sc); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
-// Homepage: slim "Own an Airbnb?" bar at the very bottom of the page (under the footer), same dark as the top announcement bar.
-(function(){
-  if (!/^\/(home\/?)?$/.test(location.pathname) || window.top !== window) return;
-  var st = document.createElement('style'); st.textContent = '#bc-bnb{position:relative;display:flex;align-items:center;justify-content:center;gap:14px;background:#161210;color:#fff!important;padding:10px 16px calc(10px + env(safe-area-inset-bottom));font-size:14.5px;line-height:1.3;text-decoration:none!important;}#bc-bnb b{font-weight:800;color:#fff}#bc-bnb span{color:#d9cfc4}#bc-bnb em{font-style:normal;font-weight:800;color:#fff;background:#a8463a;border-radius:999px;padding:6px 14px;font-size:13px;white-space:nowrap}#bc-bnb:hover em{background:#8f3a30}@media(max-width:640px){#bc-bnb span{display:none}#bc-bnb b:after{content:" We furnish the whole place."}#bc-bnb{gap:10px;padding:9px 12px calc(9px + env(safe-area-inset-bottom));font-size:13.5px}#bc-bnb em{padding:5px 11px;font-size:12.5px}}'; document.head.appendChild(st);
-  var go = function(){ if (document.getElementById('bc-bnb')) return;
-    var a = document.createElement('a'); a.id = 'bc-bnb'; a.href = '/airbnb-furnishing';
-    a.innerHTML = '<b>Own an Airbnb?</b><span>We furnish the whole place with like-new name brands, guest-ready in about 14 days.</span><em>See packages &rarr;</em>';
-    var f = document.querySelector('footer'); if (f && f.parentNode) f.parentNode.insertBefore(a, f.nextSibling); else document.body.appendChild(a); };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
-})();
 // Footer link to the Airbnb furnishing page, next to Policy / Terms / Privacy.
 (function(){
   var go = function(n){ var pol = [].slice.call(document.querySelectorAll('footer a[href="/policy"]'))[0];
