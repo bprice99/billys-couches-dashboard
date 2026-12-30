@@ -20,6 +20,16 @@
     var sc = document.createElement('script'); sc.src = 'https://hq.billyscouches.com/public/hire.js'; document.head.appendChild(sc); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
+// Footer link to the Airbnb furnishing page, next to Policy / Terms / Privacy.
+(function(){
+  var go = function(n){ var pol = [].slice.call(document.querySelectorAll('footer a[href="/policy"]'))[0];
+    if (!pol) { if ((n || 0) < 40) setTimeout(function(){ go((n || 0) + 1); }, 150); return; }
+    if (document.getElementById('bc-fur-link')) return;
+    var p = pol.closest('p') || pol.parentElement, np = document.createElement(p.tagName); np.className = p.className;
+    var a = document.createElement('a'); a.id = 'bc-fur-link'; a.href = '/airbnb-furnishing'; a.textContent = 'Airbnb furnishing'; a.className = pol.className;
+    np.appendChild(a); p.parentNode.insertBefore(np, p); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ go(0); }); else go(0);
+})();
 // Airbnb furnishing page: replace the Squarespace /airbnb-furnishing content with the HQ-built page (furnish.js).
 (function(){
   if (!/^\/airbnb-furnishing\/?$/.test(location.pathname) || document.getElementById('bc-fur') || window.top !== window) return;   // skip inside the Squarespace editor so the plain-text sections stay editable
