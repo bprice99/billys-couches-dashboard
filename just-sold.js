@@ -20,16 +20,16 @@
     var sc = document.createElement('script'); sc.src = 'https://hq.billyscouches.com/public/hire.js'; document.head.appendChild(sc); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
-// Homepage: slim "Own an Airbnb?" strip right above the footer, linking to the Airbnb furnishing page.
+// Homepage: slim "Own an Airbnb?" bar fixed to the bottom of the screen, same dark as the top announcement bar.
+// Pop-ups (just sold, will-it-fit) sit above it while it shows.
 (function(){
   if (!/^\/(home\/?)?$/.test(location.pathname) || window.top !== window) return;
-  var st = document.createElement('style'); st.textContent = '#bc-bnb{display:flex;align-items:center;justify-content:center;gap:14px;background:#241a15;color:#fff!important;padding:12px 18px;font-size:15px;line-height:1.3;text-decoration:none!important}#bc-bnb b{font-weight:800;color:#fff}#bc-bnb span{color:#d9cfc4}#bc-bnb em{font-style:normal;font-weight:800;color:#fff;background:#a8463a;border-radius:999px;padding:6px 14px;font-size:13.5px;white-space:nowrap}#bc-bnb:hover em{background:#8f3a30}@media(max-width:640px){#bc-bnb span{display:none}#bc-bnb b:after{content:" We furnish the whole place."}#bc-bnb{gap:10px;padding:10px 14px;font-size:14px}#bc-bnb em{padding:5px 11px;font-size:12.5px}}'; document.head.appendChild(st);
-  var go = function(n){ var f = document.querySelector('footer'); if (!f) { if (n < 40) setTimeout(function(){ go(n + 1); }, 150); return; }
-    if (document.getElementById('bc-bnb')) return;
+  var st = document.createElement('style'); st.textContent = '#bc-bnb{position:fixed;left:0;right:0;bottom:0;z-index:9998;display:flex;align-items:center;justify-content:center;gap:14px;background:#161210;color:#fff!important;padding:10px 16px calc(10px + env(safe-area-inset-bottom));font-size:14.5px;line-height:1.3;text-decoration:none!important;box-shadow:0 -4px 16px rgba(0,0,0,.18)}#bc-bnb b{font-weight:800;color:#fff}#bc-bnb span{color:#d9cfc4}#bc-bnb em{font-style:normal;font-weight:800;color:#fff;background:#a8463a;border-radius:999px;padding:6px 14px;font-size:13px;white-space:nowrap}#bc-bnb:hover em{background:#8f3a30}body.bc-bnb-on{padding-bottom:52px}body.bc-bnb-on #bc-sold{bottom:66px!important}body.bc-bnb-on #bcwf{bottom:64px!important}@media(max-width:640px){#bc-bnb span{display:none}#bc-bnb b:after{content:" We furnish the whole place."}#bc-bnb{gap:10px;padding:9px 12px calc(9px + env(safe-area-inset-bottom));font-size:13.5px}#bc-bnb em{padding:5px 11px;font-size:12.5px}body.bc-bnb-on #bc-sold{bottom:60px!important}body.bc-bnb-on #bcwf{bottom:58px!important}}'; document.head.appendChild(st);
+  var go = function(){ if (document.getElementById('bc-bnb')) return;
     var a = document.createElement('a'); a.id = 'bc-bnb'; a.href = '/airbnb-furnishing';
     a.innerHTML = '<b>Own an Airbnb?</b><span>We furnish the whole place with like-new name brands, guest-ready in about 14 days.</span><em>See packages &rarr;</em>';
-    f.parentNode.insertBefore(a, f); };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ go(0); }); else go(0);
+    document.body.appendChild(a); document.body.classList.add('bc-bnb-on'); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
 // Footer link to the Airbnb furnishing page, next to Policy / Terms / Privacy.
 (function(){
