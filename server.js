@@ -5978,6 +5978,35 @@ app.post('/public/walk', async (req, res) => {
     pushAll('Walkthrough booked', `${a.name} · ${a.role} · ${when}`, '/?tab=hiring', 'walk').catch(() => {});
   } catch (e) { console.log('Walkthrough booking failed', e.message); res.status(500).json({ error: 'Could not book that time. Text Billy at (314) 899-7503.' }); }
 });
+// Airbnb furnishing walkthrough: hosts book from billyscouches.com/airbnb-furnishing (/fwalk). Same open times as showings;
+// goes on the showing calendar as "Airbnb walkthrough: <name>", texts the host and pushes Billy. Leads kept in bcd:fwalks.
+const FWALK_KEY = 'bcd:fwalks', fwHits = new Map();
+app.get('/fwalk', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'fwalk.html')));
+app.get('/public/fwalk', async (req, res) => {
+  try { const s = await shfState(), days = await shfDays(s);
+    res.json({ ok: true, days: days.map(d => ({ date: d.date, label: d.label, closed: !!d.closed, slots: d.slots.map(x => ({ min: x.min, label: x.label })) })) });
+  } catch (e) { res.status(500).json({ error: 'Could not load times. Text Billy at (314) 899-7503.' }); }
+});
+app.post('/public/fwalk', async (req, res) => {
+  try { const ip = String(req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].trim(), now = Date.now(), h = (fwHits.get(ip) || []).filter(t => t > now - 36e5);
+    if (h.length >= 4) return res.status(429).json({ error: 'Too many tries. Text Billy at (314) 899-7503.' }); fwHits.set(ip, h.concat(now));
+    const b = req.body || {}, name = clean(b.name, 80), phone = String(b.phone || '').replace(/\D/g, '').slice(-10), addr = clean(b.addr, 160), notes = clean(b.notes, 500), beds = clean(b.beds, 30), how = clean(b.how, 30);
+    if (!name || phone.length < 10) return res.status(400).json({ error: 'Add your name and a phone number we can text.' });
+    const date = clean(b.date, 10), min = Number(b.min), s = await shfState(), day = (await shfDays(s, date))[0], slot = day && day.slots.find(x => x.min === min);
+    if (!slot) return res.status(409).json({ error: 'That time was just taken. Please pick another.' });
+    const start = ctAt(date, min), end = new Date(start.getTime() + 60 * 60e3), when = `${shfDay(date)} at ${slot.label}`, first = name.split(/\s+/)[0];   // walkthroughs run 30-60 min
+    const P = (k, v) => `<p><strong>${k}</strong></p><p>${shfEsc(v)}</p>`;
+    const j = await sheetsBook({ title: `Airbnb walkthrough: ${name} (${beds})`, start: start.toISOString(), end: end.toISOString(), location: /video/i.test(how) ? 'Video call' : (addr || 'Rental address not given'),
+      desc: P('Name:', name) + P('Phone Number:', fmtPhone(phone)) + P('Rental:', beds) + P('Meeting:', how) + P('Address:', addr || '-') + (notes ? P('Notes:', notes) : '') + '<p>Booked from billyscouches.com/airbnb-furnishing</p>' });
+    WALK_PEND = WALK_PEND.filter(t => t > Date.now() - 864e5).concat(start.getTime()); SHF_CACHE.at = 0;
+    const list = (await kget(FWALK_KEY, [])) || []; list.unshift({ id: crypto.randomBytes(6).toString('hex'), name, phone, addr, notes, beds, how, start: start.getTime(), when, eventId: j.eventId || '', at: now }); await kset(FWALK_KEY, list.slice(0, 300));
+    refreshGoogle().catch(() => {});
+    res.json({ ok: true, when });
+    sendText(phone, `Hi ${first}, it's Billy with Billy's Couches. You're booked for your Airbnb furnishing walkthrough ${when}${/video/i.test(how) ? ' by video call. I will text you the link before we start' : ''}. Text me here if anything changes.`).catch(() => {});
+    pushAll('Airbnb walkthrough booked', `${name} · ${beds} · ${when}`, '/', 'fwalk').catch(() => {});
+  } catch (e) { console.log('Airbnb walkthrough booking failed', e.message); res.status(500).json({ error: 'Could not book that time. Text Billy at (314) 899-7503.' }); }
+});
+app.get('/api/fwalks', async (req, res) => { try { res.json({ ok: true, list: (await kget(FWALK_KEY, [])) || [] }); } catch (e) { res.status(500).json({ error: e.message }); } });
 app.get('/api/applicants', async (req, res) => { try { const list = (await kget(APP_KEY, [])) || []; let ch = false;
   list.forEach(a => { if (!a.vtok) { a.vtok = crypto.randomBytes(4).toString('hex'); ch = true; } }); if (ch) await kset(APP_KEY, list);
   res.json({ ok: true, list: list.map(a => ({ ...a, vlink: a.vid ? '' : apVLink(a), wlink: apWLink(a) })), link: PUBLIC_BASE + '/apply' }); } catch (e) { res.status(500).json({ error: e.message }); } });
