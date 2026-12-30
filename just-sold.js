@@ -22,7 +22,7 @@
 })();
 // Airbnb furnishing page: replace the Squarespace /airbnb-furnishing content with the HQ-built page (furnish.js).
 (function(){
-  if (!/^\/airbnb-furnishing\/?$/.test(location.pathname) || document.getElementById('bc-fur')) return;
+  if (!/^\/airbnb-furnishing\/?$/.test(location.pathname) || document.getElementById('bc-fur') || window.top !== window) return;   // skip inside the Squarespace editor so the plain-text sections stay editable
   var hs = document.createElement('style'); hs.textContent = 'article .page-section,#sections>.page-section{display:none!important}'; document.head.appendChild(hs);
   var go = function(){ var a = document.querySelector('#page article') || document.querySelector('main article') || document.querySelector('#sections') || document.querySelector('main');
     if (!a) return setTimeout(go, 100);
