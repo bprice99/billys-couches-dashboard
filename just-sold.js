@@ -542,15 +542,15 @@ window.bcLiveMore = liveMore;
       + '.bc-ny .cb{background:#fff;color:#241a15;border-radius:18px;padding:16px 18px}.bc-ny .lb{font-size:12px;font-weight:800;letter-spacing:.1em;color:#a8463a;margin-bottom:10px}.bc-ny .cdb{display:flex;gap:8px}.bc-ny .cdb div{flex:1;background:#f7f2ec;border-radius:12px;text-align:center;padding:10px 4px}.bc-ny .cdb b{display:block;font-size:28px;font-weight:900;font-variant-numeric:tabular-nums}.bc-ny .cdb em{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.08em;color:#6b6259}'
       + '.bc-ny .fine{font-size:12.5px;color:#a89a8f;margin-top:4px}@media (max-width:820px){.bc-ny{padding:16px 12px}.bc-ny .c{grid-template-columns:1fr;padding:30px 20px;gap:22px;border-radius:22px}.bc-ny h2{font-size:38px!important}.bc-ny p{font-size:16px}.bc-ny .go,.bc-ny .go2{width:100%}.bc-ny .ch{display:none}}</style>'
       + '<div class="c"><div><span class="eb">&#10022; KICKING OFF 2027</span><h2>Free delivery.<br><span>First time ever.</span></h2>'
-      + '<p>To start the new year, every couch, brand new and like-new, ships free within 50 miles. This weekend only, Saturday 1/2 and Sunday 1/3.</p>'
+      + '<p>Order any couch, brand new or like-new, by Sunday night and delivery is free within 50 miles. Your delivery is scheduled for next week, so you don&rsquo;t need to be home this weekend.</p>'
       + '<div class="cta"><a class="go" href="/currentinventory">Shop the sale &rarr;</a><a class="go2" href="/visitshowroom">Visit the showroom, 11&ndash;3</a></div>'
       + '<div class="ch"><span>&#10003; Carried in &amp; set up</span><span>&#10003; Stairs included</span><span>&#10003; Brand new + like-new</span></div></div>'
       + '<div class="vs"><div class="vc"><div class="l"><b>Like-new delivery</b>Within 50 miles</div><div class="r"><s>$199</s><b>$0</b></div></div>'
       + '<div class="vc"><div class="l"><b>Brand-new white-glove</b>Boxes &amp; trash hauled away</div><div class="r"><s>$249</s><b>$0</b></div></div>'
-      + '<div class="cb"><div class="lb"></div><div class="cdb"></div></div><div class="fine">Past 50 miles, just the per-mile difference.</div></div></div>';
+      + '<div class="cb"><div class="lb"></div><div class="cdb"></div></div><div class="fine">Order by Sunday 1/3 at midnight. Deliveries go out next week. Past 50 miles, just the per-mile difference.</div></div></div>';
     first.parentNode.insertBefore(s, first.nextSibling); fireworks(s.querySelector('.c'));
     var tick = function(){ var now = Date.now(), pre = now < SALE_START, t = (pre ? SALE_START : SALE_END) - now; if (t <= 0 && !pre) { s.remove(); return; }
-      s.querySelector('.lb').textContent = pre ? 'STARTS SATURDAY IN' : 'ENDS SUNDAY AT MIDNIGHT';
+      s.querySelector('.lb').textContent = pre ? 'STARTS SATURDAY IN' : 'ORDER BY SUNDAY AT MIDNIGHT';
       var d = Math.floor(t / 864e5), h = Math.floor(t / 36e5) % 24, m = Math.floor(t / 6e4) % 60, x = Math.floor(t / 1e3) % 60, p = function(v){ return (v < 10 ? '0' : '') + v; };
       s.querySelector('.cdb').innerHTML = (d ? [[d, 'DAYS']] : []).concat([[h, 'HRS'], [m, 'MIN'], [x, 'SEC']]).map(function(v){ return '<div><b>' + p(v[0]) + '</b><em>' + v[1] + '</em></div>'; }).join(''); };
     tick(); setInterval(tick, 1000);
@@ -597,7 +597,7 @@ window.bcLiveMore = liveMore;
         + '@media (max-width:767px){.bc-sale{gap:8px;padding:9px 10px;font-size:12.5px}.bc-sale .l{display:none}.bc-sale .pl{font-size:10.5px;padding:5px 9px}.bc-sale .m{display:inline}}';
       document.head.appendChild(st); }
     var a = document.createElement('a'); a.className = 'bc-sale'; a.href = '/currentinventory';
-    a.innerHTML = '<span class="pl">NEW YEAR&rsquo;S SALE</span><span class="tx"><span class="l">First time ever: </span><b>Free delivery</b><span class="l">, this weekend only</span><span class="m"> this weekend</span></span><span class="cd"></span><span class="go l">Shop now &rarr;</span>';
+    a.innerHTML = '<span class="pl">NEW YEAR&rsquo;S SALE</span><span class="tx"><span class="l">First time ever: </span><b>Free delivery</b><span class="l"> on every order placed this weekend</span><span class="m"> on orders this weekend</span></span><span class="cd"></span><span class="go l">Shop now &rarr;</span>';
     fireworks(a);
     if (hidden) { a.classList.add('top'); document.body.insertBefore(a, document.body.firstChild); } else sb.parentNode.insertBefore(a, sb);
     window.dispatchEvent(new Event('resize'));
