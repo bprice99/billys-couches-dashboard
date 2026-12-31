@@ -507,6 +507,47 @@ window.bcLiveMore = liveMore;
       + '<div class="bch-btns"><a class="p" href="' + MAPS + '" target="_blank" rel="noopener">Directions</a><a href="/currentinventory">See what’s on the floor</a></div></div>');
     return c;
   }
+  // Animated fireworks behind an element (New Year's Sale). Respects reduced motion (one still frame).
+  function fireworks(box){
+    var c = document.createElement('canvas'); box.insertBefore(c, box.firstChild);
+    var x = c.getContext('2d'), W, H, P = [], R = [], cols = ['#ffd27a','#ff8a7a','#b0524c','#ffffff','#9ad1ff','#ffb3e6'];
+    var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function sz(){ W = c.width = Math.max(1, box.clientWidth) * 2; H = c.height = Math.max(1, box.clientHeight) * 2; x.fillStyle = '#0b0a14'; x.fillRect(0, 0, W, H); }
+    sz(); window.addEventListener('resize', sz);
+    function burst(bx, by){ var col = cols[Math.random() * cols.length | 0], n = 44, k = H / 300 + .6; for (var i = 0; i < n; i++) { var g = i / n * Math.PI * 2, s = (2 + Math.random() * 3) * k; P.push({ x: bx, y: by, vx: Math.cos(g) * s, vy: Math.sin(g) * s, l: 1, c: col }); } }
+    function step(){
+      x.fillStyle = 'rgba(11,10,20,.22)'; x.fillRect(0, 0, W, H);
+      if (Math.random() < .035) R.push({ x: W * (.08 + .84 * Math.random()), y: H, vy: -(H / 45 + Math.random() * H / 90), ty: H * (.15 + .45 * Math.random()) });
+      R = R.filter(function(r){ r.y += r.vy; x.fillStyle = '#ffd27a'; x.fillRect(r.x, r.y, 3, 8); if (r.y < r.ty) { burst(r.x, r.y); return false; } return true; });
+      P = P.filter(function(p){ p.x += p.vx; p.y += p.vy; p.vy += .05; p.vx *= .985; p.vy *= .985; p.l -= .011; if (p.l > 0) { x.globalAlpha = p.l; x.fillStyle = p.c; x.beginPath(); x.arc(p.x, p.y, 2.4, 0, 7); x.fill(); x.globalAlpha = 1; } return p.l > 0; });
+    }
+    for (var k = 0; k < 4; k++) { burst(W * (.1 + .8 * Math.random()), H * (.2 + .5 * Math.random())); for (var t = 0; t < 12 + k * 6; t++) step(); }
+    if (still) return; (function loop(){ if (!document.body.contains(box)) return; step(); requestAnimationFrame(loop); })();
+  }
+  // Homepage New Year's Sale section: Fri 1/1 6 PM until the sale ends (counts down to the start, then to the end).
+  var NY_SHOW = Date.parse('2027-01-01T18:00:00-06:00');
+  function nySection(){
+    if (location.pathname !== '/' || Date.now() < NY_SHOW || Date.now() >= SALE_END || document.querySelector('.bc-ny')) return;
+    var first = document.querySelector('#sections > section, main section'); if (!first) return;
+    var s = document.createElement('section'); s.className = 'bc-ny';
+    s.innerHTML = '<style>.bc-ny{position:relative;overflow:hidden;background:#0b0a14;color:#fff;text-align:center;padding:64px 5vw;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif}.bc-ny>canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.bc-ny .in{position:relative;max-width:760px;margin:0 auto}'
+      + '.bc-ny .k{display:inline-block;border:1px solid rgba(255,210,122,.6);color:#ffd27a;font-weight:800;font-size:12px;letter-spacing:.14em;border-radius:999px;padding:6px 14px}'
+      + '.bc-ny h2{font-family:Georgia,serif!important;font-size:52px;line-height:1.05;margin:16px 0 12px;font-weight:700;color:#fff!important}.bc-ny h2 span{background:linear-gradient(90deg,#ffd27a,#fff 50%,#ffb3a8);-webkit-background-clip:text;background-clip:text;color:transparent}'
+      + '.bc-ny p{font-size:18px;color:#d9d3e6;margin:0 auto 22px;line-height:1.5}.bc-ny .lb{font-size:13px;letter-spacing:.12em;color:#bdb5cf;margin-bottom:8px}.bc-ny .cdb{display:flex;gap:10px;justify-content:center;margin:0 0 26px}'
+      + '.bc-ny .cdb div{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:12px 14px;min-width:66px}.bc-ny .cdb b{display:block;font-size:30px;font-variant-numeric:tabular-nums}.bc-ny .cdb em{font-style:normal;font-size:11px;letter-spacing:.1em;color:#bdb5cf}'
+      + '.bc-ny .go{display:inline-block;background:#ffd27a;color:#1b1410!important;text-decoration:none!important;font-weight:800;border-radius:999px;padding:15px 28px;margin:6px}.bc-ny .go2{display:inline-block;border:1.5px solid #fff;color:#fff!important;text-decoration:none!important;font-weight:700;border-radius:999px;padding:13px 26px;margin:6px}'
+      + '.bc-ny .fine{font-size:13px;color:#a9a1bb;margin-top:14px}@media (max-width:767px){.bc-ny{padding:48px 6vw}.bc-ny h2{font-size:36px}.bc-ny p{font-size:16px}.bc-ny .cdb div{min-width:56px;padding:10px}.bc-ny .cdb b{font-size:24px}}</style>'
+      + '<div class="in"><span class="k">KICKING OFF 2027</span><h2>Free delivery.<br><span>First time ever.</span></h2>'
+      + '<p>To start the new year, every couch ships free within 50 miles. Brand new and like-new. This weekend only, Saturday 1/2 and Sunday 1/3.</p>'
+      + '<div class="lb"></div><div class="cdb"></div><a class="go" href="/currentinventory">Shop the sale &rarr;</a><a class="go2" href="/visitshowroom">Visit the showroom, 11&ndash;3</a>'
+      + '<div class="fine">Normally $199 like-new and $249 brand new. Past 50 miles, just the per-mile difference.</div></div>';
+    first.parentNode.insertBefore(s, first.nextSibling); fireworks(s);
+    var tick = function(){ var now = Date.now(), pre = now < SALE_START, t = (pre ? SALE_START : SALE_END) - now; if (t <= 0 && !pre) { s.remove(); return; }
+      s.querySelector('.lb').textContent = pre ? 'STARTS SATURDAY IN' : 'ENDS SUNDAY AT MIDNIGHT';
+      var d = Math.floor(t / 864e5), h = Math.floor(t / 36e5) % 24, m = Math.floor(t / 6e4) % 60, x = Math.floor(t / 1e3) % 60, p = function(v){ return (v < 10 ? '0' : '') + v; };
+      s.querySelector('.cdb').innerHTML = (d ? [[d, 'DAYS']] : []).concat([[h, 'HOURS'], [m, 'MIN'], [x, 'SEC']]).map(function(v){ return '<div><b>' + p(v[0]) + '</b><em>' + v[1] + '</em></div>'; }).join(''); };
+    tick(); setInterval(tick, 1000);
+  }
   // Sale bar: sits right above the black status bar, with a live countdown. Now: New Year's Sale, free delivery Sat 1/2 - Sun 1/3/2027.
   var SALE_START = Date.parse('2027-01-02T00:00:00-06:00'), SALE_END = Date.parse('2027-01-04T00:00:00-06:00');
   function saleBar(){
@@ -541,12 +582,14 @@ window.bcLiveMore = liveMore;
     if (have) { if (hidden && have.parentNode !== document.body) { have.classList.add('top'); document.body.insertBefore(have, document.body.firstChild); } return; }
     if (!sb && !hidden) return;
     if (!document.getElementById('bcSaleCss')) { var st = document.createElement('style'); st.id = 'bcSaleCss';
-      st.textContent = '.bc-sale,.bc-sale *{pointer-events:auto!important}.bc-sale{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;background:#f2c230;color:#1b1410!important;text-decoration:none!important;font:700 14px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;padding:9px 12px;text-align:center}'
-        + '.bc-sale b{font-weight:900;letter-spacing:.04em}.bc-sale .cd{background:#1b1410;color:#f2c230;border-radius:5px;padding:3px 7px;font-variant-numeric:tabular-nums;font-weight:800}.bc-sale u{text-decoration:none;border-bottom:1.5px solid #1b1410}.bc-sale.top{position:sticky;top:0;z-index:9999}'
-        + '@media (max-width:767px){.bc-sale{font-size:12.5px;gap:7px;padding:8px 10px;flex-wrap:nowrap;white-space:nowrap}.bc-sale .l{display:none}}';
+      st.textContent = '.bc-sale,.bc-sale *{pointer-events:auto!important}.bc-sale{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;background:#0b0a14;color:#fff!important;text-decoration:none!important;font:700 14px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;padding:10px 12px;text-align:center}'
+        + '.bc-sale>canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none!important}.bc-sale>span,.bc-sale>b,.bc-sale>u{position:relative}'
+        + '.bc-sale b{font-weight:900;letter-spacing:.08em;background:linear-gradient(90deg,#ffd27a,#fff,#ffb3a8);-webkit-background-clip:text;background-clip:text;color:transparent}.bc-sale .cd{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:6px;padding:3px 8px;font-variant-numeric:tabular-nums;font-weight:800}.bc-sale u{text-decoration:none;border-bottom:1.5px solid #ffd27a;color:#ffd27a}.bc-sale.top{position:sticky;top:0;z-index:9999}'
+        + '@media (max-width:767px){.bc-sale{font-size:12.5px;gap:7px;padding:9px 10px;flex-wrap:nowrap;white-space:nowrap}.bc-sale .l{display:none}}';
       document.head.appendChild(st); }
     var a = document.createElement('a'); a.className = 'bc-sale'; a.href = '/currentinventory';
-    a.innerHTML = '<b><span class="l">NEW YEAR&rsquo;S </span>SALE</b><span>Free delivery this weekend only</span><span class="cd"></span><u class="l">Order now &rarr;</u>';
+    a.innerHTML = '<b><span class="l">NEW YEAR&rsquo;S </span>SALE</b><span><span class="l">First time ever: </span>free delivery, this weekend only</span><span class="cd"></span><u class="l">Order now &rarr;</u>';
+    fireworks(a);
     if (hidden) { a.classList.add('top'); document.body.insertBefore(a, document.body.firstChild); } else sb.parentNode.insertBefore(a, sb);
     window.dispatchEvent(new Event('resize'));
     var tick = function(){ var t = SALE_END - Date.now(), el = a.querySelector('.cd'); if (t <= 0) { a.remove(); window.dispatchEvent(new Event('resize')); return; }
@@ -562,7 +605,7 @@ window.bcLiveMore = liveMore;
       if (oh && oh.parentNode) oh.parentNode.insertBefore(b, oh.nextSibling); else header.insertBefore(b, header.firstChild);
       added = true;
     }
-    mergeOH(); saleBar();
+    mergeOH(); saleBar(); nySection();
     if (/^\/currentinventory/.test(location.pathname) && !document.querySelector('.bc-show:not(.bc-walk)')) {
       var first = document.querySelector('#sections > section, main section'), cw = first && (first.querySelector('.content-wrapper > .content') || first.querySelector('.content-wrapper'));
       if (cw) { cw.insertBefore(card(), cw.firstChild); added = true; }   // inside the first section, above its page content (no gap)
