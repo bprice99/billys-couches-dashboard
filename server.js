@@ -2747,9 +2747,11 @@ app.get('/api/drops/img', async (req, res) => {
   } catch (e) { res.sendStatus(404); }
 });
 // Flat delivery fee shown on listings: $199 from Nov 1, 2026 (DELIVERY_FEE overrides).
-const deliveryFee = () => Number(process.env.DELIVERY_FEE) || (Date.now() >= Date.parse('2026-11-01T00:00:00-05:00') ? 199 : 150);
+// New Year's Sale: free delivery on every couch Sat 1/2 - Sun 1/3/2027 (Central).
+const FREE_DEL = [Date.parse('2027-01-02T00:00:00-06:00'), Date.parse('2027-01-04T00:00:00-06:00')], freeDel = () => Date.now() >= FREE_DEL[0] && Date.now() < FREE_DEL[1];
+const deliveryFee = () => freeDel() ? 0 : Number(process.env.DELIVERY_FEE) || (Date.now() >= Date.parse('2026-11-01T00:00:00-05:00') ? 199 : 150);
 // Brand-new sectionals: $249 white-glove delivery within 50 miles (from Dec 19, 2026), includes hauling away all boxes, plastic and trash. Like-new stays at deliveryFee().
-const bnDeliveryFee = () => Number(process.env.BN_DELIVERY_FEE) || 249;
+const bnDeliveryFee = () => freeDel() ? 0 : Number(process.env.BN_DELIVERY_FEE) || 249;
 function dropCors(res) { res.setHeader('Access-Control-Allow-Origin', '*'); }
 app.get('/public/dphoto/:id', async (req, res) => {
   try {
@@ -3655,7 +3657,8 @@ async function walkinFriday(force) {
     textAlert(`Walk-in hours text sent to ${sent} new warm lead${sent === 1 ? '' : 's'}` + (fail ? ` (${fail} didn't go through)` : '') + '.').catch(() => {});
   } catch (e) { console.log('[walkin friday]', e.message); } finally { walkinBusy = false; }
 }
-setInterval(() => walkinFriday().catch(() => {}), 10 * 60 * 1000);
+// Auto weekend walk-in text turned off (Dec 30, 2026): Billy sends weekend texts by hand now.
+// setInterval(() => walkinFriday().catch(() => {}), 10 * 60 * 1000);
 app.get('/api/walkin-text', async (req, res) => { const t = (await kget(WALKIN_TEXTED, {})) || {}, st = await kget('bcd:tmWarm', { people: {} }), up = new Set(st.upcoming || []), since = Date.now() - 7 * 864e5;
   res.json({ sent: Object.keys(t).length, lastRun: await kget('bcd:walkinLastRun', ''), nextBatch: Object.entries(st.people || {}).filter(([ph, x]) => !t[ph] && !up.has(ph) && (x.at || 0) >= since).length }); });
 app.get('/api/warm-leads', async (req, res) => { const st = await kget('bcd:tmWarm', {}); res.json({ ok: true, list: WARM_LIST, count: st.count || 0, syncedAt: st.syncedAt || null }); });
@@ -4159,7 +4162,7 @@ app.get('/api/schedtexts', async (req, res) => res.json({ ok: true, list: await 
 app.post('/api/schedtext', async (req, res) => {
   try { const b = req.body || {}, at = Date.parse(b.at), text = String(b.text || '').trim();
     if (!(at > Date.now())) throw new Error('Pick a time in the future');
-    if (!['warm', 'ohs'].includes(b.target)) throw new Error('Pick who gets it');
+    if (!['warm', 'ohs', 'customers'].includes(b.target)) throw new Error('Pick who gets it');
     if (b.target === 'ohs' && !/^\d{4}-\d{2}-\d{2}$/.test(b.ohDate || '')) throw new Error('Pick the open house date');
     if (!text || text.length > 600) throw new Error('Type the text');
     const list = await kget(SCHEDTX_KEY, []), x = { id: crypto.randomBytes(5).toString('hex'), at, target: b.target, ohDate: b.ohDate || '', text, sent: false, created: Date.now() };
@@ -4173,8 +4176,8 @@ async function schedTxSweep() {
   try { const list = await kget(SCHEDTX_KEY, []), due = list.filter(x => !x.sent && x.at <= Date.now()); if (!due.length) return;
     for (const x of due) { x.sent = true; x.sentAt = Date.now(); await kset(SCHEDTX_KEY, list);   // mark first so it never double-sends
       try {
-        if (x.target === 'warm') { const st = await kget('bcd:tmWarm', {}); if (!st.listId) throw new Error('no warm list yet');
-          const r = await tmApi('POST', '/api/v2/messages', { text: x.text, lists: String(st.listId) }); x.result = r.ok ? 'sent to Warm Leads' : 'TextMagic ' + r.status; }
+        if (x.target === 'warm' || x.target === 'customers') { const st = await kget(x.target === 'warm' ? 'bcd:tmWarm' : CUST_KEY, {}); if (!st.listId) throw new Error('no ' + x.target + ' list yet');
+          const r = await tmApi('POST', '/api/v2/messages', { text: x.text, lists: String(st.listId) }); x.result = r.ok ? 'sent to ' + (x.target === 'warm' ? 'Warm Leads' : 'Customers') : 'TextMagic ' + r.status; }
         else { const end = Date.parse(x.ohDate + 'T23:59:59-06:00'), seen = new Set(); let n = 0;
           for (const g of (await kget(OHS_KEY, [])).filter(g => g.at <= end && g.at >= end - 14 * 864e5)) { if (seen.has(g.phone)) continue; seen.add(g.phone);
             const first = String(g.name || '').trim().split(/\s+/)[0] || 'there'; if (await sendText(g.phone, x.text.replace(/\{first\}/g, first.charAt(0).toUpperCase() + first.slice(1)))) n++; }

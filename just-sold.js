@@ -507,13 +507,13 @@ window.bcLiveMore = liveMore;
       + '<div class="bch-btns"><a class="p" href="' + MAPS + '" target="_blank" rel="noopener">Directions</a><a href="/currentinventory">See what’s on the floor</a></div></div>');
     return c;
   }
-  // Warehouse Overflow Sale bar (12/10 - Sun 12/13 3 PM): sits right above the black status bar, with a live countdown.
-  var SALE_END = Date.parse('2026-12-13T15:00:00-06:00');
+  // Sale bar: sits right above the black status bar, with a live countdown. Now: New Year's Sale, free delivery Sat 1/2 - Sun 1/3/2027.
+  var SALE_START = Date.parse('2027-01-02T00:00:00-06:00'), SALE_END = Date.parse('2027-01-04T00:00:00-06:00');
   function saleBar(){
     var sb = document.querySelector('.bc-sb'), have = document.querySelector('.bc-sale');
-    if (Date.now() >= SALE_END) { if (have) { have.remove(); window.dispatchEvent(new Event('resize')); } return; }
-    // Open house page: its own section under the hero that breaks the sale down.
-    var ohS = document.getElementById('bcOH');
+    if (Date.now() >= SALE_END || Date.now() < SALE_START) { if (have) { have.remove(); window.dispatchEvent(new Event('resize')); } return; }
+    // Open house page: its own section under the hero that breaks the sale down (Warehouse Overflow Sale only, off now).
+    var ohS = null;
     if (ohS && !document.querySelector('.bc-ohsale')) {
       var o = document.createElement('div'); o.className = 'bc-ohsale';
       var tier = function(a, b){ return '<div class="tr"><span>' + a + '</span><b>' + b + '</b></div>'; };
@@ -546,7 +546,7 @@ window.bcLiveMore = liveMore;
         + '@media (max-width:767px){.bc-sale{font-size:12.5px;gap:7px;padding:8px 10px;flex-wrap:nowrap;white-space:nowrap}.bc-sale .l{display:none}}';
       document.head.appendChild(st); }
     var a = document.createElement('a'); a.className = 'bc-sale'; a.href = '/currentinventory';
-    a.innerHTML = '<b><span class="l">WAREHOUSE </span>OVERFLOW SALE</b><span>Up to $400 off</span><span class="cd"></span><u class="l">Shop the sale &rarr;</u>';
+    a.innerHTML = '<b><span class="l">NEW YEAR&rsquo;S </span>SALE</b><span>Free delivery this weekend only</span><span class="cd"></span><u class="l">Order now &rarr;</u>';
     if (hidden) { a.classList.add('top'); document.body.insertBefore(a, document.body.firstChild); } else sb.parentNode.insertBefore(a, sb);
     window.dispatchEvent(new Event('resize'));
     var tick = function(){ var t = SALE_END - Date.now(), el = a.querySelector('.cd'); if (t <= 0) { a.remove(); window.dispatchEvent(new Event('resize')); return; }
