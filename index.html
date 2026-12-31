@@ -4378,7 +4378,7 @@ async function loadThanks(fresh){
 }
 function tyBadge(){ const n = TY ? TY.cards.filter(c => !TY.written[c.id]).length : 0; $('tyBadge').hidden = !n; $('tyBadge').textContent = n; }
 // ---------- Signed agreement forms (top of Thank You Cards): who signed, and who bought but never signed ----------
-let SG = null, SGF = 'all';
+let SG = null, SGF = 'all', SGALL = false;
 async function loadSigned(){
   try { const r = await fetch('/api/signed', { cache: 'no-store' }); SG = await r.json(); if (SG.error && !SG.signed) throw new Error(SG.error); }
   catch (e) { SG = { signed: [], links: {}, error: e.message }; }
@@ -4416,10 +4416,11 @@ function renderSigned(){
   el.innerHTML = `<div class="card" style="margin-bottom:16px"><h2>Signed agreement forms <small>newest first · checked against the last 14 days of sales</small></h2>
     ${SG.error ? `<div class="err" style="display:block">${esc(SG.error)}</div>` : ''}
     <div class="ofilters"><button data-sgf="all" class="${SGF === 'all' ? 'on' : ''}">All</button><button data-sgf="signed" class="${SGF === 'signed' ? 'on' : ''}">Signed</button><button data-sgf="unsigned" class="${SGF === 'unsigned' ? 'on' : ''}">Sold, not signed (${R.unsigned.length})</button></div>
-    <div class="sgwrap"><table class="sgt"><tr><th>Date</th><th>Name</th><th>Getting it</th><th>Matches sale</th><th>Card</th><th></th></tr>${rows.map(r => r.h).join('') || '<tr><td colspan="6" class="empty">Nothing here.</td></tr>'}</table></div></div>`;
+    <div class="sgwrap"><table class="sgt"><tr><th>Date</th><th>Name</th><th>Getting it</th><th>Matches sale</th><th>Card</th><th></th></tr>${(SGALL ? rows : rows.slice(0, 5)).map(r => r.h).join('') || '<tr><td colspan="6" class="empty">Nothing here.</td></tr>'}</table></div>${rows.length > 5 ? `<div style="text-align:center;margin-top:10px"><button class="btn sm" data-sgall>${SGALL ? 'Show less' : 'Show all ' + rows.length}</button></div>` : ''}</div>`;
 }
 document.addEventListener('click', async e => {
   const f = e.target.closest && e.target.closest('[data-sgf]'); if (f) { SGF = f.dataset.sgf; renderSigned(); return; }
+  if (e.target.closest && e.target.closest('[data-sgall]')) { SGALL = !SGALL; renderSigned(); return; }
   const c = e.target.closest && e.target.closest('[data-sgcopy]'); if (c) { navigator.clipboard.writeText(c.dataset.sgcopy).then(() => toast('Form link copied'), () => toast('Copy failed')); return; }
   const p = e.target.closest && e.target.closest('[data-sgpaper]'); if (p) { try { const j = await post('/api/signed/link', { key: p.dataset.sgpaper, val: 'paper' }); SG.links = j.links; renderSigned(); toast('Marked signed on paper'); } catch (err) { toast(err.message); } return; }
   const m = e.target.closest && e.target.closest('[data-sgcard]'); if (m) {
