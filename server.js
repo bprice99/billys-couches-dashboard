@@ -3439,7 +3439,7 @@ app.get('/public/orderable', async (req, res) => {
     let bn = []; if (bnLive()) { const st = await bnGet(), sup = await bnSupply(); BN_PRODUCTS.forEach(p => { const a = bnAvail(st, sup, p); if (!a.left && !a.eta) return; const photo = 'https://hq.billyscouches.com' + bnPhoto(p.photos[0]), eta = a.eta;
       bn.push({ id: 'bn-' + p.id, title: bnTitle(p) + (eta ? ETA_SUFFIX + eta : ''), price: p.price, retail: 0, photo, eta }); if (p.ottoman) bn.push({ id: 'bn-' + p.id + '-ott', title: bnOttTitle(p), price: p.ottoman, retail: 0, photo: BN_OTT[p.id] ? 'https://hq.billyscouches.com/public/bn/' + p.id + '-ott' : photo, eta });
       if (p.arm) [1, 2].forEach(n => bn.push({ id: 'bn-' + p.id + '-arm' + (n === 2 ? '2' : ''), title: bnArmTitle(p, n), price: p.arm * n, retail: 0, photo })); }); }
-    res.set('Cache-Control', 'public, max-age=30').json({ ok: true, couches: bn.concat(list.map(d => ({ id: d.id, title: d.title, ...(req.query.sale === '1' ? bfPrice(d) : { price: d.price }), retail: d.retail || 0, photo: (d.photos || [])[0] ? dropPhotoUrl(d.photos[0]) : '' }))) });
+    res.set('Cache-Control', 'public, max-age=30').json({ ok: true, couches: bn.concat(list.map(d => ({ id: d.id, title: d.title, ...(req.query.sale === '1' ? bfPrice(d) : { price: d.price }), retail: d.retail || 0, stored: !!d.stored, photo: (d.photos || [])[0] ? dropPhotoUrl(d.photos[0]) : '' }))) });
   } catch (e) { res.status(500).json({ error: 'unavailable' }); }
 });
 // Private order app (team checkout): marks the couches it just sold as Sold in Drops, so they leave the
