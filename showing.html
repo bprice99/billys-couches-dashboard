@@ -24,7 +24,7 @@ body{font-family:Inter,-apple-system,Segoe UI,Arial,sans-serif;background:var(--
 .days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.days::-webkit-scrollbar{display:none}
 .day{flex:0 0 62px;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:9px 0;text-align:center;cursor:pointer;font:inherit;color:inherit}
 .day small{display:block;font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase}.day b{font-size:20px}.day.on{border-color:var(--red);background:#fbf0ee}.day.full{opacity:.4}
-.day em{display:block;font-style:normal;font-size:9.5px;font-weight:800;color:#b45309;margin-top:1px}.day.free em{color:#2e7d4f}
+.day em{display:block;font-style:normal;font-size:9.5px;font-weight:800;color:#b45309;margin-top:1px}.day.free em{color:#2e7d4f}.day em.wk{color:#2e7d4f;line-height:1.15}
 .hold{background:#eef6f0;color:#1f5f3a;border-radius:12px;padding:11px 14px;font-size:13.5px;margin:12px 0 4px;text-align:left;line-height:1.45}.hold b{color:#1f5f3a}
 .hold.fee{background:#fff7ed;color:#9a3412}.hold.fee b{color:#9a3412}
 .slots{display:grid;gap:8px}
@@ -107,7 +107,7 @@ function step1(msg){
     ${SRC === 'new' ? `<div class="lbl">Which one do you want to see?</div><div class="bnp">${D.couches.filter(c => /^bn-/.test(c.id)).concat([{ id: 'bn-both', title: 'Both' }]).map(c => `<button type="button" class="${ST.couch === c.id ? 'on' : ''}" onclick="ST.couch='${c.id}';step1()">${c.photo ? `<img src="${esc(c.photo)}" alt="">` : `<span class="both">${D.couches.filter(x => /^bn-/.test(x.id)).map(x => `<img src="${esc(x.photo)}" alt="">`).join('')}</span>`}<b>${esc(c.title.replace(/ \(Brand New.*$/, ''))}</b></button>`).join('')}</div>` : ''}
     <div class="lbl">Pick a day</div>
     <div class="days">${D.days.map(d => `<button class="day${d.date === ST.date ? ' on' : ''}${d.slots.length ? '' : ' full'}" ${d.slots.length ? `onclick="ST.date='${d.date}';ST.min=null;step1()"` : 'disabled'}>
-      <small>${dn(d.date).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })}</small><b>${dn(d.date).getUTCDate()}</b>${d.slots.length ? '' : `<em>${d.closed ? 'Closed' : 'Full'}</em>`}</button>`).join('')}</div>
+      <small>${dn(d.date).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })}</small><b>${dn(d.date).getUTCDate()}</b>${d.slots.length ? ([0, 6].includes(dn(d.date).getUTCDay()) ? '<em class="wk">Walk-in<br>11–3</em>' : '') : `<em>${d.closed ? 'Closed' : 'Full'}</em>`}</button>`).join('')}</div>
     ${day ? `<div class="lbl">${esc(day.label)}</div><div class="slots g2">${day.slots.map(s => `<button class="slot${ST.min === s.min ? ' on' : ''}" onclick="ST.min=${s.min};step1()">${esc(s.label)}</button>`).join('')}</div>`
       : '<p class="empty">No open times in the next few days. Text Billy at <a href="sms:+13148997503">(314) 899-7503</a> and we\'ll find a time.</p>'}
     <button class="btn" ${ST.min === null ? 'disabled' : ''} onclick="step2()">Continue →</button>${STOP}</div>`;
