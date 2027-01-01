@@ -470,20 +470,21 @@ const LST = ['New lead', 'Contacted', 'Call booked', 'Won', 'Lost'];
 function renderPipeline(){
   const won = D.leads.filter(l => l.stage === 'Won'), lost = D.leads.filter(l => l.stage === 'Lost');
   const rate = won.length + lost.length ? won.length / (won.length + lost.length) : null;
-  $('view').innerHTML = `<div class="top"><h1>Pipeline</h1>${D.calendly ? '<button class="btn" data-calsync>↻ Check Calendly</button>' : ''}<button class="btn p" data-newlead>+ Lead</button></div>
-  <p class="empty" style="font-size:13px;margin:-8px 0 14px">${D.calendly ? 'Qualification calls booked on Calendly show up here as leads on their own (checked every 15 minutes).' : 'Add CALENDLY_TOKEN in Railway to pull qualification-call bookings in automatically.'}</p>
+  $('view').innerHTML = `<div class="top"><h1>Pipeline</h1>${D.calendly ? '<button class="btn" data-calsync>↻ Check Calendly</button>' : ''}<button class="btn" data-callset>⚙ Call settings</button><button class="btn p" data-newlead>+ Lead</button></div>
+  <p class="empty" style="font-size:13px;margin:-8px 0 14px">Paid calls booked on <a href="/coaching" target="_blank">hq.billyscouches.com/coaching</a> land here as "Call booked" and on your calendar. Check the payment came in, then tick Paid.${(D.settings.calls || {}).stripe30 ? '' : ' <b style="color:#b42318">Add your Stripe payment links in Call settings.</b>'}</p>
   <div class="kpis"><div class="kpi"><small>Open leads</small><b>${D.leads.filter(l => !['Won', 'Lost'].includes(l.stage)).length}</b></div><div class="kpi"><small>Calls booked</small><b>${D.leads.filter(l => l.stage === 'Call booked').length}</b></div>
     <div class="kpi"><small>Close rate</small><b>${rate == null ? '-' : Math.round(rate * 100) + '%'}</b><i>${won.length} won / ${lost.length} lost</i></div><div class="kpi"><small>Won revenue</small><b>${money(won.reduce((a, l) => a + num(l.value), 0))}</b></div></div>
   <div class="cols">${LST.map(s => { const ls = D.leads.filter(l => (l.stage || 'New lead') === s);
-    return `<div class="col"><h3>${s}<span>${ls.length}</span></h3>${ls.map(l => `<div class="vc ${l.canceled ? 'cx' : ''}" data-lead="${l.id}"><b>${esc(l.name || 'Lead')}</b><small>${l.canceled ? '<span class="cxl">Canceled</span> &middot; ' : ''}${esc(l.source || '')}${l.callDate ? ' &middot; call ' + fmtD(l.callDate) + (l.callTime ? ' ' + esc(l.callTime) : '') : ''}${l.value ? ' &middot; ' + money(l.value) : ''}</small></div>`).join('') || '<p class="empty" style="font-size:12.5px;margin:4px">Nothing here.</p>'}</div>`; }).join('')}</div>`;
+    return `<div class="col"><h3>${s}<span>${ls.length}</span></h3>${ls.map(l => `<div class="vc ${l.canceled ? 'cx' : ''}" data-lead="${l.id}"><b>${esc(l.name || 'Lead')}</b><small>${l.canceled ? '<span class="cxl">Canceled</span> &middot; ' : ''}${esc(l.source || '')}${l.callDate ? ' &middot; call ' + fmtD(l.callDate) + (l.callTime ? ' ' + esc(l.callTime) : '') : ''}${l.value ? ' &middot; ' + money(l.value) : ''}${l.callLen ? (l.paid ? ' &middot; <b style="color:#2e7d4f">Paid</b>' : ' &middot; <b style="color:#b42318">Unpaid</b>') : ''}</small></div>`).join('') || '<p class="empty" style="font-size:12.5px;margin:4px">Nothing here.</p>'}</div>`; }).join('')}</div>`;
 }
 function openLead(id){
   const l = D.leads.find(x => x.id === id) || { stage: 'New lead', date: todayISO() };
   $('itemBody').innerHTML = `<h3>${id ? 'Edit lead' : 'New lead'}</h3><input type="hidden" id="lId" value="${esc(l.id || '')}">
     <div class="two"><label class="f">Name<input id="lName" value="${esc(l.name)}"></label><label class="f">Stage<select id="lStage">${LST.map(s => `<option ${l.stage === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
-    <label class="f">Contact (IG / phone / email)<input id="lContact" value="${esc(l.contact)}"></label><label class="f">Source<select id="lSource">${['', 'Instagram DM', 'TikTok', 'YouTube', 'Skool / Telegram', 'Referral', 'Calendly', 'Other'].map(s => `<option ${l.source === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+    <label class="f">Contact (IG / phone / email)<input id="lContact" value="${esc(l.contact)}"></label><label class="f">Source<select id="lSource">${['', 'Website', 'Instagram DM', 'TikTok', 'YouTube', 'Skool / Telegram', 'Referral', 'Calendly', 'Other'].map(s => `<option ${l.source === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
     <label class="f">Date added<input type="date" id="lDate" value="${esc(l.date || '')}"></label><label class="f">Call date<input type="date" id="lCall" value="${esc(l.callDate || '')}"></label></div>
-    <label class="f">Deal value ($)<input type="number" id="lValue" value="${esc(l.value || '')}" placeholder="3000"></label>
+    <label class="f">Deal value ($)<input type="number" id="lValue" value="${esc(l.value || '')}" placeholder="250"></label>
+    ${l.callLen ? `<label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="lPaid" style="width:auto" ${l.paid ? 'checked' : ''}> Paid (${esc(l.pay === 'venmo' ? 'Venmo' : 'card')} · ${esc(l.tier || '')} ${l.callLen} min)</label>` : ''}
     <label class="f">Notes<textarea id="lNotes" rows="4">${esc(l.notes)}</textarea></label>
     <div class="acts">${id ? '<button class="btn x" data-dellead="' + id + '">Delete</button>' : ''}<span class="sp"></span><button class="btn" data-close>Cancel</button><button class="btn p" id="lSave">Save</button></div>`;
   $('m-item').classList.add('on');
@@ -684,8 +685,19 @@ document.addEventListener('click', async e => {
   const day = t.closest('.cal [data-day]'); if (day && !t.closest('[data-video]')) return openVideo(null, day.dataset.day);
   const dv = t.closest('[data-delvideo]'); if (dv) { if (!confirm('Delete this video?')) return; await post('/api/coach/videos/delete', { id: dv.dataset.delvideo }); D.videos = D.videos.filter(x => x.id !== dv.dataset.delvideo); $('m-item').classList.remove('on'); return render(); }
   if (t.closest('[data-newlead]')) return openLead(null);
+  if (t.closest('[data-callset]')) { const c = Object.assign({ days: [1, 2, 3, 4, 5], from: 720, to: 1020, lead: 24, stripe30: '', stripe60: '', venmo: 'billyprice' }, D.settings.calls || {}), hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    $('itemBody').innerHTML = `<h3>Paid call settings</h3><p class="empty" style="font-size:13px">What the booking page at /coaching offers. Times are Central.</p>
+    <label class="f">Days you take calls</label><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => `<label style="display:flex;gap:4px;align-items:center"><input type="checkbox" class="csDay" value="${i}" style="width:auto" ${c.days.includes(i) ? 'checked' : ''}>${d}</label>`).join('')}</div>
+    <div class="two"><label class="f">First start<input type="time" id="csFrom" value="${hm(c.from)}"></label><label class="f">Last call ends by<input type="time" id="csTo" value="${hm(c.to)}"></label></div>
+    <label class="f">Book at least this many hours ahead<input type="number" id="csLead" value="${c.lead}"></label>
+    <label class="f">Stripe payment link, 30 min $250 (buy.stripe.com/...)<input id="csS30" value="${esc(c.stripe30)}"></label>
+    <label class="f">Stripe payment link, 60 min $500<input id="csS60" value="${esc(c.stripe60)}"></label>
+    <label class="f">Venmo username<input id="csVen" value="${esc(c.venmo)}"></label>
+    <div class="acts"><span class="sp"></span><button class="btn" data-close>Cancel</button><button class="btn p" id="csSave">Save</button></div>`; $('m-item').classList.add('on'); return; }
+  if (t.id === 'csSave') { try { const j = await post('/api/coach/calls/settings', { days: [...document.querySelectorAll('.csDay:checked')].map(x => +x.value), from: $('csFrom').value, to: $('csTo').value, lead: $('csLead').value, stripe30: $('csS30').value, stripe60: $('csS60').value, venmo: $('csVen').value });
+    D.settings.calls = j.calls; $('m-item').classList.remove('on'); toast('Saved'); render(); } catch (err) { toast(err.message); } return; }
   const lc = t.closest('[data-lead]'); if (lc) return (window.openCall ? openCall(lc.dataset.lead) : openLead(lc.dataset.lead));
-  if (t.id === 'lSave') { const item = { id: $('lId').value || undefined, name: $('lName').value.trim(), stage: $('lStage').value, contact: $('lContact').value, source: $('lSource').value, date: $('lDate').value, callDate: $('lCall').value, value: num($('lValue').value), notes: $('lNotes').value };
+  if (t.id === 'lSave') { const item = { id: $('lId').value || undefined, name: $('lName').value.trim(), stage: $('lStage').value, contact: $('lContact').value, source: $('lSource').value, date: $('lDate').value, callDate: $('lCall').value, value: num($('lValue').value), notes: $('lNotes').value }; if ($('lPaid')) item.paid = $('lPaid').checked;
     if (!item.name) return toast('Add a name'); try { const j = await post('/api/coach/leads/save', { item }); const i = D.leads.findIndex(x => x.id === j.item.id); i > -1 ? D.leads[i] = j.item : D.leads.unshift(j.item); $('m-item').classList.remove('on'); render(); } catch (err) { toast(err.message); } return; }
   const dl = t.closest('[data-dellead]'); if (dl) { if (!confirm('Delete this lead?')) return; await post('/api/coach/leads/delete', { id: dl.dataset.dellead }); D.leads = D.leads.filter(x => x.id !== dl.dataset.dellead); $('m-item').classList.remove('on'); return render(); }
 });

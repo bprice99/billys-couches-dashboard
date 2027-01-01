@@ -5170,6 +5170,75 @@ async function calendlySync(force) {
 }
 if (process.env.CALENDLY_TOKEN) setInterval(() => calendlySync(true).catch(e => console.log('Calendly sync failed', e.message)), 15 * 60 * 1000);
 app.post('/api/coach/calendly/sync', async (req, res) => { try { res.json({ ok: true, ...(await calendlySync(true)) }); } catch (e) { res.status(500).json({ error: e.message }); } });
+// ---------- Paid coaching calls (public page hq.billyscouches.com/coaching) ----------
+// One-and-done calls: 30 min $250, 60 min $500. Pick a time > 2 questions > pay (Stripe payment link or Venmo).
+// Each booking becomes a Pipeline lead (source Website, stage Call booked), a calendar event (Apps Script 'yt' upsert)
+// and a push. Availability + payment links live in Coaching HQ > Pipeline > Call settings (bcd:coach:settings.calls).
+const CALL_TIERS = { 30: { name: 'Strategy Call', price: 250 }, 60: { name: 'Business Teardown', price: 500 } };
+const CALL_DEF = { days: [1, 2, 3, 4, 5], from: 12 * 60, to: 17 * 60, lead: 24, ahead: 21, stripe30: '', stripe60: '', venmo: 'billyprice' };
+const callCfg = async () => ({ ...CALL_DEF, ...(((await kget(COACH.settings, {})) || {}).calls || {}) });
+const ctLbl = min => { const h = Math.floor(min / 60), m = min % 60; return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
+async function callSlots(len) {
+  const c = await callCfg(), leads = await coachList('leads'), now = Date.now(), out = [];
+  const busy = leads.filter(l => l.callStart && !l.canceled && l.stage !== 'Lost' && (l.paid || now - (l.createdAt || 0) < 864e5))   // unpaid holds free up after 24h.map(l => [l.callStart, l.callStart + (l.callLen || 30) * 60e3]);
+  for (let i = 0; i <= c.ahead; i++) {
+    const ymd = ctYmd(new Date(now + i * 864e5)), dow = new Date(ymd + 'T12:00:00Z').getUTCDay();
+    if (!c.days.includes(dow) || out.some(d => d.date === ymd)) continue;
+    const slots = [];
+    for (let m = c.from; m + len <= c.to; m += 30) {
+      const s = ctAt(ymd, m).getTime(), e = s + len * 60e3;
+      if (s < now + c.lead * 3600e3 || busy.some(([a, b]) => s < b && e > a)) continue;
+      slots.push({ min: m, label: ctLbl(m) });
+    }
+    out.push({ date: ymd, label: new Date(ymd + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' }), slots });
+  }
+  return out;
+}
+app.get('/coaching', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'coaching.html')));
+app.get('/public/coaching/slots', async (req, res) => {
+  try { const len = req.query.len === '60' ? 60 : 30; res.json({ ok: true, days: await callSlots(len) }); } catch (e) { res.status(500).json({ error: 'Could not load times.' }); }
+});
+const callHits = new Map();
+app.post('/public/coaching/book', async (req, res) => {
+  try {
+    const ip = clientIp(req), n = (callHits.get(ip) || 0) + 1; callHits.set(ip, n); setTimeout(() => callHits.delete(ip), 3600e3);
+    if (n > 8) return res.status(429).json({ error: 'Too many tries. Try again later.' });
+    const b = req.body || {}, len = Number(b.len) === 60 ? 60 : 30, tier = CALL_TIERS[len];
+    const name = clean(b.name, 80), email = clean(b.email, 120).toLowerCase(), phone = String(b.phone || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+    const biz = clean(b.biz, 600), goal = clean(b.goal, 600), pay = b.pay === 'venmo' ? 'venmo' : 'card';
+    if (!name) return res.status(400).json({ error: 'Add your name.' });
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ error: 'Add a real email so the call link reaches you.' });
+    if (phone.length !== 10) return res.status(400).json({ error: 'Enter a 10-digit cell number.' });
+    if (!biz || !goal) return res.status(400).json({ error: 'Answer both questions so Billy can prep.' });
+    const date = clean(b.date, 10), min = Number(b.min), day = (await callSlots(len)).find(d => d.date === date), slot = day && day.slots.find(s => s.min === min);
+    if (!slot) return res.status(409).json({ error: 'That time was just taken. Pick another.' });
+    const c = await callCfg(), start = ctAt(date, min).getTime(), id = cid();
+    const hh = String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0');
+    const leads = await coachList('leads');
+    const lead = { id, createdAt: Date.now(), name, contact: [fmtPhone(phone), email].join(' · '), phone, email, source: 'Website', stage: 'Call booked',
+      date: ctYmd(new Date()), callDate: date, callTime: slot.label, callStart: start, callLen: len, value: tier.price, paid: false, pay, tier: tier.name,
+      notes: `${tier.name} (${len} min, $${tier.price}) booked on the coaching page. Paying by ${pay === 'venmo' ? 'Venmo' : 'card'}.\nTheir business: ${biz}\nWhat they want from the call: ${goal}` };
+    leads.unshift(lead); await kset(COACH.leads, leads);
+    if (CFG.API) { try { const u = new URL(CFG.API); Object.entries({ key: CFG.KEY, action: 'yt', op: 'upsert', eventId: '', title: `Coaching: ${name} (${len} min, $${tier.price})`, date, time: hh }).forEach(([k, v]) => u.searchParams.set(k, v));
+      const j = await (await fetch(u)).json(); if (j.eventId) { lead.eventId = j.eventId; await kset(COACH.leads, leads); } } catch (e) { console.log('Coaching calendar failed', e.message); } }
+    pushAll('💰 New coaching call booked', `${name} · ${tier.name} · ${day.label} ${slot.label} · ${pay === 'venmo' ? 'Venmo' : 'card'} (check payment)`, '/coach?tab=pipeline', 'coachcall').catch(() => {});
+    const link = len === 60 ? c.stripe60 : c.stripe30;
+    const payUrl = pay === 'venmo' ? `https://venmo.com/${encodeURIComponent(c.venmo)}?txn=pay&amount=${tier.price}.00&note=${encodeURIComponent('Coaching call ' + id)}`
+      : link ? link + (link.includes('?') ? '&' : '?') + 'client_reference_id=' + id + '&prefilled_email=' + encodeURIComponent(email) : '';
+    res.json({ ok: true, id, when: `${day.label} at ${slot.label} CT`, tier: tier.name, price: tier.price, payUrl });
+  } catch (e) { console.log('Coaching booking failed', e.message); res.status(500).json({ error: 'Could not book that time. Try again.' }); }
+});
+app.post('/api/coach/calls/settings', async (req, res) => {
+  try { const cur = (await kget(COACH.settings, {})) || {}, b = req.body || {}, c = { ...CALL_DEF, ...(cur.calls || {}) };
+    if (Array.isArray(b.days)) c.days = b.days.map(Number).filter(d => d >= 0 && d <= 6);
+    const hm = v => { const m = String(v || '').match(/^(\d{1,2}):(\d\d)$/); return m ? +m[1] * 60 + +m[2] : null; };
+    if (hm(b.from) != null) c.from = hm(b.from); if (hm(b.to) != null) c.to = hm(b.to);
+    if (b.lead != null) c.lead = Math.max(0, Math.min(168, Number(b.lead) || 0));
+    ['stripe30', 'stripe60'].forEach(k => { if (typeof b[k] === 'string') c[k] = /^https:\/\/(buy\.stripe\.com|checkout\.stripe\.com)\//.test(b[k].trim()) ? b[k].trim() : ''; });
+    if (typeof b.venmo === 'string' && b.venmo.trim()) c.venmo = b.venmo.trim().replace(/^@/, '').slice(0, 40);
+    cur.calls = c; await kset(COACH.settings, cur); res.json({ ok: true, calls: c });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
 // IG Reels planner (same setup as the Billy's Couches Content tab), saved as one object.
 app.post('/api/coach/reels/save', async (req, res) => {
   try { const d = req.body.data; if (!d || typeof d !== 'object' || JSON.stringify(d).length > 300000) return res.status(400).json({ error: 'Bad data' });
