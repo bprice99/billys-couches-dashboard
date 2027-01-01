@@ -30,7 +30,7 @@
     + '#bc-hire .stats div{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px 16px;text-align:center;box-shadow:0 12px 30px rgba(36,26,21,.08)}#bc-hire .stats b{display:block;font-size:30px;font-weight:900;letter-spacing:-.02em}#bc-hire .stats span{font-size:14px;color:var(--mut)}'
     + '#bc-hire section{padding:86px 0 0}'
     /* roles */
-    + '#bc-hire .roles{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:30px}'
+    + '#bc-hire .roles{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-top:30px;max-width:900px;margin-left:auto;margin-right:auto}'
     + '#bc-hire .role{background:#fff;border:1px solid var(--line);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;transition:transform .2s,box-shadow .2s}#bc-hire .role:hover{transform:translateY(-3px);box-shadow:0 16px 36px rgba(36,26,21,.1)}'
     + '#bc-hire .role .ph{height:220px;background:#ddd center/cover no-repeat;position:relative}#bc-hire .role .tag{position:absolute;left:14px;top:14px;background:var(--ink);color:#fff;font-size:12px;font-weight:800;letter-spacing:.06em;border-radius:999px;padding:6px 11px}'
     + '#bc-hire .role .bd{padding:22px 22px 24px;display:flex;flex-direction:column;flex:1}#bc-hire .role h3{font-size:24px;font-weight:800}#bc-hire .role .sub{color:var(--mut);font-size:15px;margin:6px 0 14px}'
@@ -70,18 +70,16 @@
   document.head.appendChild(css);
 
   var roles = [
-    { r: 'Couch Cleaner', t: 'Most hiring', ph: 'clean', s: 'Deep clean and refresh couches so they look brand new on the showroom floor.',
-      li: ['Steam and spot clean sectionals with pro equipment', 'Take the photos that go on our website', '$20 bonus every week you hit 4 deep cleans', 'No experience needed. We train you.'] },
+    { r: 'Warehouse & Delivery', t: 'Most hiring', ph: 'dp:d7716911595caaa5', s: 'Help deliver couches, refill the showroom and keep the warehouse running.',
+      li: ['Ride along on deliveries and set up couches in homes', 'Refill the showroom floor and stage new couches', 'Help unload truckloads and keep the warehouse organized', 'No experience needed. We train you.'] },
     { r: 'Driver', t: '17 ft box truck', ph: 'driver', s: 'Drive the Billy\u2019s Couches truck and deliver couches to happy customers around St. Louis.',
-      li: ['Drive our 17 ft box truck (regular license)', 'Load, deliver and set up couches in homes', 'Weekday afternoons and evenings', 'Customers often tip the crew'] },
-    { r: 'Forklift Operator', t: 'Truckload days', ph: 'dp:d7716911595caaa5', s: 'Unload truckloads of couches and keep the warehouse organized.',
-      li: ['Unload full truckloads and pallets', 'Run the forklift safely and carefully', 'Stage couches for cleaning and the floor', 'Certification a plus, not required'] }
+      li: ['Drive our 17 ft box truck (regular license)', 'Load, deliver and set up couches in homes', 'Weekday afternoons and evenings', 'Customers often tip the crew'] }
   ];
   var perks = [
     ['\ud83d\udcb5', 'Paid every Sunday', 'Hours run Monday to Sunday, and you get paid the same day the week ends.'],
-    ['\ud83c\udfc6', 'Real bonuses', '$20 for every showing you host that ends in a sale. $20 extra any week you hit 4 deep cleans.'],
+    ['\ud83c\udfc6', 'Real bonuses', '$20 for every showing you host that ends in a sale.'],
     ['\ud83d\udcc5', 'You pick your days', 'Block off the days you can\u2019t work. Great around school, sports or another job.'],
-    ['\ud83d\udee0\ufe0f', 'Learn every job', 'Cleaning, loading, delivering and the forklift. Everyone gets trained on everything.'],
+    ['\ud83d\udee0\ufe0f', 'Learn every job', 'Loading, delivering, showings and the warehouse. Everyone gets trained on everything.'],
     ['\ud83d\udcaa', 'Get stronger, not bored', 'You\u2019re moving, lifting and on the go. No sitting behind a register for 6 hours.'],
     ['\ud83d\udcc8', 'Room to grow', 'We\u2019re growing into a bigger store. People who step up get more hours and more responsibility.']
   ];
@@ -130,7 +128,7 @@
     + '<div><em>2</em><span><b>You get the details right</b>Clean means clean. Careful means no scratches on a customer\u2019s wall.</span></div>'
     + '<div><em>3</em><span><b>You take effort seriously</b>You work like it\u2019s your own business.</span></div>'
     + '<div><em>4</em><span><b>You\u2019re coachable</b>You take feedback and get better every week.</span></div>'
-    + '<div><em>5</em><span><b>You\u2019ve got a good phone camera</b>Cleaners and drivers take photos for the website and customers.</span></div></div></div></section>'
+    + '<div><em>5</em><span><b>You\u2019ve got a good phone camera</b>The team takes photos for the website and customers.</span></div></div></div></section>'
 
     + '<section><div class="w center"><div class="k">How hiring works</div><h2>From application to first paycheck.</h2></div>'
     + '<div class="w"><div class="steps">'
