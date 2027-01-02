@@ -177,7 +177,7 @@
     var buy = ORDER_URL + '?couch=' + encodeURIComponent(c.title);   // the order app opens with this couch already picked
     var g = GRADE[c.grade];
     var photos = (c.photos || []).length ? c.photos : [];
-    var details = '<p>Delivery Pricing<br>&bull; Delivery within 50 miles of Pacific, MO: $' + fee + '<br>Further out? <a href="/contact">Contact Billy</a> for a quote.</p>'
+    var details = '<p>Delivery Pricing<br>&bull; Delivery within 50 miles of Pacific, MO: ' + (fee === 0 ? '$0 during our New Year&rsquo;s Sale, through Sunday' : '$' + fee) + '<br>Further out? <a href="/contact">Contact Billy</a> for a quote.</p>'
       + '<p>Delivery pricing may increase for recliners, sleepers, or specialty deliveries.</p>'
       + (c.details.length ? '<p>' + c.details.map(esc).join('<br>') + '</p>' : '')
       + (g ? '<p>Condition: Grade ' + c.grade + ' &ndash; ' + g[0] + '</p>' : '');
@@ -239,7 +239,7 @@
     rows.push(['Flaws', flaws.length ? flaws.map(esc).join('<br>') : 'None noted']);
     if ((c.details || []).length) rows.push(['Features', c.details.map(esc).join('<br>')]);
     rows.push(['Size', (esc(c.dimensions) || 'Ask Billy for exact measurements') + '<br><a href="' + FIT_URL + '?couch=' + encodeURIComponent(c.id) + '">Will it fit your room? &rarr;</a>']);
-    rows.push(['Delivery', '$' + fee + ' within 50 miles of Pacific, MO. Further out? <a href="/contact">Ask Billy</a>']);
+    rows.push(['Delivery', (fee === 0 ? '<b>$0 until Sunday</b> &middot; New Year&rsquo;s Sale. Within 50 miles of Pacific, MO.' : '$' + fee + ' within 50 miles of Pacific, MO.') + ' Further out? <a href="/contact">Ask Billy</a>']);
     return '<article class="bci-item bci-full" data-cid="' + esc(c.id) + '">' + gal + '<div class="bci-body"><div class="bci-left">'
       + (c.stored ? '<span class="bci-pill st"><i></i>In our back warehouse &middot; online purchase only</span><div class="bci-whn">We&rsquo;re still processing this one, so it isn&rsquo;t available to see in person yet. Online purchase only for now.</div><div class="bci-wd" data-wd="' + esc(c.id) + '"><b>Want first dibs on this one?</b><p>Leave your number and Billy will text you the moment it&rsquo;s ready to see.</p><form><input type="tel" inputmode="tel" autocomplete="tel" placeholder="Your cell number" required><button type="submit">Get first dibs</button></form><div class="bci-wdm"></div></div>' : '<span class="bci-pill"><i></i>In our showroom &middot; come sit on it</span>')
       + '<h2 class="bci-title">' + esc(c.title) + '</h2>'
@@ -528,7 +528,7 @@
   // Preload Brand New once the page has settled, so the first tap is instant.
   if (document.readyState === 'complete') setTimeout(loadNew, 1200); else window.addEventListener('load', function () { setTimeout(loadNew, 1200); });
   fetch(FEED, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
-    var list = (d && d.couches) || [], fee = d.deliveryFee || 150;
+    var list = (d && d.couches) || [], fee = d.deliveryFee != null ? d.deliveryFee : 199;
     list = list.filter(function (c) { return !c.stored; }).concat(list.filter(function (c) { return c.stored; }));   // warehouse couches last
     LIST = list; DFEE = fee;
     var upd = d.updated ? new Date(d.updated).toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: '2-digit' }) : '';

@@ -248,7 +248,7 @@ window.bcLiveMore = liveMore;
     if (g.querySelector('[data-bn]')) return;
     fetch('https://hq.billyscouches.com/public/brand-new').then(function(r){ return r.json(); }).then(function(d){
       if (!d || !d.live) return;
-      var ps = (d.products || []).filter(function(p){ return p.left > 0; }); if (!ps.length) return;
+      var ps = (d.products || []).filter(function(p){ return p.left > 0 || p.eta; }); if (!ps.length) return;   // sold-out models on the way still have a floor model to sit on
       var html = ps.map(function(p){
         var name = p.name.replace(' 5-Piece Sectional', ''), img = 'https://hq.billyscouches.com' + p.photos[0] + '?w=600';
         return '<a class="bc-live-card" data-bn="1" href="/currentinventory#new"><div class="bc-live-img" style="position:relative"><img loading="lazy" src="' + img + '" alt="' + name + ' brand-new sectional">'

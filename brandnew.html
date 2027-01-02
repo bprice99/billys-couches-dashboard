@@ -122,14 +122,15 @@ const SNAP_LINE = '<div class="snapl">Or lease-to-own with <b>Snap</b> &middot; 
 // Matching ottoman: optional add-on, starts checked. OTT[id] === false means they took it off.
 const OTT = {}, ottOn = p => !!p.ottoman && OTT[p.id] !== false;
 // Extra armless middle pieces (0-2): made to order, about 4 weeks, free delivery when they land. Only once the sectionals are in stock.
-const ARM = {}, armN = p => p.arm && D.live && p.left ? (ARM[p.id] || 0) : 0, addOns = p => (ottOn(p) ? p.ottoman : 0) + armN(p) * p.arm, tot = p => p.now + addOns(p);
+const OTW = p => D.live && !p.left && !!p.eta, FREE = () => D.deliveryFee === 0, delTxt = () => FREE() ? 'Free delivery this weekend' : '$' + D.deliveryFee + ' white-glove delivery';
+const ARM = {}, armN = p => p.arm && D.live && (p.left || OTW(p)) ? (ARM[p.id] || 0) : 0, addOns = p => (ottOn(p) ? p.ottoman : 0) + armN(p) * p.arm, tot = p => p.now + addOns(p);
 const armTitle = (p, n) => p.name.split(' ')[0] + (n === 2 ? ' 2 Armless Middle Pieces' : ' Armless Middle Piece') + ' (Brand New, ' + p.color + ', made to order)';   // must match HQ /public/orderable
 // Order app link with the sectional picked, plus the matching ottoman while its box is checked (the order app takes several ?couch=).
-const buyUrl = p => BUY + '?couch=' + encodeURIComponent(p.name + ' (Brand New, ' + p.color + ')') + (ottOn(p) ? '&couch=' + encodeURIComponent(p.name.split(' ')[0] + ' Matching Ottoman (Brand New, ' + p.color + ')') : '') + (armN(p) ? '&couch=' + encodeURIComponent(armTitle(p, armN(p))) : '');
+const buyUrl = p => BUY + '?couch=' + encodeURIComponent(p.name + ' (Brand New, ' + p.color + ')' + (!p.left && p.eta ? ' · Est. arrival ' + p.eta : '')) + (ottOn(p) ? '&couch=' + encodeURIComponent(p.name.split(' ')[0] + ' Matching Ottoman (Brand New, ' + p.color + ')') : '') + (armN(p) ? '&couch=' + encodeURIComponent(armTitle(p, armN(p))) : '');
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[data-buy]'); if (!a) return; const p = (D.products || []).find(x => x.id === a.dataset.buy); if (p) a.href = buyUrl(p); }, true);
-function ottRow(p){ if (!p.ottoman || !p.left) return '';
+function ottRow(p){ if (!p.ottoman || !(p.left || OTW(p))) return '';
   return `<button type="button" class="ot${ottOn(p) ? ' on' : ''}" data-ott="${p.id}"><i>${ottOn(p) ? '✓' : ''}</i><span><b>Add the matching ottoman</b><small>43" x 43", same fabric</small></span><em>+${money(p.ottoman)}</em></button>`; }
-function armRow(p){ if (!p.arm || !D.live || !p.left) return ''; const n = armN(p);
+function armRow(p){ if (!p.arm || !D.live || !(p.left || OTW(p))) return ''; const n = armN(p);
   return `<div class="xp${n ? ' on' : ''}"><span><b>Add an armless middle piece</b><small>Makes it longer · +${money(p.arm)} each</small></span><div class="q"><button type="button" data-arm="${p.id}" data-d="-1" aria-label="Remove a piece">−</button><span>${n}</span><button type="button" data-arm="${p.id}" data-d="1" aria-label="Add a piece">+</button></div></div>${n ? `<div class="xpn">Made to order for you. Your sectional can go home now, and the extra piece${n > 1 ? 's arrive' : ' arrives'} in about 4 weeks with free delivery.</div>` : ''}`; }
 function priceRow(p){ return priceRow0(p) + ottRow(p) + armRow(p) + SNAP_LINE; }
 function priceRow0(p){
@@ -138,11 +139,12 @@ function priceRow0(p){
     : `<div class="pr"><b>${money(p.launch + a)}</b><s>${money(p.price + a)}</s><span class="save">Launch price · save ${money(p.price - p.launch)}</span></div><div class="lp">Reserve before Dec 4. Goes to ${money(p.price + a)} when it lands.</div>`;
 }
 function stockBar(p){
+  if (OTW(p)) return `<div class="left"><span>More on the way</span><span>Est. arrival ${esc(p.eta)}</span></div>`;
   if (D.live) return `<div class="left"><span>${p.left ? 'In stock in Pacific' : 'Sold out'}</span><span>${p.left} left</span></div>`;
   return `<div class="left"><span>${!p.left ? 'All reserved' : p.left < p.units ? 'Only ' + p.left + ' left' : p.left + ' left'}</span><span>Arriving Dec 4</span></div>`;
 }
 function ctas(p, big){
-  if (D.live) return p.left ? `<a class="btn" data-buy="${p.id}" href="${buyUrl(p)}" target="_top">Buy now</a><a class="btn o" href="${SHOWING}" target="_top">Come sit on it</a>` : `<a class="btn o" href="sms:+13148997503" target="_top">Text Billy for the waitlist</a>`;
+  if (D.live) return p.left || OTW(p) ? `<a class="btn" data-buy="${p.id}" href="${buyUrl(p)}" target="_top">Buy now</a><a class="btn o" href="${SHOWING}" target="_top">Come sit on it</a>` : `<a class="btn o" href="sms:+13148997503" target="_top">Text Billy for the waitlist</a>`;
   return p.left ? `<button class="btn" data-res="${p.id}">Reserve ${big ? 'mine ' : ''}with $${D.deposit}</button>${big ? '<a class="btn o" href="sms:+13148997503" target="_top">Text Billy a question</a>' : `<button class="btn o" data-view="${p.id}">Full details</button>`}`
     : `<a class="btn o" href="sms:+13148997503" target="_top">All reserved. Text Billy for the waitlist</a>`;
 }
@@ -157,11 +159,11 @@ function grid(){
   const L = D.live;
   const landed = L && Date.now() + SKEW < D.launchAt + 14 * 864e5 ? `<div><a class="landed" href="${SHOWING}" target="_top"><span class="dot"></span><b>Just landed!</b> ${D.products.map(p => esc(p.name.split(' ')[0])).join(' and ')} are in the showroom now. <u>Come sit on them →</u></a></div>` : '';
   const hero = L ? `<div class="hero">${landed}<span class="tag">Brand new · never sat on</span><h1 class="serif">New sectionals, without the <br>big-store markup.</h1><p>Hand-picked new sectionals, in stock in Pacific. Sit on them today, and have yours in your living room this week.</p>
-      <div class="chips"><span>✓ In stock, not special order</span><span>✓ $${D.deliveryFee} white-glove delivery</span><span>✓ Sit on it first</span><span>✓ 1-year warranty</span></div></div>`
+      <div class="chips"><span>✓ In stock, not special order</span><span>✓ ${delTxt()}</span><span>✓ Sit on it first</span><span>✓ 1-year warranty</span></div></div>`
     : `<div class="hero"><span class="tag">Brand new · first truckload · arriving Dec 4</span><h1 class="serif">Reserve a brand-new sectional <br>before it lands.</h1><p>Only 4 of each are coming on this truck. Hold yours with a $${D.deposit} deposit, and it's set aside with your name on it.</p>
       <div class="cd" data-cd="big"></div>
       <div class="chips"><span>✓ Brand new, never sat on</span><span>✓ $${D.deliveryFee} white-glove delivery</span><span>✓ Deposit comes off your price</span><span>✓ Refundable until it arrives</span></div></div>`;
-  const cards = D.products.map(p => `<div class="card"><div class="ph${p.cut ? ' cut' : ''}" data-view="${p.id}" style="${p.cut ? `background-image:url(${p.cut}),radial-gradient(ellipse 42% 9% at 50% 80%,rgba(70,45,25,.3),rgba(70,45,25,0) 70%),linear-gradient(180deg,#f7f1e9 0%,#eadfcf 100%)` : `background-image:url(${p.photos[0]})${cov(p.photos[0]) ? '' : ';background-size:contain;background-position:center'}`}"><span class="badge${L ? ' g' : ''}">${L ? (p.left ? 'IN STOCK' : 'SOLD OUT') : 'ARRIVING DEC 4'}</span>${L && p.left > 0 && p.left <= 3 ? `<span class="badge lo">ONLY ${p.left} LEFT</span>` : ''}</div>
+  const cards = D.products.map(p => `<div class="card"><div class="ph${p.cut ? ' cut' : ''}" data-view="${p.id}" style="${p.cut ? `background-image:url(${p.cut}),radial-gradient(ellipse 42% 9% at 50% 80%,rgba(70,45,25,.3),rgba(70,45,25,0) 70%),linear-gradient(180deg,#f7f1e9 0%,#eadfcf 100%)` : `background-image:url(${p.photos[0]})${cov(p.photos[0]) ? '' : ';background-size:contain;background-position:center'}`}"><span class="badge${L ? ' g' : ''}">${L ? (p.left ? 'IN STOCK' : OTW(p) ? 'ARRIVING ' + esc(p.eta).toUpperCase() : 'SOLD OUT') : 'ARRIVING DEC 4'}</span>${L && p.left > 0 && p.left <= 3 ? `<span class="badge lo">ONLY ${p.left} LEFT</span>` : ''}</div>
     <div class="bd"><h3>${esc(p.name)}</h3><div class="br">${esc(p.brand)}</div>${sw(p)}${p.tagline ? `<div class="tl">${esc(p.tagline)}</div>` : ''}${priceRow(p)}
     <div class="specs">${p.specs.filter(s => ['Overall size', 'Fabric', 'Pieces'].includes(s[0])).map(s => `<span>${esc(s[0])}</span><b>${esc(s[1])}</b>`).join('')}</div>
     ${stockBar(p)}<div class="row">${ctas(p)}</div></div></div>`).join('');
@@ -178,15 +180,15 @@ function detail(p){
   const L = D.live, pic = p.photos[Math.min(PIC, p.photos.length - 1)];
   const specs = `<div class="box"><h3>Specs</h3><table>${p.specs.map(s => `<tr><td>${esc(s[0])}</td><td>${esc(s[1])}</td></tr>`).join('')}</table></div>`;
   const right = L
-    ? `<div class="stack"><div><span>Brand new, never sat on</span><b>✓</b></div><div><span>Delivered and set up</span><b>$${D.deliveryFee}</b></div><div><span>Boxes and trash hauled away</span><b>✓</b></div><div><span>Sit on it before you buy</span><b>✓</b></div></div>`
+    ? `<div class="stack"><div><span>Brand new, never sat on</span><b>✓</b></div><div><span>Delivered and set up${FREE() ? ' · New Year&rsquo;s Sale' : ''}</span><b>$${D.deliveryFee}</b></div><div><span>Boxes and trash hauled away</span><b>✓</b></div><div><span>Sit on it before you buy</span><b>✓</b></div></div>`
     : `<div class="cdbox"><div><small>LANDS IN PACIFIC IN</small><div class="t" data-cd="small"></div></div><div style="text-align:right"><small>EST. ARRIVAL</small><div style="font-weight:800">Dec 4</div></div></div>
        <div class="dep"><div><span>Launch price</span><b>${money(p.launch)}</b></div>${ottOn(p) ? `<div><span>Matching ottoman</span><b>+${money(p.ottoman)}</b></div>` : ''}<div><span>Reserve today</span><b>$${D.deposit}</b></div><div><span>Due when it lands</span><b>${money(tot(p) - D.deposit)}</b></div></div><div class="fine">Plus sales tax. Pickup is free, or $${D.deliveryFee} for white-glove delivery.</div>`;
   return `<div class="wrap"><button class="back" data-view="">← All brand-new sectionals</button>
-  <div class="det"><div><div class="main" id="mainPic" style="background-image:url(${pic});background-size:${cov(pic) ? 'cover' : 'contain'}"><span class="badge${L ? ' g' : ''}">${L ? (p.left ? 'IN STOCK' : 'SOLD OUT') : 'ARRIVING DEC 4'}</span>${L && p.left > 0 && p.left <= 3 ? `<span class="badge lo">ONLY ${p.left} LEFT</span>` : ''}${p.photos.length > 1 ? `<button class="arr l" data-step="-1" aria-label="Previous photo">‹</button><button class="arr r" data-step="1" aria-label="Next photo">›</button><span class="cnt" id="picN">${PIC + 1} / ${p.photos.length}</span>` : ''}</div>
+  <div class="det"><div><div class="main" id="mainPic" style="background-image:url(${pic});background-size:${cov(pic) ? 'cover' : 'contain'}"><span class="badge${L ? ' g' : ''}">${L ? (p.left ? 'IN STOCK' : OTW(p) ? 'ARRIVING ' + esc(p.eta).toUpperCase() : 'SOLD OUT') : 'ARRIVING DEC 4'}</span>${L && p.left > 0 && p.left <= 3 ? `<span class="badge lo">ONLY ${p.left} LEFT</span>` : ''}${p.photos.length > 1 ? `<button class="arr l" data-step="-1" aria-label="Previous photo">‹</button><button class="arr r" data-step="1" aria-label="Next photo">›</button><span class="cnt" id="picN">${PIC + 1} / ${p.photos.length}</span>` : ''}</div>
     ${p.photos.length > 1 ? `<div class="thumbs">${p.photos.map((f, i) => `<button class="${i === PIC ? 'on' : ''}" data-pic="${i}" style="background-image:url(${f})" aria-label="Photo ${i + 1}"></button>`).join('')}</div>` : ''}
     ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}</div>
-  <div><span class="tag">${L ? 'Brand new · in stock in Pacific' : 'Brand new · first truckload'}</span><h1 class="serif">${esc(p.name)}</h1><div class="br" style="font-size:15px">${esc(p.brand)} · ${esc(p.specs[0][1])}</div>${sw(p, 1)}
-    ${priceRow(p)}${right}${stockBar(p)}<div class="ctas">${ctas(p, true)}</div>
+  <div><span class="tag">${L ? (OTW(p) ? 'Brand new · floor model in Pacific' : 'Brand new · in stock in Pacific') : 'Brand new · first truckload'}</span><h1 class="serif">${esc(p.name)}</h1><div class="br" style="font-size:15px">${esc(p.brand)} · ${esc(p.specs[0][1])}</div>${sw(p, 1)}
+    ${priceRow(p)}${right}${stockBar(p)}<div class="ctas">${ctas(p, true)}</div>${OTW(p) ? `<div class="fine">Order now and we deliver as soon as yours lands, estimated ${esc(p.eta)}.</div>` : ''}
     ${L ? '' : `<div class="fine">Your deposit holds this exact sectional and comes off your price. Fully refundable until it arrives.</div>`}</div></div>
   <div class="low"><div><div class="box" style="margin-bottom:20px"><h3>About the ${esc(shortName(p))}</h3><p>${esc(p.blurb)}</p></div>${specs}${warranty()}</div>
     <div><div class="box" style="margin-bottom:20px"><h3>Will it fit your room?</h3><p style="margin-bottom:14px">Drop the ${esc(shortName(p))} into your room with our free sizing tool. Takes 2 minutes.</p><a class="btn o sm" href="https://www.billyscouches.com/will-it-fit" target="_top">Try it in my room →</a></div>
