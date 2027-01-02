@@ -144,7 +144,7 @@ function stockBar(p){
   return `<div class="left"><span>${!p.left ? 'All reserved' : p.left < p.units ? 'Only ' + p.left + ' left' : p.left + ' left'}</span><span>Arriving Dec 4</span></div>`;
 }
 function ctas(p, big){
-  if (D.live) return p.left || OTW(p) ? `<a class="btn" data-buy="${p.id}" href="${buyUrl(p)}" target="_top">Buy now</a><a class="btn o" href="${SHOWING}" target="_top">Come sit on it</a>` : `<a class="btn o" href="sms:+13148997503" target="_top">Text Billy for the waitlist</a>`;
+  if (D.live) return p.left || OTW(p) ? `<a class="btn" data-buy="${p.id}" href="${buyUrl(p)}" target="_top">Buy now</a><a class="btn o" href="${SHOWING}" target="_top">${OTW(p) ? 'Sit on the floor model' : 'Come sit on it'}</a>` : `<a class="btn o" href="sms:+13148997503" target="_top">Text Billy for the waitlist</a>`;
   return p.left ? `<button class="btn" data-res="${p.id}">Reserve ${big ? 'mine ' : ''}with $${D.deposit}</button>${big ? '<a class="btn o" href="sms:+13148997503" target="_top">Text Billy a question</a>' : `<button class="btn o" data-view="${p.id}">Full details</button>`}`
     : `<a class="btn o" href="sms:+13148997503" target="_top">All reserved. Text Billy for the waitlist</a>`;
 }
@@ -188,7 +188,7 @@ function detail(p){
     ${p.photos.length > 1 ? `<div class="thumbs">${p.photos.map((f, i) => `<button class="${i === PIC ? 'on' : ''}" data-pic="${i}" style="background-image:url(${f})" aria-label="Photo ${i + 1}"></button>`).join('')}</div>` : ''}
     ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}</div>
   <div><span class="tag">${L ? (OTW(p) ? 'Brand new · floor model in Pacific' : 'Brand new · in stock in Pacific') : 'Brand new · first truckload'}</span><h1 class="serif">${esc(p.name)}</h1><div class="br" style="font-size:15px">${esc(p.brand)} · ${esc(p.specs[0][1])}</div>${sw(p, 1)}
-    ${priceRow(p)}${right}${stockBar(p)}<div class="ctas">${ctas(p, true)}</div>${OTW(p) ? `<div class="fine">The last truck sold out. Order now to get one from the next truck, and we deliver as soon as it lands, estimated ${esc(p.eta)}.</div>` : ''}
+    ${priceRow(p)}${right}${stockBar(p)}<div class="ctas">${ctas(p, true)}</div>${OTW(p) ? `<div class="fine"><b>The floor model is in our Pacific showroom</b>, so you can still come sit on it. Walk-ins Sat &amp; Sun 11&ndash;3.<br>The last truck sold out. Order now to get one from the next truck, and we deliver as soon as it lands, estimated ${esc(p.eta)}.</div>` : ''}
     ${L ? '' : `<div class="fine">Your deposit holds this exact sectional and comes off your price. Fully refundable until it arrives.</div>`}</div></div>
   <div class="low"><div><div class="box" style="margin-bottom:20px"><h3>About the ${esc(shortName(p))}</h3><p>${esc(p.blurb)}</p></div>${specs}${warranty()}</div>
     <div><div class="box" style="margin-bottom:20px"><h3>Will it fit your room?</h3><p style="margin-bottom:14px">Drop the ${esc(shortName(p))} into your room with our free sizing tool. Takes 2 minutes.</p><a class="btn o sm" href="https://www.billyscouches.com/will-it-fit" target="_top">Try it in my room →</a></div>
