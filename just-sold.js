@@ -530,7 +530,7 @@ window.bcLiveMore = liveMore;
   function nySection(){
     var inv = /^\/currentinventory\/?$/.test(location.pathname);
     if ((location.pathname !== '/' && !inv) || Date.now() < NY_SHOW || Date.now() >= SALE_END || document.querySelector('.bc-ny')) return;
-    var secs = document.querySelectorAll('section.page-section'), first = inv ? secs[secs.length - 1] : (secs[0] || document.querySelector('#sections > section, main section')); if (!first) return;   // home: under the hero; Current Inventory: at the bottom   // the hero, so the sale sits right under it, above the reviews
+    var secs = [].filter.call(document.querySelectorAll('section.page-section'), function(x){ return !x.closest('footer'); }), first = inv ? secs[secs.length - 1] : (secs[0] || document.querySelector('#sections > section, main section')); if (!first) return;   // home: under the hero; Current Inventory: at the bottom   // the hero, so the sale sits right under it, above the reviews
     var s = document.createElement('section'); s.className = 'bc-ny';
     s.innerHTML = '<style>.bc-ny{background:#f7f2ec;padding:34px 16px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;-webkit-font-smoothing:antialiased}'
       + '.bc-ny .c{position:relative;overflow:hidden;background:#241a15;color:#fff;border-radius:26px;padding:56px 52px;display:grid;grid-template-columns:1.25fr 1fr;gap:40px;align-items:center;max-width:1160px;margin:0 auto}.bc-ny .c>canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.bc-ny .c>div{position:relative}'
