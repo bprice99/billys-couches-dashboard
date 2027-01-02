@@ -210,8 +210,7 @@
     if (!m) return ''; var v = [+m[1], +m[2], +m[3]].sort(function (a, b) { return b - a; }), f = function (x) { return Math.round(x) + '&quot;'; };
     return '<div class="bci-cdt"><div><b>' + f(v[0]) + '</b><span>wide</span></div><div><b>' + f(v[1]) + '</b><span>deep</span></div><div><b>' + f(v[2]) + '</b><span>tall</span></div></div>'; }
   // "Complete the set": couches that match each other (same leather/collection). Shown only while both are for sale.
-  var PAIRS = { '4187b1629ac8': { id: 'c7c8cd19c627', add: 'Add the matching recliners', line: 'Same Henredon Keira top-grain leather and power headrests. A perfect match.', both: 'Loveseat + 2 recliners' },
-    'c7c8cd19c627': { id: '4187b1629ac8', add: 'Add the matching loveseat', line: 'Same Henredon Keira top-grain leather and power headrests. A perfect match.', both: '2 recliners + loveseat' } };
+  var PAIRS = {};  // Keira set retired 1/1/2027 (loveseat sold, recliners sold separately)
   function setCard(c) {
     var p = PAIRS[c.id], o = p && LIST.filter(function (x) { return String(x.id) === p.id; })[0]; if (!o) return '';
     var ow = o.was || (o.retail > o.price ? o.retail : 0), ph = (o.photos || [])[0];

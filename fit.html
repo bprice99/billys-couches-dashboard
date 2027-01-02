@@ -34,7 +34,7 @@ h1{font-size:clamp(26px,5vw,38px);margin:4px 0 14px;line-height:1.08}
 .status.bad{background:#fdeeea;color:var(--red)}.status.idle{background:#f3eee9;color:var(--mut);font-weight:600}
 #plan line,#plan text,#plan .nohit{pointer-events:none}
 #plan{width:100%;height:auto;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
-.dims{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:4px}
+.wlr{display:flex;gap:26px;font-size:11px;font-weight:700;color:var(--mut);margin-bottom:4px}.wlr span{flex:1}.dims{display:none;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:4px}
 .tools{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
 .tools button{flex:1 1 auto;border:1.5px solid #d9cdc4;background:#fff;border-radius:10px;padding:10px 8px;font:inherit;font-size:13.5px;font-weight:600;color:var(--ink);cursor:pointer;white-space:nowrap}
 .tools button:disabled{opacity:.4}
@@ -59,9 +59,9 @@ body.arr .wrap>.k,body.arr h1,body.arr .logo,body.arr .g>div:first-child,body.ar
 <div class="g">
   <div>
     <div class="card" style="margin-bottom:14px"><div class="lab">1 · Your room</div>
-      <div class="room"><div class="f"><input id="wFt" inputmode="numeric" placeholder="14"><span>ft</span><input id="wIn" inputmode="numeric" placeholder="0"><span>in</span></div><b style="color:var(--mut)">×</b>
+      <div class="wlr"><span>Width (top wall)</span><span>Depth (side wall)</span></div><div class="room"><div class="f"><input id="wFt" inputmode="numeric" placeholder="14"><span>ft</span><input id="wIn" inputmode="numeric" placeholder="0"><span>in</span></div><b style="color:var(--mut)">×</b>
         <div class="f"><input id="dFt" inputmode="numeric" placeholder="12"><span>ft</span><input id="dIn" inputmode="numeric" placeholder="0"><span>in</span></div></div>
-      <div class="hint">Wall to wall, like the sketch in your notebook. Width first, then depth.</div></div>
+      <div class="hint">Wall to wall. Width is the wall across the top of the grid, depth is the wall down the side.</div></div>
     <div class="card"><div class="lab">2 · Pick a couch</div><div class="strip" id="strip"><div class="empty">Loading couches...</div></div></div>
   </div>
   <div class="card">
@@ -443,13 +443,17 @@ body.arr .wrap>.k,body.arr h1,body.arr .logo,body.arr .g>div:first-child,body.ar
       });
     }
     if (!R.real) out.push('<text x="' + R.W / 2 + '" y="' + (R.D - fs * 0.8) + '" font-size="' + fs * 0.8 + '" text-anchor="middle" fill="#a8988c">Example room · type your size above</text>');
+    else { // wall lengths on the walls themselves: width along the top, depth up the left side
+      var lf = fs * 0.85, ink = '#2b1d16';
+      out.push('<text class="nohit" x="' + R.W / 2 + '" y="' + (-lf * 0.55) + '" font-size="' + lf + '" text-anchor="middle" fill="' + ink + '" font-weight="800">' + ftin(R.W) + ' wide</text>');
+      out.push('<text class="nohit" x="' + (-lf * 0.55) + '" y="' + R.D / 2 + '" font-size="' + lf + '" text-anchor="middle" fill="' + ink + '" font-weight="800" transform="rotate(-90 ' + (-lf * 0.55) + ' ' + R.D / 2 + ')">' + ftin(R.D) + ' deep</text>'); }
     return { body: out.join(''), bad: Object.keys(bad).length };
   }
   function draw(){
-    var R = room(), pad = Math.max(R.W, R.D) / 40, B = svgBody(R, { sel: true }), c = S.couch;
+    var R = room(), pad = Math.max(R.W, R.D) / 40 + (R.real ? Math.max(R.W, R.D) / 32 * 1.4 : 0), B = svgBody(R, { sel: true }), c = S.couch;
     $('plan').setAttribute('viewBox', (-pad) + ' ' + (-pad) + ' ' + (R.W + pad * 2) + ' ' + (R.D + pad * 2));
     $('plan').innerHTML = B.body;
-    $('dimW').textContent = R.real ? ftin(R.W) + ' wide' : ''; $('dimD').textContent = R.real ? ftin(R.D) + ' deep' : '';
+    $('dimW').textContent = ''; $('dimD').textContent = '';
     var st = $('status'), cs = S.items.filter(function(i){ return i.kind === 'couch' && !i.h; });
     var tooBig = cs.some(function(it){ var b = box(it), lo = Math.min(b.w, b.h), hi = Math.max(b.w, b.h); return hi > Math.max(R.W, R.D) + 0.5 || lo > Math.min(R.W, R.D) + 0.5; });
     if (!R.real) { st.className = 'status idle'; st.textContent = 'Type your room size to see it in your space.'; }
@@ -501,6 +505,7 @@ body.arr .wrap>.k,body.arr h1,body.arr .logo,body.arr .g>div:first-child,body.ar
 
   // ---------- drag ----------
   var drag = null;
+  var rafId = 0; function drawSoon(){ if (rafId) return; rafId = requestAnimationFrame(function(){ rafId = 0; draw(); }); }
   function pt(e){ var s = $('plan'), p = s.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(s.getScreenCTM().inverse()); }
   $('plan').addEventListener('pointerdown', function(e){
     var g = e.target.closest('[data-i]'); if (!g) { S.sel = -1; draw(); return; }
@@ -509,12 +514,12 @@ body.arr .wrap>.k,body.arr h1,body.arr .logo,body.arr .g>div:first-child,body.ar
   });
   $('plan').addEventListener('pointermove', function(e){
     if (!drag || e.pointerId !== drag.id) return; var it = S.items[drag.i], p = pt(e), R = room();
-    if (drag.grp) { shiftGroup(p.x - drag.px, p.y - drag.py, R); drag.px = p.x; drag.py = p.y; draw(); return; }
+    if (drag.grp) { shiftGroup(p.x - drag.px, p.y - drag.py, R); drag.px = p.x; drag.py = p.y; drawSoon(); return; }
     it.x = p.x - drag.ox; it.y = p.y - drag.oy; drag.raw = { x: it.x, y: it.y };
     if (it.kind === 'door') doorSnap(it, R); else { clamp(it, R); if (it.kind === 'couch') { snapPieces(it, true); clamp(it, R); snapPieces(it, true); } }
-    draw();
+    drawSoon();
   });
-  var end = function(){ if (drag) { var d0 = drag, it = S.items[d0.i]; drag = null;
+  var end = function(){ if (drag) { if (rafId) { cancelAnimationFrame(rafId); rafId = 0; } var d0 = drag, it = S.items[d0.i]; drag = null;
     if (d0.raw && !d0.grp && S.modular && it && it.kind === 'couch') { var Rm = room(); if (Math.abs(it.x - d0.start.x) > 2 || Math.abs(it.y - d0.start.y) > 2) settle(it, d0.raw, d0.start, Rm); clamp(it, Rm); snapPieces(it); clamp(it, Rm); S.preset = -1; draw(); }
     else if (d0.raw && !d0.grp && it && it.kind === 'couch') { var Rn = room(); clamp(it, Rn); snapPieces(it); clamp(it, Rn); draw(); }
     save(); } };
@@ -534,7 +539,7 @@ body.arr .wrap>.k,body.arr h1,body.arr .logo,body.arr .g>div:first-child,body.ar
     S.items = S.items.filter(function(i){ return i.kind === 'couch'; }); S.items.forEach(function(i){ i.h = false; i.f = i.side === 'L'; }); autoLayout(room()); S.sel = 0; draw(); save(); };
   $('pcs').addEventListener('click', function(e){ if (e.target.id === 'showAll') { e.preventDefault(); S.items.forEach(function(i){ i.h = false; }); draw(); save(); } });
   $('strip').addEventListener('click', function(e){ var b = e.target.closest('.c'); if (b) pick(b.getAttribute('data-id')); });
-  ['wFt', 'wIn', 'dFt', 'dIn'].forEach(function(id){ $(id).addEventListener('input', function(){ var R = room(); S.items.forEach(function(it){ if (it.kind === 'door') doorSnap(it, R); else clamp(it, R); }); if (R.real && !S.didLayout) { S.didLayout = true; autoLayout(R); } draw(); save(); }); });
+  ['wFt', 'wIn', 'dFt', 'dIn'].forEach(function(id){ $(id).addEventListener('input', function(){ var R = room(); S.items.forEach(function(it){ if (it.kind === 'door') doorSnap(it, R); else clamp(it, R); }); if (R.real && !S.didLayout) { S.didLayout = true; autoLayout(R); } drawSoon(); save(); }); });
 
   // ---------- save picture (just the grid) ----------
   $('save').onclick = function(){
