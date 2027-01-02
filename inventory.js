@@ -49,6 +49,7 @@
     + '.bci-modx{position:absolute;top:12px;right:12px;z-index:7;width:44px;height:44px;border-radius:50%;border:0;background:rgba(36,26,21,.88);color:#fff;font-size:28px;line-height:44px;cursor:pointer;box-shadow:0 2px 12px rgba(0,0,0,.35)}'
     + '.bci-cnt{position:absolute;right:12px;bottom:12px;z-index:3;background:rgba(36,26,21,.75);color:#fff;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px}'
     + '.bci-fp{display:flex;align-items:baseline;flex-wrap:wrap;gap:10px;margin:0 0 4px}.bci-fp b{font-size:28px;font-weight:800}.bci-fp s{color:#9a8f86;font-size:17px}.bci-save{background:#e8f4ec;color:#2e7d4f;font-weight:800;font-size:12.5px;padding:4px 10px;border-radius:999px}'
+    + '.bci-nyd{position:relative;overflow:hidden;background:#241a15;border-radius:16px;margin:14px 0 6px;color:#fff}.bci-nyd>canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.bci-nyd .in{position:relative;padding:16px 18px;display:flex;flex-direction:column;gap:4px}.bci-nyd .k{align-self:flex-start;background:#e9c46a;color:#241a15;font-weight:900;font-size:11px;letter-spacing:.1em;border-radius:999px;padding:4px 10px}.bci-nyd b{font-size:19px;color:#fff;margin-top:4px}.bci-nyd .pr{font-size:13.5px;color:#d9cfc4}.bci-nyd .pr s{color:#a89a8f;margin-right:2px}'
     + '.bci-fch{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}.bci-fch>*{background:#f4efe8!important;border:0;border-radius:999px;padding:8px 13px!important;margin:0!important;font:inherit;font-size:13px!important;font-weight:600;color:#241a15!important;display:inline-flex;align-items:center;gap:6px;cursor:default;line-height:1.2}.bci-fch .bci-sw,.bci-fch .bci-q2{cursor:pointer}.bci-fch .bci-del:not([style*=flex]){display:none!important}'
     + '.bci-fch .bci-sw{width:auto!important;flex:none}.bci-full .bci-right>.bci-sw{display:none}.bci-full .bci-title{font-weight:700}.bci-full .bci-track img{object-fit:cover}'
     + '.bci-bar{display:none}'
@@ -246,6 +247,7 @@
       + '<div class="bci-fp"><b>' + money(c.price) + '</b>' + (was > c.price ? '<s>' + money(was) + '</s><span class="bci-save">Save ' + money(was - c.price) + '</span>' : '') + '</div>'
       + (c.was ? '<div class="bci-bf"><span class="off">$' + c.saleOff + ' OFF</span><span class="nm">' + esc(c.saleName || 'SALE') + '<small>Ends in <span class="cd" data-end="' + esc(c.saleEnds || '') + '"></span></small></span></div>' : '')
       + '<div class="bci-fch">' + (g ? '<span>Grade ' + esc(c.grade) + ' &middot; ' + esc(g[0]) + '</span>' : '') + '<span class="bci-del"></span></div>'
+      + (fee === 0 ? '<div class="bci-nyd"><div class="in"><span class="k">NEW YEAR&rsquo;S SALE</span><b>Free delivery on this couch</b><span class="pr"><s>$199</s> $0 within 50 miles &middot; order by Sunday at midnight</span></div></div>' : '')
       + '<div class="bci-cd"><div class="bci-cdh">Details</div>' + dimTiles(c.dimensions) + rows.map(function (r) { return '<div class="bci-cdr"><span>' + r[0] + '</span><span>' + r[1] + '</span></div>'; }).join('') + '</div>'
       + '</div>' + right + '</div>'
       + (c.video ? '<div class="bci-fv"><div class="bci-fvt"><div class="k">Filmed in our showroom</div><h3>' + esc(c.video.h) + '</h3><p>Real footage from our Pacific showroom, not a stock video.</p><ul>'
@@ -270,7 +272,7 @@
   var LIST = [], DFEE = 150, DEL = '';
   function openCouch(id) {
     var c = LIST.filter(function (x) { return String(x.id) === String(id); })[0]; if (!c) return;
-    var box = mod.querySelector('.bci-modc'); box.innerHTML = full(c, DFEE); mod.querySelector('.bci-modb').classList.add('full');
+    var box = mod.querySelector('.bci-modc'); box.innerHTML = full(c, DFEE); var nyd = box.querySelector('.bci-nyd'); if (nyd && window.bcFireworks) window.bcFireworks(nyd); mod.querySelector('.bci-modb').classList.add('full');
     Array.prototype.forEach.call(box.querySelectorAll('.bci-gal'), slider); tick();
     if (DEL) Array.prototype.forEach.call(box.querySelectorAll('.bci-del'), function (el) { el.innerHTML = DEL; el.style.display = 'flex'; });
     mod.classList.add('open'); mod.scrollTop = 0; document.documentElement.classList.add('bci-lock');

@@ -508,6 +508,7 @@ window.bcLiveMore = liveMore;
     return c;
   }
   // Animated fireworks behind an element (New Year's Sale). Respects reduced motion (one still frame).
+  window.bcFireworks = function(b){ fireworks(b); };
   function fireworks(box){
     var c = document.createElement('canvas'); box.insertBefore(c, box.firstChild);
     var x = c.getContext('2d'), W, H, P = [], R = [], cols = ['#e9c46a','#f3dfa8','#ffffff','#d9795f','#a8463a'];
@@ -527,8 +528,9 @@ window.bcLiveMore = liveMore;
   // Homepage New Year's Sale section: Fri 1/1 6 PM until the sale ends (counts down to the start, then to the end).
   var NY_SHOW = Date.parse('2027-01-01T18:00:00-06:00');
   function nySection(){
-    if (location.pathname !== '/' || Date.now() < NY_SHOW || Date.now() >= SALE_END || document.querySelector('.bc-ny')) return;
-    var first = document.querySelector('section.page-section') || document.querySelector('#sections > section, main section'); if (!first) return;   // the hero, so the sale sits right under it, above the reviews
+    var inv = /^\/currentinventory\/?$/.test(location.pathname);
+    if ((location.pathname !== '/' && !inv) || Date.now() < NY_SHOW || Date.now() >= SALE_END || document.querySelector('.bc-ny')) return;
+    var secs = document.querySelectorAll('section.page-section'), first = inv ? secs[secs.length - 1] : (secs[0] || document.querySelector('#sections > section, main section')); if (!first) return;   // home: under the hero; Current Inventory: at the bottom   // the hero, so the sale sits right under it, above the reviews
     var s = document.createElement('section'); s.className = 'bc-ny';
     s.innerHTML = '<style>.bc-ny{background:#f7f2ec;padding:34px 16px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;-webkit-font-smoothing:antialiased}'
       + '.bc-ny .c{position:relative;overflow:hidden;background:#241a15;color:#fff;border-radius:26px;padding:56px 52px;display:grid;grid-template-columns:1.25fr 1fr;gap:40px;align-items:center;max-width:1160px;margin:0 auto}.bc-ny .c>canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.bc-ny .c>div{position:relative}'
@@ -543,7 +545,7 @@ window.bcLiveMore = liveMore;
       + '.bc-ny .fine{font-size:12.5px;color:#a89a8f;margin-top:4px}@media (max-width:820px){.bc-ny{padding:16px 12px}.bc-ny .c{grid-template-columns:1fr;padding:30px 20px;gap:22px;border-radius:22px}.bc-ny h2{font-size:38px!important}.bc-ny p{font-size:16px}.bc-ny .go,.bc-ny .go2{width:100%}.bc-ny .ch{display:none}}</style>'
       + '<div class="c"><div><span class="eb">&#10022; KICKING OFF 2027</span><h2>Free delivery.<br><span>First time ever.</span></h2>'
       + '<p>Order any couch, brand new or like-new, by Sunday night and delivery is free within 50 miles. Your delivery is scheduled for next week, so you don&rsquo;t need to be home this weekend.</p>'
-      + '<div class="cta"><a class="go" href="/currentinventory">Shop the sale &rarr;</a><a class="go2" href="/visitshowroom">Visit the showroom, 11&ndash;3</a></div>'
+      + '<div class="cta"><a class="go" href="' + (inv ? '#top" onclick="window.scrollTo({top:0,behavior:\'smooth\'});return false' : '/currentinventory') + '">' + (inv ? 'Back to the couches &uarr;' : 'Shop the sale &rarr;') + '</a><a class="go2" href="/visitshowroom">Visit the showroom, 11&ndash;3</a></div>'
       + '<div class="ch"><span>&#10003; Carried in &amp; set up</span><span>&#10003; Stairs included</span><span>&#10003; Brand new + like-new</span></div></div>'
       + '<div class="vs"><div class="vc"><div class="l"><b>Like-new delivery</b>Within 50 miles</div><div class="r"><s>$199</s><b>$0</b></div></div>'
       + '<div class="vc"><div class="l"><b>Brand-new white-glove</b>Boxes &amp; trash hauled away</div><div class="r"><s>$249</s><b>$0</b></div></div>'
