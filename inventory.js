@@ -520,6 +520,7 @@
     var isNew = tab === 'new' || tab === 'cs'; if (isNew) { var ch = MODE !== tab; MODE = tab; if (BNL && BNL.length + CSL.length && ch) { nwf.style.display = 'none'; nwg.style.display = ''; renderNew(BNL, CSL); } loadNew(); }
     Array.prototype.forEach.call(seg.querySelectorAll('button'), function (b) { var on = b.getAttribute('data-t') === tab; b.className = on ? 'on' : ''; b.setAttribute('aria-selected', on ? 'true' : 'false'); });
     var a = isNew ? nw : root, b = isNew ? root : nw;
+    var bi = document.getElementById('bc-inventory'); if (bi) bi.classList.toggle('bci-isnew', isNew);   // the New Year's sale section under the grid hides on the Brand New tab
     b.style.display = 'none'; a.style.display = ''; a.classList.remove('bci-pane'); void a.offsetWidth; a.classList.add('bci-pane');
     var y = seg.getBoundingClientRect().top + window.pageYOffset - 110; if (window.pageYOffset > y) jump(y);
     if (isNew) sendView();
